@@ -1,0 +1,94 @@
+@model BoutiqueApp.Models.Commande
+@{
+    ViewData["Title"] = "Choisir le mode de paiement";
+}
+
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Commandes">Mes Commandes</a></li>
+            <li class="breadcrumb-item"><a href="/Commandes/Details/@Model.Id">@Model.NumeroCommande</a></li>
+            <li class="breadcrumb-item active">Paiement</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white text-center">
+                    <h4 class="mb-0"><i class="bi bi-credit-card"></i> Choisissez votre mode de paiement</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <p class="lead">Commande: <strong>@Model.NumeroCommande</strong></p>
+                        <h2 class="text-success">@Model.Total.ToString("N2") DH</h2>
+                    </div>
+
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-primary">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-credit-card-2-front display-1 text-primary mb-3"></i>
+                                    <h5>Paiement en ligne</h5>
+                                    <p class="text-muted">Payez immédiatement par carte bancaire de manière sécurisée.</p>
+                                    <a href="/Paiement/PayOnline/@Model.Id" class="btn btn-primary btn-lg w-100">
+                                        <i class="bi bi-lock"></i> Payer en ligne
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-secondary">
+                                <div class="card-body text-center">
+                                    <i class="bi bi-cash-stack display-1 text-secondary mb-3"></i>
+                                    <h5>Paiement à la livraison</h5>
+                                    <p class="text-muted">Payez en espèces lors de la réception de votre commande.</p>
+                                    <form asp-controller="Paiement" asp-action="PaySurPlace" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="commandeId" value="@Model.Id" />
+                                        <button type="submit" class="btn btn-outline-secondary btn-lg w-100">
+                                            <i class="bi bi-truck"></i> Payer à la livraison
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-receipt"></i> Récapitulatif de la commande
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>@item.NomProduit @(item.Taille != null ? $"({item.Taille})" : "") x@item.Quantite</td>
+                                    <td class="text-end">@((item.Prix * item.Quantite).ToString("N2")) DH</td>
+                                </tr>
+                            }
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td>Sous-total</td>
+                                <td class="text-end">@Model.SousTotal.ToString("N2") DH</td>
+                            </tr>
+                            <tr>
+                                <td>Frais de livraison</td>
+                                <td class="text-end">@Model.FraisLivraison.ToString("N2") DH</td>
+                            </tr>
+                            <tr class="table-dark">
+                                <td><strong>Total</strong></td>
+                                <td class="text-end"><strong>@Model.Total.ToString("N2") DH</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

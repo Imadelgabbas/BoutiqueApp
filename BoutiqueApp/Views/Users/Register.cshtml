@@ -1,0 +1,17 @@
+@{ ViewData["Title"] = "Inscription"; }
+<div class="row justify-content-center"><div class="col-md-6">
+    <div class="card"><div class="card-body">
+        <h3 class="text-center mb-4">Inscription</h3>
+        <form asp-action="Register" method="post">
+            <div class="row">
+                <div class="col-md-6 mb-3"><label class="form-label">Prénom</label><input type="text" name="Prenom" class="form-control" required /></div>
+                <div class="col-md-6 mb-3"><label class="form-label">Nom</label><input type="text" name="Nom" class="form-control" required /></div>
+            </div>
+            <div class="mb-3"><label class="form-label">Email</label><input type="email" name="Email" class="form-control" required /></div>
+            <div class="mb-3"><label class="form-label">Téléphone</label><input type="tel" name="Telephone" class="form-control" /></div>
+            <div class="mb-3"><label class="form-label">Mot de passe</label><input type="password" name="MotDePasse" class="form-control" required /></div>
+            <button type="submit" class="btn btn-success w-100">S'inscrire</button>
+        </form>
+        <p class="text-center mt-3">Déjà un compte? <a asp-action="Login">Se connecter</a></p>
+    </div></div>
+</div></div>

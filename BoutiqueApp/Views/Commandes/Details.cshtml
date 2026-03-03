@@ -1,0 +1,233 @@
+@model BoutiqueApp.Models.Commande
+@{
+    ViewData["Title"] = "Détails Commande";
+}
+
+<div class="container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Commandes">Mes Commandes</a></li>
+            <li class="breadcrumb-item active">@Model.NumeroCommande</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> Commande @Model.NumeroCommande</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>Date:</strong> @Model.DateCommande.ToString("dd/MM/yyyy à HH:mm")</p>
+                            <p>
+                                <strong>Statut:</strong>
+                                @switch (Model.Statut)
+                                {
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark">En attente de validation</span>
+                                        break;
+                                    case "Approuvee":
+                                        <span class="badge bg-info">Approuvée - En attente de paiement</span>
+                                        break;
+                                    case "Payee":
+                                        <span class="badge bg-primary">Payée</span>
+                                        break;
+                                    case "EnPreparation":
+                                        <span class="badge bg-secondary">En préparation</span>
+                                        break;
+                                    case "Expediee":
+                                        <span class="badge bg-info">Expédiée</span>
+                                        break;
+                                    case "Livree":
+                                        <span class="badge bg-success">Livrée</span>
+                                        break;
+                                    case "Refusee":
+                                        <span class="badge bg-danger">Refusée</span>
+                                        break;
+                                    case "Annulee":
+                                        <span class="badge bg-dark">Annulée</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@Model.Statut</span>
+                                        break;
+                                }
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Paiement:</strong>
+                                @switch (Model.StatutPaiement)
+                                {
+                                    case "NonPaye":
+                                        <span class="badge bg-danger">Non payé</span>
+                                        break;
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case "Paye":
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
+                                        break;
+                                    case "Rembourse":
+                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@Model.StatutPaiement</span>
+                                        break;
+                                }
+                            </p>
+                            @if (!string.IsNullOrEmpty(Model.MethodePaiement))
+                            {
+                                <p><strong>Méthode:</strong> @Model.MethodePaiement</p>
+                            }
+                        </div>
+                    </div>
+
+                    <h6 class="border-bottom pb-2 mb-3">Articles commandés</h6>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Produit</th>
+                                    <th>Taille</th>
+                                    <th>Couleur</th>
+                                    <th class="text-center">Qté</th>
+                                    <th class="text-end">Prix</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    <tr>
+                                        <td>@item.NomProduit</td>
+                                        <td>@(item.Taille ?? "-")</td>
+                                        <td>@(item.Couleur ?? "-")</td>
+                                        <td class="text-center">@item.Quantite</td>
+                                        <td class="text-end">@item.Prix.ToString("N2") DH</td>
+                                        <td class="text-end">@((item.Prix * item.Quantite).ToString("N2")) DH</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Sous-total:</strong></td>
+                                    <td class="text-end">@Model.SousTotal.ToString("N2") DH</td>
+                                </tr>
+                                <tr>
+                                    <td colspan="5" class="text-end"><strong>Frais de livraison:</strong></td>
+                                    <td class="text-end">@Model.FraisLivraison.ToString("N2") DH</td>
+                                </tr>
+                                <tr class="table-dark">
+                                    <td colspan="5" class="text-end"><strong>Total:</strong></td>
+                                    <td class="text-end"><strong>@Model.Total.ToString("N2") DH</strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <div class="card mb-4">
+                    <div class="card-header"><i class="bi bi-chat-left-text"></i> Notes</div>
+                    <div class="card-body">@Model.Notes</div>
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-geo-alt"></i> Adresse de livraison
+                </div>
+                <div class="card-body">
+                    <p class="mb-1"><strong>@Model.NomClient</strong></p>
+                    <p class="mb-1">@Model.AdresseLivraison</p>
+                    <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                    @if (!string.IsNullOrEmpty(Model.TelephoneClient))
+                    {
+                        <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
+                    }
+                </div>
+            </div>
+
+            @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
+            {
+                <div class="card border-success mb-4">
+                    <div class="card-header bg-success text-white">
+                        <i class="bi bi-credit-card"></i> Paiement requis
+                    </div>
+                    <div class="card-body">
+                        <p>Votre commande a été approuvée. Veuillez procéder au paiement.</p>
+                        <a href="/Commandes/ChoosePayment/@Model.Id" class="btn btn-success w-100">
+                            <i class="bi bi-credit-card-2-front"></i> Payer maintenant
+                        </a>
+                    </div>
+                </div>
+            }
+
+            @if (Model.Statut == "EnAttente")
+            {
+                <div class="card border-warning mb-4">
+                    <div class="card-body text-center">
+                        <i class="bi bi-hourglass-split display-4 text-warning"></i>
+                        <p class="mt-2">Votre commande est en attente de validation par notre équipe.</p>
+                    </div>
+                </div>
+            }
+
+            @if (Context.Session.GetString("UserRole") == "Admin")
+            {
+                <div class="card border-primary mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <i class="bi bi-gear"></i> Actions Admin
+                    </div>
+                    <div class="card-body">
+                        @if (Model.Statut == "EnAttente")
+                        {
+                            <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-2">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="bi bi-check-lg"></i> Approuver
+                                </button>
+                            </form>
+                            <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="text" name="motif" class="form-control mb-2" placeholder="Motif du refus">
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="bi bi-x-lg"></i> Refuser
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <label class="form-label">Changer le statut:</label>
+                                <select name="statut" class="form-select mb-2">
+                                    <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation")">En préparation</option>
+                                    <option value="Expediee" selected="@(Model.Statut == "Expediee")">Expédiée</option>
+                                    <option value="Livree" selected="@(Model.Statut == "Livree")">Livrée</option>
+                                    <option value="Annulee" selected="@(Model.Statut == "Annulee")">Annulée</option>
+                                </select>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-arrow-repeat"></i> Mettre à jour
+                                </button>
+                            </form>
+                            <a href="/Commandes/ManageLivraison/@Model.Id" class="btn btn-info w-100 mt-2">
+                                <i class="bi bi-truck"></i> Gérer la livraison
+                            </a>
+                        }
+                    </div>
+                </div>
+            }
+
+            <a href="/Commandes" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-arrow-left"></i> Retour aux commandes
+            </a>
+        </div>
+    </div>
+</div>

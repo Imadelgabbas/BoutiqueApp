@@ -1,0 +1,127 @@
+@model List<BoutiqueApp.Models.Commande>
+@{
+    ViewData["Title"] = "Commandes en Attente";
+}
+
+<div class="container">
+    <h1 class="mb-4"><i class="bi bi-hourglass-split"></i> Commandes en Attente de Validation</h1>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle"></i> Aucune commande en attente de validation.
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info mb-4">
+            <i class="bi bi-info-circle"></i> <strong>@Model.Count</strong> commande(s) en attente de votre validation.
+        </div>
+
+        <div class="row">
+            @foreach (var commande in Model)
+            {
+                <div class="col-lg-6 mb-4">
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+                            <strong>@commande.NumeroCommande</strong>
+                            <span>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <h6>Client</h6>
+                                    <p class="mb-1">@commande.NomClient</p>
+                                    <p class="mb-1 text-muted">@commande.EmailClient</p>
+                                    @if (!string.IsNullOrEmpty(commande.TelephoneClient))
+                                    {
+                                        <p class="mb-0 text-muted"><i class="bi bi-telephone"></i> @commande.TelephoneClient</p>
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Livraison</h6>
+                                    <p class="mb-1">@commande.AdresseLivraison</p>
+                                    <p class="mb-0">@commande.CodePostalLivraison @commande.VilleLivraison</p>
+                                </div>
+                            </div>
+
+                            <h6>Articles (@commande.Items.Sum(i => i.Quantite))</h6>
+                            <ul class="list-group list-group-flush mb-3">
+                                @foreach (var item in commande.Items.Take(3))
+                                {
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                        <span>@item.NomProduit @(item.Taille != null ? $"({item.Taille})" : "") x@item.Quantite</span>
+                                        <span>@((item.Prix * item.Quantite).ToString("N2")) DH</span>
+                                    </li>
+                                }
+                                @if (commande.Items.Count > 3)
+                                {
+                                    <li class="list-group-item text-muted py-2">
+                                        ... et @(commande.Items.Count - 3) autres articles
+                                    </li>
+                                }
+                            </ul>
+
+                            <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                                <h5 class="mb-0">Total: <strong>@commande.Total.ToString("N2") DH</strong></h5>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(commande.Notes))
+                            {
+                                <div class="alert alert-light mt-3 mb-0">
+                                    <small><i class="bi bi-chat-left-text"></i> @commande.Notes</small>
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <form asp-action="Approve" asp-route-id="@commande.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-success w-100">
+                                            <i class="bi bi-check-lg"></i> Approuver
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="col-6">
+                                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal@(commande.Id)">
+                                        <i class="bi bi-x-lg"></i> Refuser
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Modal de refus -->
+                <div class="modal fade" id="rejectModal@(commande.Id)" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <form asp-action="Reject" asp-route-id="@commande.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Refuser la commande @commande.NumeroCommande</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">Motif du refus (optionnel)</label>
+                                        <textarea name="motif" class="form-control" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande..."></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                    <button type="submit" class="btn btn-danger">Confirmer le refus</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <a href="/Commandes/All" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Toutes les commandes
+    </a>
+</div>

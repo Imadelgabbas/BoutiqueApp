@@ -1,0 +1,209 @@
+@{
+    ViewData["Title"] = "Paramètres de Livraison";
+}
+
+<style>
+    .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px 20px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .settings-header h2 {
+        margin: 0;
+        font-size: 2rem;
+    }
+
+    .settings-card {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 10px;
+        padding: 30px;
+        margin-bottom: 25px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .settings-card h3 {
+        color: #333;
+        margin-bottom: 20px;
+        border-bottom: 2px solid #667eea;
+        padding-bottom: 10px;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: block;
+        color: #333;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+    }
+
+    .form-group input:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-help {
+        font-size: 0.9rem;
+        color: #666;
+        margin-top: 5px;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 1rem;
+    }
+
+    .btn-save:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .info-box {
+        background: #f0f4ff;
+        border-left: 4px solid #667eea;
+        padding: 15px;
+        border-radius: 6px;
+        margin-top: 20px;
+    }
+
+    .info-box strong {
+        color: #667eea;
+    }
+
+    .alert-success {
+        background: #d4edda;
+        border: 1px solid #c3e6cb;
+        color: #155724;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 20px;
+    }
+</style>
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+            <li class="breadcrumb-item active">Paramètres de Livraison</li>
+        </ol>
+    </nav>
+
+    <div class="settings-header">
+        <h2><i class="bi bi-sliders"></i> Paramètres de Livraison</h2>
+        <p class="mb-0">Configurez les frais de livraison par défaut pour toutes les futures commandes</p>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert-success">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-lg-8">
+            <form asp-action="UpdateDeliverySettings" method="post">
+                <div class="settings-card">
+                    <h3><i class="bi bi-truck"></i> Frais de Livraison</h3>
+
+                    <div class="form-group">
+                        <label for="fraisDefault">Frais de livraison par défaut (DH)</label>
+                        <input type="number" id="fraisDefault" name="fraisLivraisonDefault" 
+                               value="@(ViewBag.Settings?.FraisLivraisonDefault ?? 50)" 
+                               step="0.01" 
+                               min="0"
+                               class="form-control"
+                               required>
+                        <div class="form-help">
+                            ?? Montant appliqué aux commandes en dessous du seuil de livraison gratuite
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="montantMin">Montant minimum pour livraison gratuite (DH)</label>
+                        <input type="number" id="montantMin" name="montantMinLivraisonGratuite" 
+                               value="@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500)" 
+                               step="0.01" 
+                               min="0"
+                               class="form-control"
+                               required>
+                        <div class="form-help">
+                            ?? Au-dessus de ce montant, la livraison devient gratuite
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="notes">Notes internes (optionnel)</label>
+                        <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Exemple: Changement tarifaire...">@(ViewBag.Settings?.Notes)</textarea>
+                        <div class="form-help">
+                            ?? Mémo pour référence interne
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-save">
+                        <i class="bi bi-check-lg"></i> Enregistrer les paramètres
+                    </button>
+                </div>
+            </form>
+
+            <div class="info-box">
+                <strong><i class="bi bi-info-circle"></i> Exemple de calcul :</strong><br>
+                • Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) - 50) DH ? Frais: <strong>@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</strong> (en dessous du seuil)<br>
+                • Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) + 50) DH ? Frais: <strong>Gratuit</strong> (au-dessus du seuil)<br>
+                <br>
+                • Dernière modification: <strong>@(ViewBag.Settings?.DateModification.ToString("dd/MM/yyyy HH:mm") ?? "Jamais")</strong>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="settings-card">
+                <h3><i class="bi bi-gear"></i> Infos actuelles</h3>
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; margin-bottom: 15px;">
+                    <p class="mb-2">
+                        <strong>Frais défaut:</strong><br>
+                        <span style="font-size: 1.5rem; color: #667eea;">@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</span>
+                    </p>
+                </div>
+
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 6px;">
+                    <p class="mb-0">
+                        <strong>Livraison gratuite à partir de:</strong><br>
+                        <span style="font-size: 1.5rem; color: #28a745;">@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) DH</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="settings-card">
+                <h3><i class="bi bi-link-45deg"></i> Actions</h3>
+                <a href="/Admin" class="btn-save w-100" style="text-align: center; text-decoration: none; display: block;">
+                    <i class="bi bi-arrow-left"></i> Retour au Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

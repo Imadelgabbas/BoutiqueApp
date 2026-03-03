@@ -1,0 +1,268 @@
+using Microsoft.AspNetCore.Mvc;
+using BoutiqueApp.Models;
+using BoutiqueApp.Services.Interfaces;
+
+namespace BoutiqueApp.Controllers
+{
+    public class ProduitsController : Controller
+    {
+        private readonly IProduitService _produitService;
+        private readonly ICategorieService _categorieService;
+        private readonly ILogService _logService;
+
+        public ProduitsController(IProduitService produitService, ICategorieService categorieService, ILogService logService)
+        {
+            _produitService = produitService;
+            _categorieService = categorieService;
+            _logService = logService;
+        }
+
+        // GET: Produits
+        public async Task<IActionResult> Index(string? categorie, string? search)
+        {
+            List<Produit> produits;
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                produits = await _produitService.SearchAsync(search);
+                ViewBag.Search = search;
+            }
+            else if (!string.IsNullOrEmpty(categorie))
+            {
+                // Check if filtering by main category or subcategory
+                produits = await _produitService.GetByCategorieAsync(categorie);
+                
+                // If no products found, try filtering by subcategory
+                if (!produits.Any())
+                {
+                    produits = await _produitService.GetBySousCategorieAsync(categorie);
+                }
+                
+                ViewBag.Categorie = categorie;
+            }
+            else
+            {
+                produits = await _produitService.GetAllAsync();
+            }
+
+            produits = produits.Where(p => p.Actif).ToList();
+            
+            // Load categories for filter
+            var mainCategories = await _categorieService.GetMainCategoriesAsync();
+            ViewBag.MainCategories = mainCategories;
+            
+            // Load subcategories for each main category
+            var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
+            foreach (var mainCat in mainCategories)
+            {
+                var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
+                categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+            }
+            ViewBag.CategorySubcategories = categorySubcategoriesMap;
+            
+            return View(produits);
+        }
+
+        // GET: Produits/Details/5
+        public async Task<IActionResult> Details(string id)
+        {
+            var produit = await _produitService.GetByIdAsync(id);
+            if (produit == null)
+            {
+                return NotFound();
+            }
+            return View(produit);
+        }
+
+        // GET: Produits/Promotions
+        public async Task<IActionResult> Promotions()
+        {
+            var produits = await _produitService.GetPromotionsAsync();
+            
+            // Load categories for filter
+            var mainCategories = await _categorieService.GetMainCategoriesAsync();
+            ViewBag.MainCategories = mainCategories;
+            
+            // Load subcategories for each main category
+            var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
+            foreach (var mainCat in mainCategories)
+            {
+                var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
+                categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+            }
+            ViewBag.CategorySubcategories = categorySubcategoriesMap;
+            
+            return View("Index", produits);
+        }
+
+        // GET: Produits/Create (Admin only)
+        public IActionResult Create()
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+            return View();
+        }
+
+        // POST: Produits/Create (Admin only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(Produit produit, string tailles, string couleurs, string images)
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            if (ModelState.IsValid)
+            {
+                if (!string.IsNullOrEmpty(tailles))
+                {
+                    produit.Tailles = tailles.Split(',').Select(t => t.Trim()).ToList();
+                }
+                if (!string.IsNullOrEmpty(couleurs))
+                {
+                    produit.Couleurs = couleurs.Split(',').Select(c => c.Trim()).ToList();
+                }
+                if (!string.IsNullOrEmpty(images))
+                {
+                    produit.Images = images.Split(',').Select(i => i.Trim()).ToList();
+                }
+
+                await _produitService.CreateAsync(produit);
+
+                await _logService.CreateAsync(new Log
+                {
+                    UserId = HttpContext.Session.GetString("UserId"),
+                    UserName = HttpContext.Session.GetString("UserEmail"),
+                    Action = "Création produit",
+                    Description = $"Produit créé: {produit.Nom}",
+                    Entite = "Produit",
+                    EntiteId = produit.Id
+                });
+
+                TempData["Success"] = "Produit créé avec succès!";
+                return RedirectToAction("Manage");
+            }
+            return View(produit);
+        }
+
+        // GET: Produits/Edit/5 (Admin only)
+        public async Task<IActionResult> Edit(string id)
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            var produit = await _produitService.GetByIdAsync(id);
+            if (produit == null)
+            {
+                return NotFound();
+            }
+            return View(produit);
+        }
+
+        // POST: Produits/Edit/5 (Admin only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(string id, Produit produit, string tailles, string couleurs, string images)
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            if (ModelState.IsValid)
+            {
+                if (!string.IsNullOrEmpty(tailles))
+                {
+                    produit.Tailles = tailles.Split(',').Select(t => t.Trim()).ToList();
+                }
+                if (!string.IsNullOrEmpty(couleurs))
+                {
+                    produit.Couleurs = couleurs.Split(',').Select(c => c.Trim()).ToList();
+                }
+                if (!string.IsNullOrEmpty(images))
+                {
+                    produit.Images = images.Split(',').Select(i => i.Trim()).ToList();
+                }
+
+                await _produitService.UpdateAsync(id, produit);
+
+                await _logService.CreateAsync(new Log
+                {
+                    UserId = HttpContext.Session.GetString("UserId"),
+                    UserName = HttpContext.Session.GetString("UserEmail"),
+                    Action = "Modification produit",
+                    Description = $"Produit modifié: {produit.Nom}",
+                    Entite = "Produit",
+                    EntiteId = id
+                });
+
+                TempData["Success"] = "Produit modifié avec succès!";
+                return RedirectToAction("Manage");
+            }
+            return View(produit);
+        }
+
+        // GET: Produits/Delete/5 (Admin only)
+        public async Task<IActionResult> Delete(string id)
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            var produit = await _produitService.GetByIdAsync(id);
+            if (produit == null)
+            {
+                return NotFound();
+            }
+            return View(produit);
+        }
+
+        // POST: Produits/Delete/5 (Admin only)
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(string id)
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            var produit = await _produitService.GetByIdAsync(id);
+            if (produit != null)
+            {
+                await _produitService.DeleteAsync(id);
+
+                await _logService.CreateAsync(new Log
+                {
+                    UserId = HttpContext.Session.GetString("UserId"),
+                    UserName = HttpContext.Session.GetString("UserEmail"),
+                    Action = "Suppression produit",
+                    Description = $"Produit supprimé: {produit.Nom}",
+                    Entite = "Produit",
+                    EntiteId = id
+                });
+            }
+
+            TempData["Success"] = "Produit supprimé avec succès!";
+            return RedirectToAction("Manage");
+        }
+
+        // GET: Produits/Manage (Admin only)
+        public async Task<IActionResult> Manage()
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            var produits = await _produitService.GetAllAsync();
+            return View(produits);
+        }
+    }
+}

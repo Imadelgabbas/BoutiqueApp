@@ -1,0 +1,291 @@
+@{
+    ViewData["Title"] = "Dashboard Admin";
+}
+
+<div class="container-fluid">
+    <h1 class="mb-4"><i class="bi bi-speedometer2"></i> Dashboard Administrateur</h1>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Commandes</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.TotalCommandes</div>
+                            <small class="text-warning">@ViewBag.CommandesEnAttente en attente</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-box-seam display-4 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Revenus</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.TotalPaiements.ToString("N2") DH</div>
+                            <small class="text-info">@ViewBag.PaiementsEnAttente paiements en attente</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-currency-dollar display-4 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Produits</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.TotalProduits</div>
+                            <small class="text-success">@ViewBag.ProduitsActifs actifs</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-tags display-4 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Clients</div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">@ViewBag.TotalClients</div>
+                            <small class="text-danger">@ViewBag.TicketsOuverts tickets ouverts</small>
+                        </div>
+                        <div class="col-auto">
+                            <i class="bi bi-people display-4 text-muted"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <i class="bi bi-lightning"></i> Actions rapides
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Commandes/Pending" class="btn btn-warning w-100">
+                                <i class="bi bi-hourglass-split"></i><br>Commandes en attente
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Paiement/PendingSurPlace" class="btn btn-info w-100">
+                                <i class="bi bi-cash"></i><br>Paiements sur place
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Produits/Create" class="btn btn-success w-100">
+                                <i class="bi bi-plus-lg"></i><br>Nouveau produit
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Produits/Manage" class="btn btn-primary w-100">
+                                <i class="bi bi-tags"></i><br>Gérer produits
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Users" class="btn btn-secondary w-100">
+                                <i class="bi bi-people"></i><br>Gérer clients
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/SupportTicket" class="btn btn-danger w-100">
+                                <i class="bi bi-chat-dots"></i><br>Tickets support
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Admin/ContactMessages" class="btn btn-success w-100">
+                                <i class="bi bi-envelope"></i><br>Messages contact
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Admin/DeliverySettings" class="btn btn-info w-100">
+                                <i class="bi bi-sliders"></i><br>Frais livraison
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Categories" class="btn btn-success w-100">
+                                <i class="bi bi-folder2"></i><br>Catégories
+                            </a>
+                        </div>
+                        <div class="col-md-2 col-6 mb-2">
+                            <a href="/Initialization" class="btn btn-info w-100">
+                                <i class="bi bi-database"></i><br>Initialisation
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dernières commandes, messages et tickets -->
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-box-seam"></i> Dernières commandes</span>
+                    <a href="/Commandes/All" class="btn btn-sm btn-light">Voir tout</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>N°</th>
+                                    <th>Client</th>
+                                    <th>Total</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.DernieresCommandes != null)
+                                {
+                                    @foreach (var cmd in (List<BoutiqueApp.Models.Commande>)ViewBag.DernieresCommandes)
+                                    {
+                                        <tr>
+                                            <td><a href="/Commandes/Details/@cmd.Id">@cmd.NumeroCommande</a></td>
+                                            <td>@cmd.NomClient</td>
+                                            <td>@cmd.Total.ToString("N2") DH</td>
+                                            <td>
+                                                @switch (cmd.Statut)
+                                                {
+                                                    case "EnAttente":
+                                                        <span class="badge bg-warning text-dark">En attente</span>
+                                                        break;
+                                                    case "Approuvee":
+                                                        <span class="badge bg-info">Approuvée</span>
+                                                        break;
+                                                    case "Payee":
+                                                        <span class="badge bg-primary">Payée</span>
+                                                        break;
+                                                    case "EnPreparation":
+                                                        <span class="badge bg-secondary">En préparation</span>
+                                                        break;
+                                                    case "Expediee":
+                                                        <span class="badge bg-info">Expédiée</span>
+                                                        break;
+                                                    case "Livree":
+                                                        <span class="badge bg-success">Livrée</span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-secondary">@cmd.Statut</span>
+                                                        break;
+                                                }
+                                            </td>
+                                            <td>
+                                                <a href="/Commandes/Details/@cmd.Id" class="btn btn-sm btn-outline-primary" title="Détails">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                @if (!cmd.Statut.Equals("EnAttente") && !cmd.Statut.Equals("Refusee") && !cmd.Statut.Equals("Annulee"))
+                                                {
+                                                    <a href="/Commandes/ManageLivraison/@cmd.Id" class="btn btn-sm btn-outline-info" title="Gérer livraison">
+                                                        <i class="bi bi-truck"></i>
+                                                    </a>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-chat-dots"></i> Tickets ouverts</span>
+                    <a href="/SupportTicket" class="btn btn-sm btn-light">Voir tout</a>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        @if (ViewBag.DerniersTickets != null)
+                        {
+                            @foreach (var ticket in (List<BoutiqueApp.Models.SupportTicket>)ViewBag.DerniersTickets)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <a href="/SupportTicket/Details/@ticket.Id"><strong>@ticket.Sujet</strong></a>
+                                        <br><small class="text-muted">@ticket.DateCreation.ToString("dd/MM/yyyy")</small>
+                                    </div>
+                                    @if (ticket.Statut == "Ouvert")
+                                    {
+                                        <span class="badge bg-danger">Ouvert</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark">En cours</span>
+                                    }
+                                </li>
+                            }
+                        }
+                        else
+                        {
+                            <li class="list-group-item text-muted">Aucun ticket ouvert</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 mb-4">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-envelope"></i> Messages récents</span>
+                    <a href="/Admin/ContactMessages" class="btn btn-sm btn-light">Voir tout</a>
+                </div>
+                <div class="card-body p-0">
+                    <ul class="list-group list-group-flush">
+                        @if (ViewBag.DerniersMessages != null && ((List<BoutiqueApp.Models.ContactMessage>)ViewBag.DerniersMessages).Any())
+                        {
+                            @foreach (var msg in (List<BoutiqueApp.Models.ContactMessage>)ViewBag.DerniersMessages)
+                            {
+                                <li class="list-group-item">
+                                    <div>
+                                        <strong>@msg.Nom</strong>
+                                        <br><small class="text-muted">@msg.Sujet</small>
+                                        <br><small>@msg.DateCreation.ToString("dd/MM/yyyy")</small>
+                                    </div>
+                                    @if (!msg.Lu)
+                                    {
+                                        <span class="badge bg-warning text-dark mt-2">Nouveau</span>
+                                    }
+                                </li>
+                            }
+                        }
+                        else
+                        {
+                            <li class="list-group-item text-muted">Aucun message</li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

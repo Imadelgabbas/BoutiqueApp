@@ -1,0 +1,154 @@
+@model List<BoutiqueApp.Models.Commande>
+@{
+    ViewData["Title"] = "Toutes les Commandes";
+}
+
+<div class="container">
+    <h1 class="mb-4"><i class="bi bi-box-seam"></i> Gestion des Commandes</h1>
+
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body text-center">
+                    <h3>@Model.Count(c => c.Statut == "EnAttente")</h3>
+                    <p class="mb-0">En attente</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body text-center">
+                    <h3>@Model.Count(c => c.Statut == "Approuvee" || c.Statut == "Payee")</h3>
+                    <p class="mb-0">À traiter</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body text-center">
+                    <h3>@Model.Count(c => c.Statut == "EnPreparation" || c.Statut == "Expediee")</h3>
+                    <p class="mb-0">En cours</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body text-center">
+                    <h3>@Model.Count(c => c.Statut == "Livree")</h3>
+                    <p class="mb-0">Livrées</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Aucune commande pour le moment.
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>N° Commande</th>
+                        <th>Client</th>
+                        <th>Date</th>
+                        <th>Total</th>
+                        <th>Statut</th>
+                        <th>Paiement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commande in Model)
+                    {
+                        <tr>
+                            <td><strong>@commande.NumeroCommande</strong></td>
+                            <td>
+                                @commande.NomClient<br>
+                                <small class="text-muted">@commande.EmailClient</small>
+                            </td>
+                            <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td><strong>@commande.Total.ToString("N2") DH</strong></td>
+                            <td>
+                                @switch (commande.Statut)
+                                {
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case "Approuvee":
+                                        <span class="badge bg-info">Approuvée</span>
+                                        break;
+                                    case "Payee":
+                                        <span class="badge bg-primary">Payée</span>
+                                        break;
+                                    case "EnPreparation":
+                                        <span class="badge bg-secondary">En préparation</span>
+                                        break;
+                                    case "Expediee":
+                                        <span class="badge bg-info">Expédiée</span>
+                                        break;
+                                    case "Livree":
+                                        <span class="badge bg-success">Livrée</span>
+                                        break;
+                                    case "Refusee":
+                                        <span class="badge bg-danger">Refusée</span>
+                                        break;
+                                    case "Annulee":
+                                        <span class="badge bg-dark">Annulée</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commande.Statut</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @switch (commande.StatutPaiement)
+                                {
+                                    case "NonPaye":
+                                        <span class="badge bg-danger">Non payé</span>
+                                        break;
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case "Paye":
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
+                                        break;
+                                    case "Rembourse":
+                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commande.StatutPaiement</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                <a href="/Commandes/Details/@commande.Id" class="btn btn-sm btn-outline-primary" title="Détails">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                @if (!commande.Statut.Equals("EnAttente") && !commande.Statut.Equals("Refusee") && !commande.Statut.Equals("Annulee"))
+                                {
+                                    <a href="/Commandes/ManageLivraison/@commande.Id" class="btn btn-sm btn-outline-info" title="Gérer livraison">
+                                        <i class="bi bi-truck"></i>
+                                    </a>
+                                }
+                                @if (commande.Statut == "EnAttente")
+                                {
+                                    <form asp-action="Approve" asp-route-id="@commande.Id" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-success" title="Approuver">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

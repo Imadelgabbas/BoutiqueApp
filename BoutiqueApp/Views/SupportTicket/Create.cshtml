@@ -1,0 +1,105 @@
+@model BoutiqueApp.Models.SupportTicket
+@{
+    ViewData["Title"] = "Nouveau Ticket";
+    var commandes = ViewBag.Commandes as List<BoutiqueApp.Models.Commande>;
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-headset me-2"></i>Créer un Ticket de Support</h4>
+                </div>
+                <div class="card-body">
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-circle me-2"></i>
+                            <strong>Erreurs de validation:</strong>
+                            <ul class="mb-0 mt-2">
+                                @foreach (var modelState in ViewData.ModelState.Values)
+                                {
+                                    foreach (var error in modelState.Errors)
+                                    {
+                                        <li>@error.ErrorMessage</li>
+                                    }
+                                }
+                            </ul>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="Create" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="mb-3">
+                            <label class="form-label">Sujet *</label>
+                            <input asp-for="Sujet" class="form-control" required placeholder="Décrivez brièvement votre demande" />
+                            <span asp-validation-for="Sujet" class="text-danger"></span>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Type de demande *</label>
+                                <select asp-for="Type" class="form-select" required>
+                                    <option value="">-- Sélectionner --</option>
+                                    <option value="Question">Question</option>
+                                    <option value="Annulation">Demande d'annulation</option>
+                                    <option value="Retour">Demande de retour</option>
+                                    <option value="Echange">Demande d'échange</option>
+                                    <option value="Remboursement">Demande de remboursement</option>
+                                    <option value="Reclamation">Réclamation</option>
+                                    <option value="Autre">Autre</option>
+                                </select>
+                                <span asp-validation-for="Type" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Priorité</label>
+                                <select asp-for="Priorite" class="form-select">
+                                    <option value="Basse">Basse</option>
+                                    <option value="Normal" selected>Normal</option>
+                                    <option value="Haute">Haute</option>
+                                    <option value="Urgente">Urgente</option>
+                                </select>
+                                <span asp-validation-for="Priorite" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        @if (commandes != null && commandes.Any())
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Commande concernée (optionnel)</label>
+                                <select asp-for="CommandeId" class="form-select">
+                                    <option value="">-- Aucune commande --</option>
+                                    @foreach (var commande in commandes)
+                                    {
+                                        <option value="@commande.Id">#@commande.NumeroCommande - @commande.Total.ToString("N2") DH (@commande.DateCommande.ToString("dd/MM/yyyy"))</option>
+                                    }
+                                </select>
+                            </div>
+                        }
+
+                        <div class="mb-3">
+                            <label class="form-label">Description détaillée *</label>
+                            <textarea asp-for="Description" class="form-control" rows="5" required placeholder="Décrivez votre problème ou demande en détail..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        @* Hidden field for UserId *@
+                        <input type="hidden" asp-for="UserId" />
+
+                        <div class="d-flex justify-content-between">
+                            <a href="/SupportTicket" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Retour
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-send me-2"></i>Envoyer le Ticket
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,262 @@
+@model BoutiqueApp.Models.Commande
+@{
+    ViewData["Title"] = "Gérer la Livraison";
+}
+
+<style>
+    .delivery-info-box {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .price-display {
+        font-size: 2rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+
+    .price-form {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 15px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 10px;
+        border: 2px solid #ddd;
+        border-radius: 6px;
+        font-size: 1rem;
+    }
+
+    .form-group input:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .btn-update-price {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 25px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        width: 100%;
+    }
+
+    .btn-update-price:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .summary-card {
+        background: white;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .summary-row:last-child {
+        border-bottom: none;
+    }
+
+    .summary-row strong {
+        color: #333;
+    }
+
+    .summary-total {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 6px;
+        margin-top: 15px;
+        font-size: 1.2rem;
+    }
+</style>
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Commandes/All">Toutes les commandes</a></li>
+            <li class="breadcrumb-item"><a href="/Commandes/Details/@Model.Id">@Model.NumeroCommande</a></li>
+            <li class="breadcrumb-item active">Gérer la livraison</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="delivery-info-box">
+                <h4><i class="bi bi-truck"></i> Gestion de la Livraison</h4>
+                <p class="mb-0">Commande @Model.NumeroCommande</p>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-info-circle"></i> Informations de la commande
+                    </h6>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <p><strong>Numéro:</strong> @Model.NumeroCommande</p>
+                            <p><strong>Date:</strong> @Model.DateCommande.ToString("dd/MM/yyyy à HH:mm")</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Statut:</strong>
+                                <span class="badge bg-primary">@Model.Statut</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-geo-alt"></i> Adresse de livraison</h6>
+                    <div class="alert alert-light">
+                        <p class="mb-1"><strong>@Model.NomClient</strong></p>
+                        <p class="mb-1">@Model.AdresseLivraison</p>
+                        <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                        @if (!string.IsNullOrEmpty(Model.TelephoneClient))
+                        {
+                            <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
+                        }
+                    </div>
+
+                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-box"></i> Articles à livrer</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Produit</th>
+                                    <th class="text-center">Qté</th>
+                                    <th class="text-end">Prix unitaire</th>
+                                    <th class="text-end">Sous-total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Items)
+                                {
+                                    <tr>
+                                        <td>@item.NomProduit</td>
+                                        <td class="text-center">@item.Quantite</td>
+                                        <td class="text-end">@item.Prix.ToString("N2") DH</td>
+                                        <td class="text-end"><strong>@((item.Prix * item.Quantite).ToString("N2")) DH</strong>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résumé de la commande avec modification du prix de livraison -->
+            <div class="summary-card">
+                <h6 class="mb-3"><i class="bi bi-receipt"></i> Résumé et Modification des frais</h6>
+
+                <div class="summary-row">
+                    <span>Sous-total:</span>
+                    <strong>@Model.SousTotal.ToString("N2") DH</strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Frais de livraison actuel:</span>
+                    <strong style="color: #667eea;">@Model.FraisLivraison.ToString("N2") DH</strong>
+                </div>
+
+                <div class="summary-total">
+                    <div class="summary-row" style="border: none; padding: 0;">
+                        <span><i class="bi bi-calculator"></i> Total:</span>
+                        <strong style="color: #667eea; font-size: 1.3rem;">@Model.Total.ToString("N2") DH</strong>
+                    </div>
+                </div>
+
+                <!-- Formulaire de modification du prix de livraison -->
+                <div class="price-form">
+                    <h6 class="mb-3"><i class="bi bi-pencil"></i> Modifier le prix de livraison</h6>
+                    <form asp-action="UpdateDeliveryPrice" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="form-group">
+                            <label for="nouveauPrix">Nouveau prix de livraison (DH):</label>
+                            <input type="number" id="nouveauPrix" name="nouveauPrix" value="@Model.FraisLivraison"
+                                   step="0.01" min="0" class="form-control"
+                                   placeholder="Entrez le nouveau prix">
+                        </div>
+                        <button type="submit" class="btn-update-price">
+                            <i class="bi bi-check-lg"></i> Appliquer le nouveau prix
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Marquer comme livrée</h5>
+                </div>
+                <div class="card-body">
+                    <p>Cliquez sur le bouton ci-dessous pour confirmer que cette commande a été livrée.</p>
+                    <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="statut" value="Livree">
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="bi bi-truck"></i> Confirmer la livraison
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-4">
+                <div class="card-header bg-secondary text-white">
+                    <i class="bi bi-person-circle"></i> Informations cliente
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Nom:</strong> @Model.NomClient</p>
+                    @if (!string.IsNullOrEmpty(Model.EmailClient))
+                    {
+                        <p class="mb-2"><strong>Email:</strong> @Model.EmailClient</p>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.TelephoneClient))
+                    {
+                        <p class="mb-0"><strong>Téléphone:</strong> @Model.TelephoneClient</p>
+                    }
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-light">
+                    <i class="bi bi-arrow-left"></i> Navigation
+                </div>
+                <div class="card-body">
+                    <a href="/Commandes/Details/@Model.Id" class="btn btn-outline-primary w-100 mb-2">
+                        <i class="bi bi-arrow-left"></i> Retour aux détails
+                    </a>
+                    <a href="/Commandes/All" class="btn btn-outline-secondary w-100">
+                        <i class="bi bi-list"></i> Toutes les commandes
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

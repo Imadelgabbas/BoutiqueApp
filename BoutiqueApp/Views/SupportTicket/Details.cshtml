@@ -1,0 +1,114 @@
+@model BoutiqueApp.Models.SupportTicket
+@{
+    ViewData["Title"] = "Détails du Ticket";
+    var isAdmin = ViewContext.HttpContext.Session.GetString("UserRole") == "Admin";
+}
+
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0"><i class="bi bi-ticket-detailed me-2"></i>Ticket #@Model.Id?.Substring(Model.Id.Length - 6)</h4>
+                    @switch (Model.Statut)
+                    {
+                        case "Ouvert":
+                            <span class="badge bg-warning text-dark fs-6">Ouvert</span>
+                            break;
+                        case "EnCours":
+                            <span class="badge bg-info fs-6">En cours</span>
+                            break;
+                        case "Resolu":
+                            <span class="badge bg-success fs-6">Résolu</span>
+                            break;
+                        case "Ferme":
+                            <span class="badge bg-secondary fs-6">Fermé</span>
+                            break;
+                    }
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p><strong>Sujet:</strong> @Model.Sujet</p>
+                            <p><strong>Type:</strong> <span class="badge bg-secondary">@Model.Type</span></p>
+                            <p>
+                                <strong>Priorité:</strong>
+                                @switch (Model.Priorite)
+                                {
+                                    case "Urgente":
+                                        <span class="badge bg-danger">Urgente</span>
+                                        break;
+                                    case "Haute":
+                                        <span class="badge bg-warning text-dark">Haute</span>
+                                        break;
+                                    case "Normal":
+                                        <span class="badge bg-info">Normal</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">Basse</span>
+                                        break;
+                                }
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            @if (isAdmin)
+                            {
+                                <p><strong>Client:</strong> @Model.UserName</p>
+                            }
+                            @if (!string.IsNullOrEmpty(Model.NumeroCommande))
+                            {
+                                <p><strong>Commande:</strong> <a href="/Commandes/Details/@Model.CommandeId">#@Model.NumeroCommande</a></p>
+                            }
+                            <p><strong>Créé le:</strong> @Model.DateCreation.ToString("dd/MM/yyyy à HH:mm")</p>
+                        </div>
+                    </div>
+
+                    <div class="card bg-light mb-4">
+                        <div class="card-header">
+                            <strong>Description du problème</strong>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">@Model.Description</p>
+                        </div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(Model.Reponse))
+                    {
+                        <div class="card border-success mb-4">
+                            <div class="card-header bg-success text-white">
+                                <strong><i class="bi bi-reply me-2"></i>Réponse de l'équipe support</strong>
+                                @if (Model.DateReponse.HasValue)
+                                {
+                                    <small class="float-end">@Model.DateReponse.Value.ToString("dd/MM/yyyy à HH:mm")</small>
+                                }
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-0">@Model.Reponse</p>
+                            </div>
+                        </div>
+                    }
+
+                    <div class="d-flex justify-content-between">
+                        <a href="/SupportTicket" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left me-2"></i>Retour
+                        </a>
+                        @if (isAdmin && Model.Statut != "Ferme")
+                        {
+                            <div>
+                                <a href="/SupportTicket/Repondre/@Model.Id" class="btn btn-success me-2">
+                                    <i class="bi bi-reply me-2"></i>Répondre
+                                </a>
+                                <form asp-action="Close" asp-route-id="@Model.Id" method="post" style="display:inline;">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger" onclick="return confirm('Fermer ce ticket?')">
+                                        <i class="bi bi-x-lg me-2"></i>Fermer
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

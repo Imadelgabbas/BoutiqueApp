@@ -1,0 +1,71 @@
+@model BoutiqueApp.Models.Categorie
+
+@{
+    ViewData["Title"] = "Supprimer la Catégorie";
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="/Categories">Catégories</a></li>
+            <li class="breadcrumb-item active">Supprimer</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card border-danger shadow-sm">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-trash"></i> Supprimer la Catégorie</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        <strong>Attention!</strong> Cette action est irréversible.
+                    </div>
+
+                    <p class="mb-3">
+                        Êtes-vous sûr de vouloir supprimer la catégorie suivante?
+                    </p>
+
+                    <div class="bg-light p-3 rounded mb-3">
+                        <p class="mb-1">
+                            <strong>Nom:</strong> @Model.Nom
+                        </p>
+                        @if (!string.IsNullOrEmpty(Model.Description))
+                        {
+                            <p class="mb-1">
+                                <strong>Description:</strong> @Model.Description
+                            </p>
+                        }
+                        <p class="mb-0">
+                            <strong>Statut:</strong> 
+                            @if (Model.Actif)
+                            {
+                                <span class="badge bg-success">Actif</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Inactif</span>
+                            }
+                        </p>
+                    </div>
+
+                    <form asp-action="Delete" method="post">
+                        <input type="hidden" asp-for="Id" />
+                        
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Confirmer la suppression
+                            </button>
+                            <a href="/Categories" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

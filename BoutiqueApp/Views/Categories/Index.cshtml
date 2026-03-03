@@ -1,0 +1,120 @@
+@model List<BoutiqueApp.Models.Categorie>
+
+@{
+    ViewData["Title"] = "Gestion des Catégories";
+    var mainCategories = Model.Where(c => c.ParentId == null).OrderBy(c => c.Ordre).ToList();
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+            <li class="breadcrumb-item active">Gestion des Catégories</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-folder2"></i> Gestion des Catégories</h2>
+        <a href="/Categories/Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouvelle Catégorie
+        </a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Aucune catégorie créée. <a href="/Categories/Create">Créer la première catégorie</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nom</th>
+                        <th>Type</th>
+                        <th>Parent</th>
+                        <th>Ordre</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var mainCat in mainCategories)
+                    {
+                        <tr class="table-light fw-bold">
+                            <td>
+                                <i class="bi bi-folder"></i> @mainCat.Nom
+                            </td>
+                            <td><span class="badge bg-primary">Principale</span></td>
+                            <td>-</td>
+                            <td>@mainCat.Ordre</td>
+                            <td>
+                                @if (mainCat.Actif)
+                                {
+                                    <span class="badge bg-success">Actif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Inactif</span>
+                                }
+                            </td>
+                            <td>
+                                <a href="/Categories/Edit/@mainCat.Id" class="btn btn-sm btn-warning">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a href="/Categories/Delete/@mainCat.Id" class="btn btn-sm btn-danger">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        @foreach (var subCat in Model.Where(c => c.ParentId == mainCat.Id).OrderBy(c => c.Ordre))
+                        {
+                            <tr>
+                                <td style="padding-left: 50px;">
+                                    <i class="bi bi-tag"></i> @subCat.Nom
+                                </td>
+                                <td><span class="badge bg-secondary">Sous-catégorie</span></td>
+                                <td>@mainCat.Nom</td>
+                                <td>@subCat.Ordre</td>
+                                <td>
+                                    @if (subCat.Actif)
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Inactif</span>
+                                    }
+                                </td>
+                                <td>
+                                    <a href="/Categories/Edit/@subCat.Id" class="btn btn-sm btn-warning">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <a href="/Categories/Delete/@subCat.Id" class="btn btn-sm btn-danger">
+                                        <i class="bi bi-trash"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="mt-4">
+        <a href="/Admin" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour au Dashboard
+        </a>
+    </div>
+</div>

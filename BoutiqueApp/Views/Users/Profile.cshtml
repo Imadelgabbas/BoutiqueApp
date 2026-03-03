@@ -1,0 +1,157 @@
+@model BoutiqueApp.Models.User
+@{
+    ViewData["Title"] = "Mon Profil";
+}
+
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-content">
+        <h1><i class="bi bi-person-circle"></i> Mon Profil</h1>
+        <p>Gérez vos informations personnelles</p>
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Profile Card -->
+            <div class="card shadow-lg rounded-lg">
+                <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px;">
+                    <h4 class="mb-0"><i class="bi bi-pencil-square"></i> Modifier Profil</h4>
+                </div>
+
+                <div class="card-body p-4">
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle"></i> @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="UpdateProfile" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <!-- Prénom -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Prénom *</label>
+                            <input type="text" class="form-control form-control-lg" asp-for="Prenom" required>
+                            <span asp-validation-for="Prenom" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Nom -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nom *</label>
+                            <input type="text" class="form-control form-control-lg" asp-for="Nom" required>
+                            <span asp-validation-for="Nom" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Email (Editable) -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Email *</label>
+                            <input type="email" class="form-control form-control-lg" asp-for="Email" required>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Téléphone -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Téléphone</label>
+                            <input type="tel" class="form-control form-control-lg" asp-for="Telephone" placeholder="+212 6XX XXX XXX">
+                            <span asp-validation-for="Telephone" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Adresse -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Adresse</label>
+                            <input type="text" class="form-control form-control-lg" asp-for="Adresse" placeholder="Ex: 123 Rue de la Paix, Casablanca">
+                            <span asp-validation-for="Adresse" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Ville -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Ville</label>
+                                <input type="text" class="form-control form-control-lg" asp-for="Ville" placeholder="Ex: Casablanca">
+                                <span asp-validation-for="Ville" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Code Postal -->
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label fw-bold">Code Postal</label>
+                                <input type="text" class="form-control form-control-lg" asp-for="CodePostal" placeholder="Ex: 20000">
+                                <span asp-validation-for="CodePostal" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <!-- Pays -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Pays</label>
+                            <input type="text" class="form-control form-control-lg" asp-for="Pays" placeholder="Ex: Maroc">
+                            <span asp-validation-for="Pays" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Rôle (Read-only) -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Rôle</label>
+                            <div class="form-control form-control-lg" style="background-color: #f8f9fa; padding-top: 0.6rem; cursor: not-allowed;">
+                                <span class="badge bg-primary">@Model.Role</span>
+                            </div>
+                            <small class="text-muted">
+                                <i class="bi bi-info-circle"></i> Votre rôle ne peut pas être modifié.
+                            </small>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-lg"></i> Enregistrer les modifications
+                            </button>
+                            <a href="/" class="btn btn-secondary btn-lg">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Info Box -->
+            <div class="alert alert-info mt-4 rounded-lg">
+                <i class="bi bi-shield-check"></i>
+                <strong>Sécurité:</strong> Votre email et votre rôle ne peuvent pas être modifiés. Si vous avez besoin de changer votre email, 
+                <a href="/SupportTicket/Create">contactez le support</a>.
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-control-lg, .form-select-lg {
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        border-radius: 8px;
+    }
+
+    .form-control-lg:focus, .form-select-lg:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .card {
+        border: none;
+    }
+
+    .btn-lg {
+        padding: 0.75rem 1.5rem;
+        font-weight: 600;
+        border-radius: 8px;
+    }
+</style>

@@ -1,0 +1,199 @@
+@model List<BoutiqueApp.Models.Produit>
+@{
+    ViewData["Title"] = "Gestion des Produits";
+}
+
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-box-seam me-2"></i>Gestion des Produits</h2>
+        <div>
+            <a href="/Admin" class="btn btn-outline-secondary me-2">
+                <i class="bi bi-arrow-left me-2"></i>Retour Admin
+            </a>
+            <a href="/Produits/Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-2"></i>Ajouter un Produit
+            </a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- Statistiques rapides -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6>Total Produits</h6>
+                    <h3>@Model.Count</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6>Produits Actifs</h6>
+                    <h3>@Model.Count(p => p.Actif)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <h6>En Promotion</h6>
+                    <h3>@Model.Count(p => p.EnPromotion)</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-danger text-white">
+                <div class="card-body">
+                    <h6>Stock Faible (&lt;10)</h6>
+                    <h3>@Model.Count(p => p.Stock < 10)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau des produits -->
+    <div class="card shadow">
+        <div class="card-header">
+            <div class="row align-items-center">
+                <div class="col">
+                    <h5 class="mb-0">Liste des Produits</h5>
+                </div>
+                <div class="col-auto">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Rechercher..." />
+                </div>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="produitsTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Image</th>
+                            <th>Nom</th>
+                            <th>Catégorie</th>
+                            <th>Prix</th>
+                            <th>Stock</th>
+                            <th>Statut</th>
+                            <th>Promo</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var produit in Model)
+                        {
+                            <tr>
+                                <td>
+                                    @if (produit.Images != null && produit.Images.Any())
+                                    {
+                                        <img src="@produit.Images.First()" class="rounded" style="width: 50px; height: 50px; object-fit: cover;" alt="@produit.Nom" />
+                                    }
+                                    else
+                                    {
+                                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                            <i class="bi bi-image text-muted"></i>
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@produit.Nom</strong>
+                                    @if (!string.IsNullOrEmpty(produit.Marque))
+                                    {
+                                        <br /><small class="text-muted">@produit.Marque</small>
+                                    }
+                                </td>
+                                <td>@(produit.Categorie ?? "-")</td>
+                                <td>
+                                    @if (produit.PrixPromo.HasValue)
+                                    {
+                                        <span class="text-decoration-line-through text-muted">@produit.Prix.ToString("N2") DH</span><br />
+                                        <span class="text-danger fw-bold">@produit.PrixPromo.Value.ToString("N2") DH</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@produit.Prix.ToString("N2") DH</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (produit.Stock == 0)
+                                    {
+                                        <span class="badge bg-danger">Épuisé</span>
+                                    }
+                                    else if (produit.Stock < 10)
+                                    {
+                                        <span class="badge bg-warning text-dark">@produit.Stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">@produit.Stock</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (produit.Actif)
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Inactif</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (produit.EnPromotion)
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-percent"></i> Promo</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="/Produits/Details/@produit.Id" class="btn btn-outline-info" title="Voir">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <a href="/Produits/Edit/@produit.Id" class="btn btn-outline-warning" title="Modifier">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="/Produits/Delete/@produit.Id" class="btn btn-outline-danger" title="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+                    <p class="text-muted mt-3">Aucun produit trouvé</p>
+                    <a href="/Produits/Create" class="btn btn-primary">Ajouter un produit</a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('searchInput').addEventListener('keyup', function() {
+        var filter = this.value.toLowerCase();
+        var rows = document.querySelectorAll('#produitsTable tbody tr');
+        rows.forEach(function(row) {
+            var text = row.textContent.toLowerCase();
+            row.style.display = text.includes(filter) ? '' : 'none';
+        });
+    });
+</script>

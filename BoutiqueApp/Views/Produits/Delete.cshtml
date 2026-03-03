@@ -1,0 +1,62 @@
+@model BoutiqueApp.Models.Produit
+@{
+    ViewData["Title"] = "Supprimer le Produit";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-trash me-2"></i>Confirmer la Suppression</h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-2"></i>
+                        <strong>Attention!</strong> Cette action est irréversible. Le produit sera définitivement supprimé.
+                    </div>
+
+                    <div class="text-center mb-4">
+                        @if (Model.Images != null && Model.Images.Any())
+                        {
+                            <img src="@Model.Images.First()" class="img-fluid rounded mb-3" style="max-height: 200px;" alt="@Model.Nom" />
+                        }
+                        else
+                        {
+                            <div class="bg-light rounded p-5 mb-3">
+                                <i class="bi bi-image text-muted" style="font-size: 4rem;"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="card mb-4">
+                        <div class="card-body">
+                            <h5 class="card-title">@Model.Nom</h5>
+                            <ul class="list-unstyled mb-0">
+                                <li><strong>Prix:</strong> @Model.Prix.ToString("N2") DH</li>
+                                <li><strong>Catégorie:</strong> @(Model.Categorie ?? "Non définie")</li>
+                                <li><strong>Stock:</strong> @Model.Stock unités</li>
+                                <li><strong>Marque:</strong> @(Model.Marque ?? "Non définie")</li>
+                                <li><strong>Ajouté le:</strong> @Model.DateAjout.ToString("dd/MM/yyyy")</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <form asp-action="Delete" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="d-flex justify-content-between">
+                            <a href="/Produits/Manage" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-2"></i>Annuler
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash me-2"></i>Confirmer la Suppression
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

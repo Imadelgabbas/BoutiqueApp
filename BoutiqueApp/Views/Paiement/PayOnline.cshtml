@@ -1,0 +1,68 @@
+@model BoutiqueApp.Models.Commande
+@{
+    ViewData["Title"] = "Paiement en ligne";
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white text-center">
+                    <h4 class="mb-0"><i class="bi bi-credit-card"></i> Paiement Sécurisé</h4>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <p>Commande: <strong>@Model.NumeroCommande</strong></p>
+                        <h2 class="text-primary">@Model.Total.ToString("N2") DH</h2>
+                    </div>
+
+                    <form asp-controller="Paiement" asp-action="ProcessOnlinePayment" method="post" id="paymentForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="commandeId" value="@Model.Id" />
+
+                        <div class="mb-3">
+                            <label class="form-label">Numéro de carte</label>
+                            <input type="text" name="numeroCarte" class="form-control" placeholder="1234 5678 9012 3456" maxlength="19" required id="cardNumber" />
+                            <div class="invalid-feedback">Numéro de carte invalide</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Nom du titulaire</label>
+                            <input type="text" name="nomTitulaire" class="form-control" placeholder="PRÉNOM NOM" required />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Date d'expiration</label>
+                                <input type="text" name="dateExpiration" class="form-control" placeholder="MM/AA" maxlength="5" required id="expiry" />
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">CVV</label>
+                                <input type="text" name="cvv" class="form-control" placeholder="123" maxlength="4" required />
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-success btn-lg w-100">
+                            <i class="bi bi-lock"></i> Payer @Model.Total.ToString("N2") DH
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <a href="/Commandes/ChoosePayment/@Model.Id" class="btn btn-outline-secondary mt-3">
+                <i class="bi bi-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('cardNumber').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\s/g, '').replace(/\D/g, '');
+    e.target.value = value.replace(/(.{4})/g, '$1 ').trim();
+});
+document.getElementById('expiry').addEventListener('input', function(e) {
+    let value = e.target.value.replace(/\D/g, '');
+    if (value.length >= 2) value = value.slice(0,2) + '/' + value.slice(2);
+    e.target.value = value;
+});
+</script>

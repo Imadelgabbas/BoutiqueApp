@@ -1,0 +1,108 @@
+@model List<BoutiqueApp.Models.Commande>
+@{
+    ViewData["Title"] = "Mes Commandes";
+}
+
+<div class="container">
+    <h1 class="mb-4"><i class="bi bi-box-seam"></i> Mes Commandes</h1>
+
+    @if (Model == null || !Model.Any())
+    {
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Vous n'avez pas encore de commandes.
+            <a href="/Produits" class="alert-link">Découvrez nos produits</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>N° Commande</th>
+                        <th>Date</th>
+                        <th>Articles</th>
+                        <th>Total</th>
+                        <th>Statut</th>
+                        <th>Paiement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var commande in Model)
+                    {
+                        <tr>
+                            <td><strong>@commande.NumeroCommande</strong></td>
+                            <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>@commande.Items.Sum(i => i.Quantite) article(s)</td>
+                            <td><strong>@commande.Total.ToString("N2") DH</strong></td>
+                            <td>
+                                @switch (commande.Statut)
+                                {
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> En attente</span>
+                                        break;
+                                    case "Approuvee":
+                                        <span class="badge bg-info"><i class="bi bi-check-circle"></i> Approuvée</span>
+                                        break;
+                                    case "Payee":
+                                        <span class="badge bg-primary"><i class="bi bi-credit-card"></i> Payée</span>
+                                        break;
+                                    case "EnPreparation":
+                                        <span class="badge bg-secondary"><i class="bi bi-box"></i> En préparation</span>
+                                        break;
+                                    case "Expediee":
+                                        <span class="badge bg-info"><i class="bi bi-truck"></i> Expédiée</span>
+                                        break;
+                                    case "Livree":
+                                        <span class="badge bg-success"><i class="bi bi-check2-all"></i> Livrée</span>
+                                        break;
+                                    case "Refusee":
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Refusée</span>
+                                        break;
+                                    case "Annulee":
+                                        <span class="badge bg-dark"><i class="bi bi-slash-circle"></i> Annulée</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commande.Statut</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @switch (commande.StatutPaiement)
+                                {
+                                    case "NonPaye":
+                                        <span class="badge bg-danger">Non payé</span>
+                                        break;
+                                    case "EnAttente":
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case "Paye":
+                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
+                                        break;
+                                    case "Rembourse":
+                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-secondary">@commande.StatutPaiement</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                <a href="/Commandes/Details/@commande.Id" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> Détails
+                                </a>
+                                @if (commande.Statut == "Approuvee" && commande.StatutPaiement == "EnAttente")
+                                {
+                                    <a href="/Commandes/ChoosePayment/@commande.Id" class="btn btn-sm btn-success">
+                                        <i class="bi bi-credit-card"></i> Payer
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

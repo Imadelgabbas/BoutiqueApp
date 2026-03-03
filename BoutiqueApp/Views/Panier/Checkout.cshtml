@@ -1,0 +1,24 @@
+@model BoutiqueApp.Models.Panier
+@{ ViewData["Title"] = "Validation commande"; }
+<h2>Validation de la commande</h2>
+<div class="row">
+    <div class="col-md-8">
+        <form asp-controller="Commandes" asp-action="Create" method="post">
+            <h5>Adresse de livraison</h5>
+            <div class="mb-3"><label class="form-label">Adresse</label><input type="text" name="adresseLivraison" class="form-control" required /></div>
+            <div class="row">
+                <div class="col-md-6 mb-3"><label class="form-label">Ville</label><input type="text" name="villeLivraison" class="form-control" required /></div>
+                <div class="col-md-6 mb-3"><label class="form-label">Code postal</label><input type="text" name="codePostalLivraison" class="form-control" /></div>
+            </div>
+            <div class="mb-3"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
+            <button type="submit" class="btn btn-success btn-lg">Confirmer la commande</button>
+        </form>
+    </div>
+    <div class="col-md-4">
+        <div class="card"><div class="card-body">
+            <h5>Récapitulatif</h5>
+            @foreach (var item in Model.Items) { <p>@item.NomProduit x@item.Quantite - @item.SousTotal.ToString("N2") DH</p> }
+            <hr><p><strong>Total: @Model.Total.ToString("N2") DH</strong></p>
+        </div></div>
+    </div>
+</div>

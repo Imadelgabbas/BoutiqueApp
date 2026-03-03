@@ -1,0 +1,49 @@
+@model BoutiqueApp.Models.Produit
+@{ ViewData["Title"] = Model.Nom; }
+<div class="row">
+    <div class="col-md-6">
+        <div class="product-image-container" style="width: 100%; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px;">
+            <img src="@(Model.Images.FirstOrDefault() ?? "/images/placeholder.jpg")" class="img-fluid rounded" alt="@Model.Nom" style="max-width: 100%; max-height: 450px; object-fit: contain;">
+        </div>
+    </div>
+    <div class="col-md-6">
+        <h2>@Model.Nom</h2>
+        <p class="text-muted">@Model.Marque - @Model.Categorie</p>
+        @if (Model.EnPromotion && Model.PrixPromo.HasValue)
+        {
+            <h3><del class="text-muted">@Model.Prix.ToString("N2") DH</del> <span class="text-danger">@Model.PrixPromo.Value.ToString("N2") DH</span></h3>
+        }
+        else
+        {
+            <h3>@Model.Prix.ToString("N2") DH</h3>
+        }
+        <p>@Model.Description</p>
+        <p><strong>Stock:</strong> @Model.Stock</p>
+        <form asp-controller="Panier" asp-action="Add" method="post">
+            <input type="hidden" name="produitId" value="@Model.Id" />
+            @if (Model.Tailles.Any())
+            {
+                <div class="mb-3">
+                    <label class="form-label">Taille</label>
+                    <select name="taille" class="form-select">
+                        @foreach (var t in Model.Tailles) { <option value="@t">@t</option> }
+                    </select>
+                </div>
+            }
+            @if (Model.Couleurs.Any())
+            {
+                <div class="mb-3">
+                    <label class="form-label">Couleur</label>
+                    <select name="couleur" class="form-select">
+                        @foreach (var c in Model.Couleurs) { <option value="@c">@c</option> }
+                    </select>
+                </div>
+            }
+            <div class="mb-3">
+                <label class="form-label">Quantité</label>
+                <input type="number" name="quantite" value="1" min="1" max="@Model.Stock" class="form-control" style="width:100px;">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-cart-plus"></i> Ajouter au panier</button>
+        </form>
+    </div>
+</div>
