@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using BoutiqueApp.Data;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
 
@@ -10,17 +12,20 @@ namespace BoutiqueApp.Controllers
         private readonly ICategorieService _categorieService;
         private readonly ILogService _logService;
         private readonly ILogger<ProduitsController> _logger;
+        private readonly MongoDbSettings _mongoSettings;
 
         public ProduitsController(
             IProduitService produitService,
             ICategorieService categorieService,
             ILogService logService,
-            ILogger<ProduitsController> logger)
+            ILogger<ProduitsController> logger,
+            IOptions<MongoDbSettings> mongoOptions)
         {
             _produitService = produitService;
             _categorieService = categorieService;
             _logService = logService;
             _logger = logger;
+            _mongoSettings = mongoOptions.Value;
         }
 
         // GET: Produits
@@ -72,7 +77,13 @@ namespace BoutiqueApp.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading Produits/Index. categorie={Categorie}, search={Search}", categorie, search);
+                _logger.LogError(
+                    ex,
+                    "Error loading Produits/Index. categorie={Categorie}, search={Search}, ConnectionString={ConnectionString}, DatabaseName={DatabaseName}",
+                    categorie,
+                    search,
+                    MaskConnectionString(_mongoSettings.ConnectionString),
+                    _mongoSettings.DatabaseName);
 
                 TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez réessayer plus tard.";
                 ViewBag.Categorie = categorie;
@@ -119,7 +130,11 @@ namespace BoutiqueApp.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error loading Produits/Promotions.");
+                _logger.LogError(
+                    ex,
+                    "Error loading Produits/Promotions. ConnectionString={ConnectionString}, DatabaseName={DatabaseName}",
+                    MaskConnectionString(_mongoSettings.ConnectionString),
+                    _mongoSettings.DatabaseName);
 
                 TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez réessayer plus tard.";
                 ViewBag.MainCategories = new List<Categorie>();
@@ -297,6 +312,36 @@ namespace BoutiqueApp.Controllers
 
             var produits = await _produitService.GetAllAsync();
             return View(produits);
+        }
+
+        private static string MaskConnectionString(string? connectionString)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                return "(empty)";
+            }
+
+            const string separator = "://";
+            var separatorIndex = connectionString.IndexOf(separator, StringComparison.Ordinal);
+            var atIndex = connectionString.IndexOf('@');
+
+            if (separatorIndex >= 0 && atIndex > separatorIndex)
+            {
+                var credentialsStart = separatorIndex + separator.Length;
+                var credentialsLength = atIndex - credentialsStart;
+                var credentials = connectionString.Substring(credentialsStart, credentialsLength);
+                var colonIndex = credentials.IndexOf(':');
+
+                var maskedCredentials = colonIndex >= 0
+                    ? credentials.Substring(0, colonIndex + 1) + "***"
+                    : "***";
+
+                return connectionString.Substring(0, credentialsStart)
+                    + maskedCredentials
+                    + connectionString.Substring(atIndex);
+            }
+
+            return connectionString;
         }
     }
 }

@@ -24,6 +24,8 @@ builder.Services.AddScoped<ICategorieService, CategorieService>();
 builder.Services.AddScoped<ContactMessageService>();
 builder.Services.AddScoped<EmailSender>();
 builder.Services.AddScoped<CategorySeederService>();
+builder.Services.AddScoped<LeatherShoesSeederService>();
+builder.Services.AddScoped<StoreInitializationService>();
 builder.Services.AddScoped<SubcategoryInitializerService>();
 
 // Configuration des sessions
@@ -40,21 +42,18 @@ builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();
 
-// Seed categories on startup
+// Initialize MongoDB store data on startup
 using (var scope = app.Services.CreateScope())
 {
     try
     {
-        var seeder = scope.ServiceProvider.GetRequiredService<CategorySeederService>();
-        await seeder.SeedCategoriesAsync();
-        
-        var subcategoryInit = scope.ServiceProvider.GetRequiredService<SubcategoryInitializerService>();
-        await subcategoryInit.InitializeSubcategoriesAsync();
+        var storeInitialization = scope.ServiceProvider.GetRequiredService<StoreInitializationService>();
+        await storeInitialization.EnsureStoreDataAsync();
     }
     catch (Exception ex)
     {
         var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "Error during database seeding. Make sure MongoDB is running on localhost:27017");
+        logger.LogError(ex, "Error during store initialization. The application will continue to run.");
         // Continue anyway - don't crash the app if seeding fails
     }
 }

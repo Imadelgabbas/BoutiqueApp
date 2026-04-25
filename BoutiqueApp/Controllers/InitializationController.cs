@@ -6,15 +6,18 @@ namespace BoutiqueApp.Controllers
     public class InitializationController : Controller
     {
         private readonly CategorySeederService _categorySeeder;
+        private readonly StoreInitializationService _storeInitializationService;
         private readonly SubcategoryInitializerService _subcategoryInitializer;
         private readonly ILogger<InitializationController> _logger;
 
         public InitializationController(
             CategorySeederService categorySeeder,
+            StoreInitializationService storeInitializationService,
             SubcategoryInitializerService subcategoryInitializer,
             ILogger<InitializationController> logger)
         {
             _categorySeeder = categorySeeder;
+            _storeInitializationService = storeInitializationService;
             _subcategoryInitializer = subcategoryInitializer;
             _logger = logger;
         }
@@ -43,12 +46,38 @@ namespace BoutiqueApp.Controllers
             {
                 _logger.LogInformation("Admin initiating category seeding...");
                 await _categorySeeder.SeedCategoriesAsync();
-                TempData["Success"] = "Catégories créées avec succès!";
+                TempData["Success"] = "Categories creees avec succes!";
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error seeding categories");
+                TempData["Error"] = $"Erreur: {ex.Message}";
+                return RedirectToAction("Index");
+            }
+        }
+
+        // POST: Initialization/SeedStoreData (Admin only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> SeedStoreData()
+        {
+            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            try
+            {
+                _logger.LogInformation("Admin initiating store data initialization...");
+                var result = await _storeInitializationService.EnsureStoreDataAsync();
+                TempData["Success"] =
+                    $"Initialisation terminee. Produits: {result.ProductCount}, categories: {result.CategoryCount}.";
+                return RedirectToAction("Index");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error initializing store data");
                 TempData["Error"] = $"Erreur: {ex.Message}";
                 return RedirectToAction("Index");
             }
@@ -67,7 +96,7 @@ namespace BoutiqueApp.Controllers
             {
                 _logger.LogInformation("Admin initiating subcategory initialization...");
                 await _subcategoryInitializer.InitializeSubcategoriesAsync();
-                TempData["Success"] = "Sous-catégories créées avec succès!";
+                TempData["Success"] = "Sous-categories creees avec succes!";
                 return RedirectToAction("Index");
             }
             catch (Exception ex)
