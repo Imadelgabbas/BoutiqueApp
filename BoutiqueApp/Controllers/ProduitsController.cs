@@ -9,58 +9,79 @@ namespace BoutiqueApp.Controllers
         private readonly IProduitService _produitService;
         private readonly ICategorieService _categorieService;
         private readonly ILogService _logService;
+        private readonly ILogger<ProduitsController> _logger;
 
-        public ProduitsController(IProduitService produitService, ICategorieService categorieService, ILogService logService)
+        public ProduitsController(
+            IProduitService produitService,
+            ICategorieService categorieService,
+            ILogService logService,
+            ILogger<ProduitsController> logger)
         {
             _produitService = produitService;
             _categorieService = categorieService;
             _logService = logService;
+            _logger = logger;
         }
 
         // GET: Produits
         public async Task<IActionResult> Index(string? categorie, string? search)
         {
-            List<Produit> produits;
+            try
+            {
+                List<Produit> produits;
 
-            if (!string.IsNullOrEmpty(search))
-            {
-                produits = await _produitService.SearchAsync(search);
-                ViewBag.Search = search;
-            }
-            else if (!string.IsNullOrEmpty(categorie))
-            {
-                // Check if filtering by main category or subcategory
-                produits = await _produitService.GetByCategorieAsync(categorie);
-                
-                // If no products found, try filtering by subcategory
-                if (!produits.Any())
+                if (!string.IsNullOrEmpty(search))
                 {
-                    produits = await _produitService.GetBySousCategorieAsync(categorie);
+                    produits = await _produitService.SearchAsync(search);
+                    ViewBag.Search = search;
                 }
-                
-                ViewBag.Categorie = categorie;
-            }
-            else
-            {
-                produits = await _produitService.GetAllAsync();
-            }
+                else if (!string.IsNullOrEmpty(categorie))
+                {
+                    // Check if filtering by main category or subcategory
+                    produits = await _produitService.GetByCategorieAsync(categorie);
+                    
+                    // If no products found, try filtering by subcategory
+                    if (!produits.Any())
+                    {
+                        produits = await _produitService.GetBySousCategorieAsync(categorie);
+                    }
+                    
+                    ViewBag.Categorie = categorie;
+                }
+                else
+                {
+                    produits = await _produitService.GetAllAsync();
+                }
 
-            produits = produits.Where(p => p.Actif).ToList();
-            
-            // Load categories for filter
-            var mainCategories = await _categorieService.GetMainCategoriesAsync();
-            ViewBag.MainCategories = mainCategories;
-            
-            // Load subcategories for each main category
-            var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
-            foreach (var mainCat in mainCategories)
-            {
-                var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
-                categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+                produits = produits.Where(p => p.Actif).ToList();
+                
+                // Load categories for filter
+                var mainCategories = await _categorieService.GetMainCategoriesAsync();
+                ViewBag.MainCategories = mainCategories;
+                
+                // Load subcategories for each main category
+                var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
+                foreach (var mainCat in mainCategories)
+                {
+                    var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
+                    categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+                }
+                ViewBag.CategorySubcategories = categorySubcategoriesMap;
+                
+                return View(produits);
             }
-            ViewBag.CategorySubcategories = categorySubcategoriesMap;
-            
-            return View(produits);
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Produits/Index. categorie={Categorie}, search={Search}", categorie, search);
+
+                TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez réessayer plus tard.";
+                ViewBag.Categorie = categorie;
+                ViewBag.Search = search;
+                ViewBag.MainCategories = new List<Categorie>();
+                ViewBag.CategorySubcategories = new Dictionary<string, List<Categorie>>();
+
+                return View(new List<Produit>());
+            }
         }
 
         // GET: Produits/Details/5
@@ -77,22 +98,35 @@ namespace BoutiqueApp.Controllers
         // GET: Produits/Promotions
         public async Task<IActionResult> Promotions()
         {
-            var produits = await _produitService.GetPromotionsAsync();
-            
-            // Load categories for filter
-            var mainCategories = await _categorieService.GetMainCategoriesAsync();
-            ViewBag.MainCategories = mainCategories;
-            
-            // Load subcategories for each main category
-            var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
-            foreach (var mainCat in mainCategories)
+            try
             {
-                var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
-                categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+                var produits = await _produitService.GetPromotionsAsync();
+                
+                // Load categories for filter
+                var mainCategories = await _categorieService.GetMainCategoriesAsync();
+                ViewBag.MainCategories = mainCategories;
+                
+                // Load subcategories for each main category
+                var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
+                foreach (var mainCat in mainCategories)
+                {
+                    var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
+                    categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+                }
+                ViewBag.CategorySubcategories = categorySubcategoriesMap;
+                
+                return View("Index", produits);
             }
-            ViewBag.CategorySubcategories = categorySubcategoriesMap;
-            
-            return View("Index", produits);
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error loading Produits/Promotions.");
+
+                TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez réessayer plus tard.";
+                ViewBag.MainCategories = new List<Categorie>();
+                ViewBag.CategorySubcategories = new Dictionary<string, List<Categorie>>();
+
+                return View("Index", new List<Produit>());
+            }
         }
 
         // GET: Produits/Create (Admin only)
