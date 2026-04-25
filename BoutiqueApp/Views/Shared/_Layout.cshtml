@@ -3,137 +3,574 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Boutique Vêtements</title>
+    <title>@ViewData["Title"] - Maison Cuir</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" />
     <link rel="stylesheet" href="~/css/global-styles.css" />
     <style>
+        :root {
+            --color-ivory: #f7f3ec;
+            --color-white: #fffdf9;
+            --color-sand: #e8dcc9;
+            --color-beige: #cfb392;
+            --color-brown: #6f4b33;
+            --color-brown-deep: #1f1712;
+            --color-gold: #b79562;
+            --color-gold-soft: #dcc39b;
+            --color-ink: #14110f;
+            --color-muted: #6d6157;
+            --color-line: rgba(31, 23, 18, 0.11);
+            --shadow-soft: 0 16px 35px rgba(31, 23, 18, 0.08);
+            --shadow-strong: 0 20px 40px rgba(31, 23, 18, 0.14);
+            --font-body: 'Manrope', sans-serif;
+            --font-display: 'Cormorant Garamond', serif;
+        }
+
+        html {
+            background: var(--color-ivory);
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            font-family: var(--font-body);
+            color: var(--color-ink);
+            background:
+                radial-gradient(circle at top left, rgba(220, 195, 155, 0.28), transparent 38%),
+                linear-gradient(180deg, #fffdf9 0%, #f4ede2 100%);
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0));
+            z-index: -1;
+        }
+
+        a {
+            color: inherit;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5,
+        .display-1,
+        .display-2,
+        .display-3,
+        .display-4 {
+            font-family: var(--font-display);
+            letter-spacing: 0.02em;
+        }
+
+        main {
+            flex: 1;
+        }
+
         .navbar-custom {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-            padding: 1rem 0;
+            padding: 0.64rem 0;
+            background: rgba(255, 250, 244, 0.88);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--color-line);
+            box-shadow: 0 12px 32px rgba(31, 23, 18, 0.05);
+        }
+
+        .navbar-custom .navbar-shell {
+            width: min(100% - 1.25rem, 1380px);
+            max-width: 1380px;
+            align-items: center;
+            gap: 0.55rem;
+            flex-wrap: nowrap;
         }
 
         .navbar-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.58rem;
+            margin-right: 1rem;
+            text-decoration: none;
+            color: var(--color-brown-deep) !important;
+            flex: 0 0 auto;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 11px;
+            background: linear-gradient(145deg, #1b1410, #6f4b33);
+            color: #f7ead5;
+            box-shadow: 0 12px 22px rgba(31, 23, 18, 0.16);
+            font-size: 0.9rem;
+        }
+
+        .brand-copy {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .brand-name {
+            font-family: var(--font-display);
             font-size: 1.5rem;
             font-weight: 700;
-            color: white !important;
-            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-            transition: transform 0.3s ease;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
         }
 
-        .navbar-brand:hover {
-            transform: scale(1.05);
+        .brand-note {
+            margin-top: 0.14rem;
+            color: var(--color-muted);
+            font-size: 0.56rem;
+            font-weight: 600;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
         }
 
-        .navbar-brand i {
-            margin-right: 8px;
-            font-size: 1.8rem;
+        .navbar-nav {
+            align-items: center;
+            gap: 0.12rem;
+            min-width: 0;
+        }
+
+        .navbar-nav .nav-item {
+            min-width: 0;
+        }
+
+        .navbar-collapse {
+            min-width: 0;
         }
 
         .navbar-nav .nav-link {
-            color: rgba(255, 255, 255, 0.9) !important;
-            font-weight: 500;
-            margin: 0 5px;
-            padding: 0.5rem 1rem !important;
-            transition: all 0.3s ease;
-            border-radius: 5px;
             position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            padding: 0.56rem 0.72rem !important;
+            border-radius: 999px;
+            color: var(--color-ink) !important;
+            font-size: 0.84rem;
+            font-weight: 600;
+            letter-spacing: 0.015em;
+            white-space: nowrap;
+            transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
         }
 
-        .navbar-nav .nav-link:hover {
-            color: white !important;
-            background: rgba(255, 255, 255, 0.1);
-            transform: translateY(-2px);
+        .navbar-nav .nav-link i {
+            color: var(--color-gold);
+            font-size: 0.88rem;
+            transition: color 0.25s ease;
         }
 
-        .navbar-nav .nav-link::after {
-            content: '';
+        .nav-primary,
+        .nav-utility {
+            flex-wrap: nowrap;
+        }
+
+        .nav-primary {
+            flex: 1 1 auto;
+        }
+
+        .nav-utility {
+            flex: 0 1 auto;
+            margin-left: auto;
+        }
+
+        .nav-primary .nav-link::after {
+            content: "";
             position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            height: 2px;
-            background: linear-gradient(90deg, #f093fb, #f5576c);
-            transform: scaleX(0);
-            transform-origin: right;
-            transition: transform 0.3s ease;
+            left: 0.8rem;
+            right: 0.8rem;
+            bottom: 0.4rem;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
 
-        .navbar-nav .nav-link:hover::after {
-            transform: scaleX(1);
-            transform-origin: left;
+        .navbar-nav .nav-link:hover,
+        .navbar-nav .nav-link:focus-visible {
+            background: rgba(111, 75, 51, 0.08);
+            color: var(--color-brown-deep) !important;
+            transform: translateY(-1px);
+        }
+
+        .navbar-nav .nav-link:hover i,
+        .navbar-nav .nav-link:focus-visible i {
+            color: var(--color-brown);
+        }
+
+        .nav-primary .nav-link:hover::after,
+        .nav-primary .nav-link:focus-visible::after {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .nav-link-button,
+        .btn-primary,
+        .btn-dark {
+            background: var(--color-brown-deep);
+            border-color: var(--color-brown-deep);
+            color: #fff7eb !important;
+            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.14);
+        }
+
+        .nav-link-button i,
+        .btn-primary i,
+        .btn-dark i {
+            color: var(--color-sand) !important;
+        }
+
+        .nav-link-button:hover,
+        .nav-link-button:focus-visible,
+        .btn-primary:hover,
+        .btn-primary:focus,
+        .btn-dark:hover,
+        .btn-dark:focus {
+            background: var(--color-brown);
+            border-color: var(--color-brown);
+            color: #fffaf3 !important;
+            box-shadow: var(--shadow-strong);
+        }
+
+        .nav-link-outline {
+            border: 1px solid rgba(31, 23, 18, 0.15);
+            background: rgba(255, 255, 255, 0.72);
+            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+        }
+
+        .nav-link-button,
+        .nav-link-outline,
+        .user-menu-toggle {
+            padding-left: 0.74rem !important;
+            padding-right: 0.74rem !important;
+        }
+
+        .nav-link-orders .nav-label-short {
+            display: none;
+        }
+
+        .user-name {
+            display: inline-block;
+            max-width: 8.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+            white-space: nowrap;
+        }
+
+        .nav-link-outline:hover,
+        .nav-link-outline:focus-visible {
+            border-color: rgba(111, 75, 51, 0.3);
+            background: rgba(255, 255, 255, 0.94);
+        }
+
+        .user-menu-toggle {
+            border: 1px solid rgba(31, 23, 18, 0.08);
+            background: rgba(255, 255, 255, 0.76);
+            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.05);
         }
 
         .navbar-nav .dropdown-toggle::after {
-            border-color: white;
+            margin-left: 0.55rem;
+            vertical-align: middle;
+            border-top-color: currentColor;
         }
 
         .dropdown-menu {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border: none;
-            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+            margin-top: 0.68rem;
+            min-width: 12.25rem;
+            max-width: min(92vw, 16rem);
+            padding: 0.62rem;
+            border: 1px solid rgba(111, 75, 51, 0.12);
+            border-radius: 16px;
+            background: rgba(255, 250, 244, 0.98);
+            box-shadow: var(--shadow-soft);
+            overflow-x: hidden;
         }
 
         .dropdown-item {
-            color: rgba(255, 255, 255, 0.9);
-            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.62rem;
+            padding: 0.72rem 0.88rem;
+            border-radius: 11px;
+            color: var(--color-brown-deep);
+            font-weight: 600;
+            transition: color 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
         }
 
-        .dropdown-item:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: white;
-            padding-left: 1.75rem;
+        .dropdown-item i {
+            color: var(--color-gold);
+        }
+
+        .dropdown-item:hover,
+        .dropdown-item:focus {
+            background: rgba(111, 75, 51, 0.08);
+            color: var(--color-brown);
+            transform: translateX(2px);
         }
 
         .dropdown-divider {
-            border-color: rgba(255, 255, 255, 0.2);
+            margin: 0.55rem 0;
+            border-color: rgba(31, 23, 18, 0.08);
+            opacity: 1;
         }
 
         .navbar-toggler {
-            border-color: rgba(255, 255, 255, 0.5);
+            padding: 0.48rem 0.62rem;
+            border: 1px solid var(--color-line);
+            border-radius: 12px;
+            background: var(--color-white);
         }
 
         .navbar-toggler:focus {
-            box-shadow: 0 0 0 0.25rem rgba(245, 87, 108, 0.5);
-            border-color: white;
+            box-shadow: 0 0 0 0.25rem rgba(183, 149, 98, 0.18);
+            border-color: rgba(183, 149, 98, 0.42);
         }
 
         .navbar-toggler-icon {
-            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(255,255,255,.9)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(31,23,18,.9)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
         }
 
-        .navbar-nav .nav-item.dropdown .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 5px;
+        .main-shell {
+            width: min(100% - 2rem, 1240px);
+            margin: 0 auto;
+            padding: 2.25rem 0 4rem;
         }
 
-        .nav-link i {
-            font-size: 1.2rem;
+        .alert {
+            border: none;
+            border-radius: 20px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 18px 35px rgba(31, 23, 18, 0.06);
         }
 
-        @@media (max-width: 991px) {
-            .navbar-nav .nav-link::after {
+        .alert-success {
+            background: #f1eadf;
+            color: #3d2d20;
+            border-left: 4px solid #8f6b42;
+        }
+
+        .alert-danger {
+            background: #fff0eb;
+            color: #7b2d24;
+            border-left: 4px solid #b25544;
+        }
+
+        .alert .btn-close {
+            filter: saturate(0) brightness(0.3);
+        }
+
+        .btn {
+            border-radius: 999px;
+            padding: 0.82rem 1.45rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--color-brown);
+            border-color: var(--color-brown);
+            color: #fff7eb;
+            box-shadow: 0 14px 28px rgba(111, 75, 51, 0.14);
+        }
+
+        .btn-secondary:hover,
+        .btn-secondary:focus {
+            background: #855b3d;
+            border-color: #855b3d;
+            color: #fffaf3;
+            box-shadow: var(--shadow-strong);
+        }
+
+        .btn-outline-primary,
+        .btn-outline-secondary,
+        .btn-outline-dark {
+            border-color: rgba(111, 75, 51, 0.3);
+            background: rgba(255, 255, 255, 0.74);
+            color: var(--color-brown);
+        }
+
+        .btn-outline-primary:hover,
+        .btn-outline-primary:focus,
+        .btn-outline-secondary:hover,
+        .btn-outline-secondary:focus,
+        .btn-outline-dark:hover,
+        .btn-outline-dark:focus {
+            background: var(--color-brown-deep);
+            border-color: var(--color-brown-deep);
+            color: #fff7eb;
+        }
+
+        .site-footer {
+            margin-top: auto;
+            padding: 2rem 0 2.4rem;
+            background: #18120f;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            color: #efe3cf;
+        }
+
+        .site-footer p {
+            margin: 0;
+            text-align: center;
+            color: #d7c2a1;
+            font-size: 0.93rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        @@media (min-width: 1200px) and (max-width: 1330px) {
+            .brand-note {
                 display: none;
             }
 
-            .navbar-nav .nav-link:hover {
-                background: rgba(255, 255, 255, 0.2);
+            .brand-name {
+                font-size: 1.4rem;
+            }
+
+            .nav-link-orders .nav-label-full {
+                display: none;
+            }
+
+            .nav-link-orders .nav-label-short {
+                display: inline;
+            }
+
+            .user-name {
+                max-width: 6.6rem;
+            }
+        }
+
+        @@media (max-width: 1199px) {
+            .navbar-custom {
+                padding: 0.68rem 0;
+            }
+
+            .navbar-custom .navbar-shell {
+                width: min(100% - 1rem, 1380px);
+            }
+
+            .navbar-brand {
+                margin-right: 0;
+                flex: 1 1 auto;
+            }
+
+            .brand-name {
+                font-size: 1.38rem;
+            }
+
+            .brand-note {
+                font-size: 0.54rem;
+                letter-spacing: 0.14em;
+            }
+
+            .navbar-collapse {
+                margin-top: 0.72rem;
+                padding: 0.82rem;
+                border: 1px solid rgba(31, 23, 18, 0.08);
+                border-radius: 18px;
+                background: rgba(255, 250, 244, 0.96);
+                box-shadow: var(--shadow-soft);
+            }
+
+            .navbar-nav {
+                align-items: stretch;
+                gap: 0.18rem;
+            }
+
+            .navbar-nav .nav-link {
+                justify-content: space-between;
+                width: 100%;
+                padding: 0.68rem 0.82rem !important;
+                font-size: 0.88rem;
+            }
+
+            .nav-primary .nav-link::after {
+                display: none;
+            }
+
+            .nav-link-button,
+            .nav-link-outline,
+            .user-menu-toggle {
+                justify-content: space-between;
+                width: 100%;
+            }
+
+            .dropdown-menu {
+                position: static !important;
+                width: 100%;
+                max-width: 100%;
+                margin-top: 0.42rem;
+                box-shadow: none;
+            }
+
+            .user-name {
+                max-width: none;
+            }
+
+            .main-shell {
+                width: min(100% - 1.25rem, 1240px);
+                padding-top: 1.5rem;
+            }
+        }
+
+        @@media (max-width: 575px) {
+            .brand-mark {
+                width: 34px;
+                height: 34px;
+                border-radius: 10px;
+            }
+
+            .brand-name {
+                font-size: 1.16rem;
+            }
+
+            .brand-note {
+                display: none;
+            }
+
+            .main-shell {
+                width: min(100% - 1rem, 1240px);
             }
         }
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-custom">
-        <div class="container-fluid">
-            <a class="navbar-brand" href="/"><i class="bi bi-bag-heart-fill"></i> Ma Boutique</a>
+    <nav class="navbar navbar-expand-xl navbar-custom sticky-top">
+        <div class="container navbar-shell">
+            <a class="navbar-brand" href="/">
+                <span class="brand-mark">
+                    <i class="bi bi-bag-heart"></i>
+                </span>
+                <span class="brand-copy">
+                    <span class="brand-name">Maison Cuir</span>
+                    <span class="brand-note">Chaussures &amp; Sandales</span>
+                </span>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
+                <ul class="navbar-nav nav-primary me-auto">
                     <li class="nav-item">
                         <a class="nav-link" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Accueil</a>
                     </li>
@@ -147,14 +584,18 @@
                         <a class="nav-link" asp-controller="Home" asp-action="Contact"><i class="bi bi-envelope"></i> Contact</a>
                     </li>
                 </ul>
-                <ul class="navbar-nav">
+                <ul class="navbar-nav nav-utility">
                     @if (Context.Session.GetString("UserId") != null)
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Panier" asp-action="Index"><i class="bi bi-cart3"></i> Panier</a>
+                            <a class="nav-link nav-link-button" asp-controller="Panier" asp-action="Index"><i class="bi bi-cart3"></i> Panier</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a>
+                            <a class="nav-link nav-link-orders" asp-controller="Commandes" asp-action="Index">
+                                <i class="bi bi-box-seam"></i>
+                                <span class="nav-label-full">Mes Commandes</span>
+                                <span class="nav-label-short">Commandes</span>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-chat-left-text"></i> Support</a>
@@ -162,7 +603,7 @@
                         @if (Context.Session.GetString("UserRole") == "Admin")
                         {
                             <li class="nav-item dropdown">
-                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <a class="nav-link dropdown-toggle user-menu-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                     <i class="bi bi-gear"></i> Admin
                                 </a>
                                 <ul class="dropdown-menu dropdown-menu-end">
@@ -177,23 +618,24 @@
                             </li>
                         }
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <i class="bi bi-person-circle"></i> @Context.Session.GetString("UserName")
+                            <a class="nav-link dropdown-toggle user-menu-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i>
+                                <span class="user-name">@Context.Session.GetString("UserName")</span>
                             </a>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
                                 <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a></li>
+                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> D&eacute;connexion</a></li>
                             </ul>
                         </li>
                     }
                     else
                     {
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Users" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Connexion</a>
+                            <a class="nav-link nav-link-outline" asp-controller="Users" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Connexion</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" asp-controller="Users" asp-action="Register"><i class="bi bi-person-plus"></i> Inscription</a>
+                            <a class="nav-link nav-link-button" asp-controller="Users" asp-action="Register"><i class="bi bi-person-plus"></i> Inscription</a>
                         </li>
                     }
                 </ul>
@@ -201,7 +643,7 @@
         </div>
     </nav>
 
-    <main class="container py-4">
+    <main class="container main-shell">
         @if (TempData["Success"] != null)
         {
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -219,9 +661,9 @@
         @RenderBody()
     </main>
 
-    <footer class="bg-dark text-light py-4 mt-5">
-        <div class="container text-center">
-            <p>&copy; @DateTime.Now.Year Ma Boutique - Tous droits réservés</p>
+    <footer class="site-footer">
+        <div class="container">
+            <p>&copy; @DateTime.Now.Year Maison Cuir - Tous droits r&eacute;serv&eacute;s</p>
         </div>
     </footer>
 

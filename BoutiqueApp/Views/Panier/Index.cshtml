@@ -3,12 +3,12 @@
 
 <style>
     .panier-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
+        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        color: #fffaf3;
         padding: 30px 20px;
-        border-radius: 10px;
+        border-radius: 18px;
         margin-bottom: 30px;
-        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        box-shadow: 0 14px 30px rgba(31, 23, 18, 0.14);
     }
 
     .panier-header h2 {
@@ -17,17 +17,17 @@
     }
 
     .panier-item {
-        background: white;
-        border: 1px solid #e9ecef;
-        border-radius: 8px;
+        background: #fffdf9;
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        border-radius: 16px;
         padding: 20px;
         margin-bottom: 15px;
         transition: all 0.3s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 8px 18px rgba(31, 23, 18, 0.05);
     }
 
     .panier-item:hover {
-        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.15);
+        box-shadow: 0 18px 36px rgba(31, 23, 18, 0.12);
         transform: translateY(-2px);
     }
 
@@ -37,19 +37,19 @@
 
     .item-name {
         font-weight: 600;
-        color: #333;
+        color: #1f1712;
         font-size: 1.1rem;
         margin-bottom: 8px;
     }
 
     .item-specs {
-        color: #666;
+        color: #6f6257;
         font-size: 0.9rem;
         margin-bottom: 10px;
     }
 
     .item-price {
-        color: #667eea;
+        color: #6f4b33;
         font-weight: 700;
         font-size: 1.2rem;
     }
@@ -64,16 +64,16 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        background: #f8f9fa;
+        background: #f3eadf;
         padding: 8px 12px;
-        border-radius: 6px;
+        border-radius: 10px;
     }
 
     .qty-control button {
         background: none;
         border: none;
         cursor: pointer;
-        color: #667eea;
+        color: #6f4b33;
         font-weight: bold;
     }
 
@@ -81,31 +81,32 @@
         width: 40px;
         text-align: center;
         border: none;
-        background: white;
+        background: #fffdf9;
         border-radius: 4px;
     }
 
     .btn-remove {
-        background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+        background: linear-gradient(135deg, #8f392f 0%, #b85a4a 100%);
         color: white;
         border: none;
         padding: 8px 15px;
-        border-radius: 6px;
+        border-radius: 10px;
         cursor: pointer;
         transition: all 0.3s ease;
     }
 
     .btn-remove:hover {
         transform: scale(1.05);
-        box-shadow: 0 5px 15px rgba(245, 87, 108, 0.3);
+        box-shadow: 0 10px 22px rgba(143, 57, 47, 0.24);
     }
 
     .panier-summary {
-        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-        border-radius: 10px;
+        background: linear-gradient(135deg, #fffdf9 0%, #efe3d1 100%);
+        border-radius: 18px;
         padding: 30px;
         margin-top: 30px;
-        border-left: 4px solid #667eea;
+        border-left: 4px solid #b79562;
+        box-shadow: 0 12px 24px rgba(31, 23, 18, 0.08);
     }
 
     .summary-row {
@@ -116,15 +117,15 @@
     }
 
     .summary-row strong {
-        color: #333;
+        color: #1f1712;
     }
 
     .summary-total {
         font-size: 1.5rem;
-        border-top: 2px solid #ddd;
+        border-top: 2px solid rgba(31, 23, 18, 0.1);
         padding-top: 15px;
         margin-top: 15px;
-        color: #667eea;
+        color: #6f4b33;
     }
 
     .panier-actions {
@@ -145,35 +146,35 @@
     }
 
     .btn-continue {
-        background: #f8f9fa;
-        color: #667eea;
-        border: 2px solid #667eea;
+        background: #fffdf9;
+        color: #6f4b33;
+        border: 2px solid #6f4b33;
     }
 
     .btn-continue:hover {
-        background: #667eea;
-        color: white;
+        background: #6f4b33;
+        color: #fffaf3;
         transform: translateY(-2px);
     }
 
     .btn-checkout {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
+        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        color: #fffaf3;
     }
 
     .btn-checkout:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.16);
     }
 
     .btn-clear {
-        background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+        background: linear-gradient(135deg, #8f392f 0%, #b85a4a 100%);
         color: white;
     }
 
     .btn-clear:hover {
         transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(245, 87, 108, 0.4);
+        box-shadow: 0 14px 28px rgba(143, 57, 47, 0.22);
     }
 
     .empty-cart {
@@ -183,13 +184,13 @@
 
     .empty-cart i {
         font-size: 4rem;
-        color: #ccc;
+        color: #b79562;
         margin-bottom: 20px;
     }
 
     .empty-cart p {
         font-size: 1.2rem;
-        color: #666;
+        color: #6f6257;
         margin-bottom: 20px;
     }
 </style>
@@ -237,8 +238,8 @@ else
                                 <span style="min-width: 30px; text-align: center;">@item.Quantite</span>
                             </div>
                             <div style="min-width: 120px; text-align: right;">
-                                <div style="font-size: 0.9rem; color: #666;">Sous-total</div>
-                                <div style="font-weight: 700; color: #667eea; font-size: 1.1rem;">@item.SousTotal.ToString("N2") DH</div>
+                                <div style="font-size: 0.9rem; color: #6f6257;">Sous-total</div>
+                                <div style="font-weight: 700; color: #6f4b33; font-size: 1.1rem;">@item.SousTotal.ToString("N2") DH</div>
                             </div>
                             <form asp-action="Remove" method="post" style="margin: 0;">
                                 <input type="hidden" name="produitId" value="@item.ProduitId" />
@@ -252,7 +253,7 @@ else
 
         <div class="col-lg-4">
             <div class="panier-summary">
-                <h5 style="margin-bottom: 20px; color: #333;"><i class="bi bi-receipt"></i> Résumé</h5>
+                <h5 style="margin-bottom: 20px; color: #1f1712;"><i class="bi bi-receipt"></i> Résumé</h5>
                 
                 @{
                     var sousTotal = Model.Items.Sum(x => x.SousTotal);

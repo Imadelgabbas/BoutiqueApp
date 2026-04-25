@@ -4,13 +4,13 @@
 
 <style>
     .products-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 60px 20px;
+        background: #f7f1e8;
+        color: #1f1712;
+        padding: 34px 18px;
         text-align: center;
         position: relative;
         overflow: hidden;
-        min-height: 300px;
+        min-height: 214px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -19,24 +19,28 @@
     .products-header::before {
         content: '';
         position: absolute;
-        top: -50%;
-        right: -10%;
-        width: 400px;
-        height: 400px;
-        background: rgba(255, 255, 255, 0.1);
-        border-radius: 50%;
+        top: 50%;
+        right: min(9vw, 90px);
+        width: min(25vw, 250px);
+        aspect-ratio: 1 / 1.04;
+        background: #fffdf9;
+        border-radius: 24px;
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        box-shadow: 0 18px 34px rgba(31, 23, 18, 0.08);
+        transform: translateY(-50%) rotate(-8deg);
         animation: float 6s ease-in-out infinite;
     }
 
     .products-header::after {
         content: '';
         position: absolute;
-        bottom: -30%;
-        left: -5%;
-        width: 300px;
-        height: 300px;
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 50%;
+        bottom: 18px;
+        left: min(8vw, 70px);
+        width: min(16vw, 138px);
+        height: 8px;
+        background: rgba(111, 75, 51, 0.18);
+        border-radius: 999px;
+        filter: blur(2px);
         animation: float 8s ease-in-out infinite;
         animation-delay: 2s;
     }
@@ -49,20 +53,21 @@
     .products-header-content {
         position: relative;
         z-index: 1;
-        max-width: 800px;
+        max-width: 680px;
         margin: 0 auto;
     }
 
     .products-header h1 {
-        font-size: 2.5rem;
+        font-size: 2.18rem;
         font-weight: 700;
-        margin-bottom: 10px;
-        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        margin-bottom: 6px;
+        color: #1f1712;
     }
 
     .products-header p {
-        font-size: 1.1rem;
-        opacity: 0.95;
+        font-size: 0.98rem;
+        margin-bottom: 0;
+        color: #6f6257;
     }
 
     .category-toggle {
@@ -72,7 +77,7 @@
     }
 
     .category-toggle:hover {
-        background-color: #f0f4ff !important;
+        background-color: #f7efe3 !important;
     }
     
     .subcategories {
@@ -96,34 +101,75 @@
     }
 
     .filter-card {
-        border-radius: 10px;
-        border: 1px solid #e0e0e0;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        border-radius: 16px;
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        background: #fffdf9;
+        box-shadow: 0 10px 20px rgba(31, 23, 18, 0.05);
     }
 
     .filter-header {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 15px;
-        border-radius: 10px 10px 0 0;
+        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        color: #fffaf3;
+        padding: 13px 15px;
+        border-radius: 16px 16px 0 0;
         font-weight: 600;
+    }
+
+    .filter-card .p-3 {
+        padding: 0.95rem !important;
+    }
+
+    .filter-card h6 {
+        font-size: 0.9rem;
+        margin-bottom: 0.8rem !important;
+        letter-spacing: 0.02em;
+    }
+
+    .filter-card .list-group-item {
+        padding: 0.72rem 0.88rem;
+        font-size: 0.92rem;
+    }
+
+    .filter-card .list-group-item.active,
+    .filter-card .list-group-item.active:hover,
+    .filter-card .list-group-item.active:focus {
+        background: #5A3825 !important;
+        border-color: #5A3825 !important;
+        color: #ffffff !important;
+    }
+
+    .filter-card .list-group-item.active a,
+    .filter-card .list-group-item.active i,
+    .filter-card .list-group-item.active .category-icon {
+        color: #ffffff !important;
+    }
+
+    .filter-card .list-group-item.active:hover,
+    .filter-card .list-group-item.active:focus {
+        background: #3A2418 !important;
+        border-color: #3A2418 !important;
+    }
+
+    .filter-card .list-group-item.ps-5 {
+        padding-left: 2.4rem !important;
     }
 
     .product-card {
         transition: all 0.3s ease;
-        border-radius: 10px;
-        border: 1px solid #e0e0e0;
+        border-radius: 16px;
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        background: #fffdf9;
         overflow: hidden;
     }
 
     .product-card:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+        transform: translateY(-6px);
+        box-shadow: 0 16px 28px rgba(31, 23, 18, 0.12);
     }
 
     .product-img {
-        background: #f8f9fa;
-        height: 250px;
+        background: #f7f1e8;
+        height: 216px;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -131,44 +177,120 @@
     }
 
     .product-img img {
-        max-width: 100%;
-        max-height: 100%;
+        max-width: 88%;
+        max-height: 88%;
         object-fit: contain;
     }
 
+    .product-card .card-body {
+        padding: 0.95rem 0.95rem 0.9rem;
+    }
+
+    .product-card .card-title {
+        font-size: 1rem;
+        margin-bottom: 0.38rem;
+    }
+
+    .product-card .small {
+        font-size: 0.8rem;
+    }
+
+    .product-card .badge.bg-primary,
+    .product-card .badge.text-bg-primary {
+        background: #C19A6B !important;
+        color: #2A1A12 !important;
+    }
+
+    .product-card .badge.bg-secondary,
+    .product-card .badge.text-bg-secondary {
+        background: #E8DCC8 !important;
+        color: #2A1A12 !important;
+    }
+
     .product-badge {
-        background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+        background: linear-gradient(135deg, #6f4b33 0%, #c6a47a 100%);
         color: white;
-        padding: 6px 12px;
-        border-radius: 5px;
-        font-size: 0.85rem;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 0.76rem;
         font-weight: 600;
     }
 
     .empty-state {
-        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-        padding: 60px 20px;
+        background: linear-gradient(135deg, #fffdf9 0%, #efe3d1 100%);
+        padding: 46px 18px;
         text-align: center;
-        border-radius: 10px;
-        color: #333;
+        border-radius: 18px;
+        color: #1f1712;
+        border: 1px solid rgba(31, 23, 18, 0.08);
     }
 
     .empty-state i {
         font-size: 3rem;
-        color: #667eea;
+        color: #b79562;
         margin-bottom: 20px;
     }
 
     .filter-active-badge {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: white;
-        padding: 8px 16px;
+        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        color: #fffaf3;
+        padding: 0.44rem 0.86rem;
         border-radius: 50px;
         font-weight: 600;
+        font-size: 0.88rem;
     }
 
     .filter-active-badge .btn-close {
         filter: brightness(0) invert(1);
+    }
+
+    .product-card .h5,
+    .product-card h5 {
+        font-size: 1.08rem;
+    }
+
+    .product-card .btn.btn-sm {
+        padding: 0.5rem 0.78rem;
+        font-size: 0.82rem;
+    }
+
+    @@media (max-width: 991px) {
+        .products-header {
+            padding: 30px 16px;
+            min-height: 192px;
+        }
+
+        .products-header::before {
+            width: min(30vw, 210px);
+        }
+
+        .products-header h1 {
+            font-size: 1.96rem;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .products-header {
+            padding: 24px 14px;
+            min-height: 170px;
+        }
+
+        .products-header::before,
+        .products-header::after {
+            display: none;
+        }
+
+        .products-header h1 {
+            font-size: 1.72rem;
+        }
+
+        .product-img {
+            height: 196px;
+        }
+
+        .filter-card .p-3 {
+            padding: 0.85rem !important;
+        }
     }
 </style>
 
@@ -180,10 +302,10 @@
     </div>
 </div>
 
-<div class="container py-5">
+<div class="container py-4">
     <div class="row">
         <!-- Sidebar Filtres -->
-        <div class="col-lg-3 mb-4">
+        <div class="col-lg-3 mb-3">
             <div class="filter-card">
                 <div class="filter-header">
                     <i class="bi bi-funnel"></i> Filtres
@@ -244,7 +366,7 @@
         <div class="col-lg-9">
             @if (!string.IsNullOrEmpty(ViewBag.Categorie))
             {
-                <div class="mb-4">
+                <div class="mb-3">
                     <span class="filter-active-badge">
                         <i class="bi bi-filter"></i> Filtre actif: <strong>@ViewBag.Categorie</strong>
                         <a href="/Produits" class="ms-2" style="cursor: pointer; text-decoration: none; color: white;">
@@ -264,7 +386,7 @@
             }
             else
             {
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
                     @foreach (var p in Model)
                     {
                         <div class="col">
