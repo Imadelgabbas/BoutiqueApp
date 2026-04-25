@@ -5,6 +5,7 @@ namespace BoutiqueApp.Controllers
 {
     public class InitializationController : Controller
     {
+        private const string TemporarySeedKey = "seed12345";
         private readonly CategorySeederService _categorySeeder;
         private readonly StoreInitializationService _storeInitializationService;
         private readonly SubcategoryInitializerService _subcategoryInitializer;
@@ -31,6 +32,33 @@ namespace BoutiqueApp.Controllers
             }
 
             return View();
+        }
+
+        // GET: Initialization/SeedNow?key=seed12345
+        [HttpGet]
+        public async Task<IActionResult> SeedNow(string? key)
+        {
+            if (!string.Equals(key, TemporarySeedKey, StringComparison.Ordinal))
+            {
+                _logger.LogWarning("Unauthorized temporary seed attempt on /Initialization/SeedNow.");
+                return NotFound();
+            }
+
+            try
+            {
+                _logger.LogInformation("Temporary seed route invoked on /Initialization/SeedNow.");
+                var result = await _storeInitializationService.EnsureStoreDataAsync();
+
+                var response =
+                    $"SUCCESS: Store initialization completed. Produits={result.ProductCount}; Categories={result.CategoryCount}; SeededProducts={result.SeededProducts}; SeededCategories={result.SeededCategories}";
+
+                return Content(response, "text/plain");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Temporary seed route failed on /Initialization/SeedNow.");
+                return StatusCode(500, $"ERROR: {ex.Message}");
+            }
         }
 
         // POST: Initialization/SeedCategories (Admin only)
