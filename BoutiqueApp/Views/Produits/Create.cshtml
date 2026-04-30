@@ -3,115 +3,589 @@
     ViewData["Title"] = "Ajouter un Produit";
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Ajouter un Nouveau Produit</h4>
+<style>
+    .product-form-page {
+        --pf-primary: #6b4a2f;
+        --pf-secondary: #8b6b4c;
+        --pf-bg: #f5f1ea;
+        --pf-accent: #c8a27a;
+        --pf-border: #e0d6c8;
+        --pf-soft: #e8dfd3;
+        --pf-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--pf-bg);
+        color: var(--pf-primary);
+    }
+
+    .product-form-shell {
+        padding: 1rem 0 1.4rem;
+    }
+
+    .product-form-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--pf-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--pf-shadow);
+    }
+
+    .product-form-breadcrumb .breadcrumb {
+        margin: 0;
+    }
+
+    .product-form-breadcrumb a {
+        color: var(--pf-primary);
+        text-decoration: none;
+    }
+
+    .product-form-breadcrumb a:hover {
+        color: var(--pf-secondary);
+    }
+
+    .product-form-layout {
+        align-items: flex-start;
+    }
+
+    .product-form-card,
+    .product-preview-card {
+        border: 1px solid var(--pf-border);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: var(--pf-shadow);
+        overflow: hidden;
+    }
+
+    .product-form-card-header {
+        padding: 1rem 1.1rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fffaf3;
+    }
+
+    .product-form-card-header h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .product-form-card-header i {
+        margin-right: 0.45rem;
+    }
+
+    .product-form-card-body {
+        padding: 1.2rem;
+    }
+
+    .product-form-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(214, 106, 106, 0.24);
+        border-radius: 14px;
+        background: rgba(214, 106, 106, 0.1);
+        color: #9f4f4f;
+        box-shadow: var(--pf-shadow);
+    }
+
+    .product-form-label {
+        margin-bottom: 0.5rem;
+        color: var(--pf-primary);
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .product-form-input,
+    .product-form-select,
+    .product-form-textarea {
+        border: 1px solid var(--pf-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        min-height: 2.9rem;
+        box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .product-form-textarea {
+        min-height: auto;
+        resize: vertical;
+    }
+
+    .product-form-input:focus,
+    .product-form-select:focus,
+    .product-form-textarea:focus {
+        border-color: var(--pf-accent);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.16);
+    }
+
+    .product-form-input.is-invalid,
+    .product-form-select.is-invalid,
+    .product-form-textarea.is-invalid {
+        border-color: #d66a6a;
+        box-shadow: 0 0 0 0.18rem rgba(214, 106, 106, 0.12);
+    }
+
+    .product-form-help {
+        display: block;
+        margin-top: 0.45rem;
+        color: #7a6a5f;
+        font-size: 0.84rem;
+        line-height: 1.55;
+    }
+
+    .product-form-inline-warning {
+        display: none;
+        margin-top: 0.45rem;
+        padding: 0.72rem 0.85rem;
+        border-radius: 12px;
+        border: 1px solid rgba(214, 106, 106, 0.26);
+        background: rgba(214, 106, 106, 0.1);
+        color: #a24d4d;
+        font-size: 0.82rem;
+        font-weight: 700;
+        line-height: 1.45;
+    }
+
+    .product-form-inline-warning.is-visible {
+        display: block;
+    }
+
+    .product-form-stock-state {
+        font-weight: 700;
+    }
+
+    .product-form-stock-state.is-danger {
+        color: #b75757;
+    }
+
+    .product-form-stock-state.is-warning {
+        color: #9a6a2d;
+    }
+
+    .product-form-stock-state.is-success {
+        color: #5a7f57;
+    }
+
+    .product-form-toggle {
+        min-height: 2.9rem;
+        display: flex;
+        align-items: center;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--pf-border);
+        border-radius: 14px;
+        background: #fffdf9;
+    }
+
+    .product-form-toggle .form-check {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        margin: 0;
+    }
+
+    .product-form-toggle .form-check-input {
+        width: 2.7rem;
+        height: 1.45rem;
+        margin: 0;
+        border-color: rgba(107, 74, 47, 0.28);
+        background-color: #e8dfd3;
+        box-shadow: none;
+    }
+
+    .product-form-toggle .form-check-input:focus {
+        border-color: var(--pf-accent);
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+    }
+
+    .product-form-toggle .form-check-input:checked {
+        background-color: var(--pf-primary);
+        border-color: var(--pf-primary);
+    }
+
+    .product-form-toggle .form-check-label {
+        color: #5a4c41;
+        font-weight: 700;
+    }
+
+    .product-form-toggle-note {
+        margin-top: 0.5rem;
+    }
+
+    .product-form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.4rem;
+    }
+
+    .product-form-btn,
+    .product-form-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        padding: 0.72rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .product-form-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .product-form-btn:hover,
+    .product-form-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--pf-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .product-form-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--pf-border);
+        color: var(--pf-primary);
+    }
+
+    .product-form-btn-secondary:hover,
+    .product-form-btn-secondary:focus {
+        color: var(--pf-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--pf-shadow);
+    }
+
+    .product-preview-sticky {
+        position: sticky;
+        top: 1rem;
+    }
+
+    .product-preview-card {
+        overflow: hidden;
+    }
+
+    .product-preview-media {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 260px;
+        padding: 1.35rem;
+        background: linear-gradient(180deg, #f8f4ee 0%, #efe5d9 100%);
+        border-bottom: 1px solid rgba(224, 214, 200, 0.9);
+    }
+
+    .product-preview-image {
+        max-width: 100%;
+        max-height: 210px;
+        object-fit: contain;
+        filter: drop-shadow(0 16px 26px rgba(107, 74, 47, 0.12));
+    }
+
+    .product-preview-badge {
+        position: absolute;
+        top: 1rem;
+        right: 1rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.42rem 0.7rem;
+        border-radius: 999px;
+        background: rgba(200, 162, 122, 0.95);
+        color: #fffaf3;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        box-shadow: 0 10px 20px rgba(107, 74, 47, 0.14);
+    }
+
+    .product-preview-body {
+        padding: 1.15rem 1.15rem 1.2rem;
+    }
+
+    .product-preview-eyebrow {
+        margin-bottom: 0.55rem;
+        color: var(--pf-secondary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .product-preview-title {
+        margin: 0;
+        color: #3f342c;
+        font-size: 1.02rem;
+        font-weight: 800;
+        line-height: 1.45;
+    }
+
+    .product-preview-brand {
+        margin-top: 0.45rem;
+        color: var(--pf-secondary);
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .product-preview-category {
+        margin-top: 0.48rem;
+        color: #7d6a5d;
+        font-size: 0.85rem;
+    }
+
+    .product-preview-pricing {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-top: 0.95rem;
+    }
+
+    .product-preview-price {
+        color: #3f342c;
+        font-size: 1.18rem;
+        font-weight: 800;
+    }
+
+    .product-preview-price-old {
+        color: #9a8574;
+        font-size: 0.9rem;
+        text-decoration: line-through;
+    }
+
+    .product-preview-status {
+        display: inline-flex;
+        align-items: center;
+        margin-top: 0.95rem;
+        padding: 0.38rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(111, 163, 111, 0.12);
+        color: #557a55;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .product-preview-status.is-warning {
+        background: rgba(200, 162, 122, 0.18);
+        color: #8c653e;
+    }
+
+    .product-preview-status.is-danger {
+        background: rgba(214, 106, 106, 0.14);
+        color: #a65454;
+    }
+
+    .product-preview-note {
+        margin: 0.95rem 0 0;
+        color: #7a6a5f;
+        font-size: 0.84rem;
+        line-height: 1.6;
+    }
+
+    @@media (max-width: 991px) {
+        .product-preview-sticky {
+            position: static;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .product-form-shell {
+            padding-top: 0.85rem;
+        }
+
+        .product-form-card-body,
+        .product-form-card-header,
+        .product-form-breadcrumb,
+        .product-preview-body,
+        .product-preview-media {
+            padding-left: 0.95rem;
+            padding-right: 0.95rem;
+        }
+
+        .product-form-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .product-preview-media {
+            min-height: 230px;
+        }
+    }
+</style>
+
+<div class="product-form-page">
+    <div class="container product-form-shell">
+        <nav class="product-form-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Produits/Manage">Produits</a></li>
+                <li class="breadcrumb-item active">Ajouter</li>
+            </ol>
+        </nav>
+
+        <div class="row g-4 product-form-layout justify-content-center">
+            <div class="col-xl-8 col-lg-7">
+                <div class="product-form-card">
+                    <div class="product-form-card-header">
+                        <h4><i class="bi bi-plus-circle"></i>Ajouter un nouveau produit</h4>
+                    </div>
+
+                    <div class="product-form-card-body">
+                        @if (TempData["Error"] != null)
+                        {
+                            <div class="product-form-alert">@TempData["Error"]</div>
+                        }
+
+                        <form asp-action="Create" method="post" id="productEditorForm">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label class="form-label product-form-label">Nom du produit *</label>
+                                    <input asp-for="Nom" class="form-control product-form-input" required />
+                                    <span asp-validation-for="Nom" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Prix (DH) *</label>
+                                    <input asp-for="Prix" type="number" step="0.01" class="form-control product-form-input" required />
+                                    <span asp-validation-for="Prix" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label product-form-label">Description</label>
+                                <textarea asp-for="Description" class="form-control product-form-textarea" rows="3"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Prix promo (DH)</label>
+                                    <input asp-for="PrixPromo" type="number" step="0.01" class="form-control product-form-input" />
+                                    <small class="product-form-help">Le statut promotion sera activ&eacute; automatiquement d&egrave;s qu'un prix promo valide est saisi.</small>
+                                    <div class="product-form-inline-warning" id="promoValidationMessage" aria-live="polite"></div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Cat&eacute;gorie</label>
+                                    <select asp-for="Categorie" class="form-select product-form-select" id="categorieSelect" onchange="loadSubcategories()">
+                                        <option value="">-- S&eacute;lectionner --</option>
+                                        <option value="Hommes">Hommes</option>
+                                        <option value="Femmes">Femmes</option>
+                                        <option value="Enfants">Enfants</option>
+                                        <option value="Accessoires">Accessoires</option>
+                                        <option value="Chaussures">Chaussures</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Sous-cat&eacute;gorie</label>
+                                    <select asp-for="SousCategorie" class="form-select product-form-select" id="sousCategorieSelect" data-current-value="@Model?.SousCategorie">
+                                        <option value="">-- S&eacute;lectionner une cat&eacute;gorie d'abord --</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Marque</label>
+                                    <input asp-for="Marque" class="form-control product-form-input" />
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Stock *</label>
+                                    <input asp-for="Stock" type="number" class="form-control product-form-input" required />
+                                    <span asp-validation-for="Stock" class="text-danger small"></span>
+                                    <small class="product-form-help product-form-stock-state" id="stockHelperMessage" aria-live="polite"></small>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label product-form-label">Disponibilit&eacute;</label>
+                                    <div class="product-form-toggle">
+                                        <div class="form-check form-switch">
+                                            <input asp-for="Actif" class="form-check-input" type="checkbox" checked />
+                                            <label class="form-check-label" asp-for="Actif">Produit actif</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label product-form-label">Promotion</label>
+                                <div class="product-form-toggle">
+                                    <div class="form-check form-switch">
+                                        <input asp-for="EnPromotion" class="form-check-input" type="checkbox" />
+                                        <label class="form-check-label" asp-for="EnPromotion">En promotion</label>
+                                    </div>
+                                </div>
+                                <small class="product-form-help product-form-toggle-note">Ce statut se synchronise automatiquement avec le prix promotionnel.</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label product-form-label">Tailles</label>
+                                <input type="text" name="tailles" class="form-control product-form-input" placeholder="S, M, L, XL, XXL" />
+                                <small class="product-form-help">Ex: S, M, L, XL</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label product-form-label">Couleurs</label>
+                                <input type="text" name="couleurs" class="form-control product-form-input" placeholder="Rouge, Bleu, Noir" />
+                                <small class="product-form-help">Ex: Rouge, Bleu, Noir</small>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label product-form-label">URLs des images</label>
+                                <textarea name="images" id="imagesInput" class="form-control product-form-textarea" rows="2" placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"></textarea>
+                                <small class="product-form-help">Entrez les URLs des images s&eacute;par&eacute;es par des virgules. La premi&egrave;re URL sera utilis&eacute;e pour l'aper&ccedil;u en direct.</small>
+                            </div>
+
+                            <div class="product-form-actions">
+                                <a href="/Produits/Manage" class="product-form-btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Retour
+                                </a>
+                                <button type="submit" class="product-form-btn">
+                                    <i class="bi bi-check-lg"></i> Cr&eacute;er le produit
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
-                <div class="card-body">
-                    @if (TempData["Error"] != null)
-                    {
-                        <div class="alert alert-danger">@TempData["Error"]</div>
-                    }
+            </div>
 
-                    <form asp-action="Create" method="post">
-                        @Html.AntiForgeryToken()
-
-                        <div class="row">
-                            <div class="col-md-8 mb-3">
-                                <label class="form-label">Nom du produit *</label>
-                                <input asp-for="Nom" class="form-control" required />
-                                <span asp-validation-for="Nom" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Prix (DH) *</label>
-                                <input asp-for="Prix" type="number" step="0.01" class="form-control" required />
-                                <span asp-validation-for="Prix" class="text-danger"></span>
-                            </div>
+            <div class="col-xl-4 col-lg-5">
+                <div class="product-preview-sticky">
+                    <div class="product-preview-card">
+                        <div class="product-preview-media">
+                            <span class="product-preview-badge" id="previewPromoBadge" hidden>Promotion</span>
+                            <img src="/images/default-shoe.jpg" alt="Aper&ccedil;u du produit" class="product-preview-image" id="productPreviewImage" />
                         </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Description</label>
-                            <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Prix Promo (DH)</label>
-                                <input asp-for="PrixPromo" type="number" step="0.01" class="form-control" />
+                        <div class="product-preview-body">
+                            <div class="product-preview-eyebrow">Aper&ccedil;u en direct</div>
+                            <h5 class="product-preview-title" id="previewProductName">Produit Maison Cuir</h5>
+                            <div class="product-preview-brand" id="previewProductBrand">Marque &agrave; d&eacute;finir</div>
+                            <div class="product-preview-category" id="previewProductCategory">Cat&eacute;gorie &agrave; d&eacute;finir</div>
+                            <div class="product-preview-pricing">
+                                <span class="product-preview-price" id="previewCurrentPrice">Prix &agrave; d&eacute;finir</span>
+                                <span class="product-preview-price-old" id="previewOldPrice" hidden></span>
                             </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Catégorie</label>
-                                <select asp-for="Categorie" class="form-select" id="categorieSelect" onchange="loadSubcategories()">
-                                    <option value="">-- Sélectionner --</option>
-                                    <option value="Hommes">Hommes</option>
-                                    <option value="Femmes">Femmes</option>
-                                    <option value="Enfants">Enfants</option>
-                                    <option value="Accessoires">Accessoires</option>
-                                    <option value="Chaussures">Chaussures</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Sous-catégorie</label>
-                                <select asp-for="SousCategorie" class="form-select" id="sousCategorieSelect">
-                                    <option value="">-- Sélectionner une catégorie d'abord --</option>
-                                </select>
-                            </div>
+                            <div class="product-preview-status" id="previewStockState">Stock disponible</div>
+                            <p class="product-preview-note" id="previewDescription">Le nom, la marque, l'image, la cat&eacute;gorie et les prix se mettent &agrave; jour automatiquement pendant la saisie.</p>
                         </div>
-
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Marque</label>
-                                <input asp-for="Marque" class="form-control" />
-                            </div>
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Stock *</label>
-                                <input asp-for="Stock" type="number" class="form-control" required />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="Actif" class="form-check-input" type="checkbox" checked />
-                                    <label class="form-check-label" asp-for="Actif">Produit actif</label>
-                                </div>
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="form-check mt-4">
-                                    <input asp-for="EnPromotion" class="form-check-input" type="checkbox" />
-                                    <label class="form-check-label" asp-for="EnPromotion">En promotion</label>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Tailles (séparées par des virgules)</label>
-                            <input type="text" name="tailles" class="form-control" placeholder="S, M, L, XL, XXL" />
-                            <small class="text-muted">Ex: S, M, L, XL</small>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">Couleurs (séparées par des virgules)</label>
-                            <input type="text" name="couleurs" class="form-control" placeholder="Rouge, Bleu, Noir" />
-                            <small class="text-muted">Ex: Rouge, Bleu, Noir</small>
-                        </div>
-
-                        <div class="mb-3">
-                            <label class="form-label">URLs des Images (séparées par des virgules)</label>
-                            <textarea name="images" class="form-control" rows="2" placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"></textarea>
-                            <small class="text-muted">Entrez les URLs des images séparées par des virgules</small>
-                        </div>
-
-                        <div class="d-flex justify-content-between">
-                            <a href="/Produits/Manage" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left me-2"></i>Retour
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check-lg me-2"></i>Créer le Produit
-                            </button>
-                        </div>
-                    </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -119,33 +593,313 @@
 </div>
 
 <script>
-    // Sub-categories mapping
-    const subCategoriesMap = {
-        'Hommes': ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
-        'Femmes': ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
-        'Enfants': ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
-        'Accessoires': ['Casquettes', 'Sacs', 'Montres'],
-        'Chaussures': ['Baskets', 'Talons', 'Plates-formes']
-    };
-    
-    function loadSubcategories() {
-        const categorieSelect = document.getElementById('categorieSelect');
-        const sousCategorieSelect = document.getElementById('sousCategorieSelect');
-        const selectedCategorie = categorieSelect.value;
-        
-        // Clear existing options except the first one
-        sousCategorieSelect.innerHTML = '<option value="">-- Sélectionner --</option>';
-        
-        if (selectedCategorie && subCategoriesMap[selectedCategorie]) {
-            const subcategories = subCategoriesMap[selectedCategorie];
-            subcategories.forEach(sub => {
+    (() => {
+        const subCategoriesMap = {
+            Hommes: ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
+            Femmes: ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
+            Enfants: ['Jeans', 'T-shirt', 'Hoodie', 'Chaussures'],
+            Accessoires: ['Casquettes', 'Sacs', 'Montres'],
+            Chaussures: ['Baskets', 'Talons', 'Plates-formes', 'Sandales']
+        };
+
+        const defaultPreviewImage = '/images/default-shoe.jpg';
+
+        const setSingleOption = (selectElement, text) => {
+            if (!(selectElement instanceof HTMLSelectElement)) {
+                return;
+            }
+
+            selectElement.innerHTML = '';
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = text;
+            selectElement.appendChild(option);
+        };
+
+        const parseNumericValue = (value) => {
+            const parsedValue = Number.parseFloat((value || '').toString().replace(',', '.'));
+            return Number.isFinite(parsedValue) ? parsedValue : NaN;
+        };
+
+        const formatPrice = (value) => {
+            if (!Number.isFinite(value) || value <= 0) {
+                return 'Prix a definir';
+            }
+
+            return `${value.toFixed(2)} DH`;
+        };
+
+        const getFirstImageUrl = (value) => {
+            const candidates = (value || '')
+                .split(/[\n,]+/)
+                .map((item) => item.trim())
+                .filter(Boolean);
+
+            return candidates[0] || '';
+        };
+
+        window.loadSubcategories = function (preserveCurrentSelection = false) {
+            const categorieSelect = document.getElementById('categorieSelect');
+            const sousCategorieSelect = document.getElementById('sousCategorieSelect');
+
+            if (!(categorieSelect instanceof HTMLSelectElement) || !(sousCategorieSelect instanceof HTMLSelectElement)) {
+                return;
+            }
+
+            const selectedCategorie = (categorieSelect.value || '').trim();
+            const currentSubcategory = (sousCategorieSelect.dataset.currentValue || '').trim();
+
+            if (!selectedCategorie) {
+                setSingleOption(sousCategorieSelect, '-- S\u00E9lectionner une cat\u00E9gorie d\'abord --');
+                if (typeof window.updateProductPreview === 'function') {
+                    window.updateProductPreview();
+                }
+                return;
+            }
+
+            const subcategories = Array.isArray(subCategoriesMap[selectedCategorie])
+                ? subCategoriesMap[selectedCategorie]
+                : [];
+
+            if (subcategories.length === 0) {
+                setSingleOption(sousCategorieSelect, '-- Aucune sous-cat\u00E9gorie disponible --');
+                if (typeof window.updateProductPreview === 'function') {
+                    window.updateProductPreview();
+                }
+                return;
+            }
+
+            sousCategorieSelect.innerHTML = '';
+
+            const defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = '-- S\u00E9lectionner --';
+            sousCategorieSelect.appendChild(defaultOption);
+
+            subcategories.forEach((subcategory) => {
                 const option = document.createElement('option');
-                option.value = sub;
-                option.textContent = sub;
+                option.value = subcategory;
+                option.textContent = subcategory;
+
+                if (preserveCurrentSelection && currentSubcategory && currentSubcategory === subcategory) {
+                    option.selected = true;
+                }
+
                 sousCategorieSelect.appendChild(option);
             });
-        } else {
-            sousCategorieSelect.innerHTML = '<option value="">-- Sélectionner une catégorie d\'abord --</option>';
-        }
-    }
+
+            if (preserveCurrentSelection) {
+                sousCategorieSelect.dataset.currentValue = '';
+            }
+
+            if (typeof window.updateProductPreview === 'function') {
+                window.updateProductPreview();
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const form = document.getElementById('productEditorForm');
+            const priceInput = document.getElementById('Prix');
+            const promoInput = document.getElementById('PrixPromo');
+            const promoCheckbox = document.getElementById('EnPromotion');
+            const stockInput = document.getElementById('Stock');
+            const nameInput = document.getElementById('Nom');
+            const brandInput = document.getElementById('Marque');
+            const categoryInput = document.getElementById('categorieSelect');
+            const subCategoryInput = document.getElementById('sousCategorieSelect');
+            const descriptionInput = document.getElementById('Description');
+            const imagesInput = document.getElementById('imagesInput');
+            const promoValidationMessage = document.getElementById('promoValidationMessage');
+            const stockHelperMessage = document.getElementById('stockHelperMessage');
+            const previewImage = document.getElementById('productPreviewImage');
+            const previewPromoBadge = document.getElementById('previewPromoBadge');
+            const previewProductName = document.getElementById('previewProductName');
+            const previewProductBrand = document.getElementById('previewProductBrand');
+            const previewProductCategory = document.getElementById('previewProductCategory');
+            const previewCurrentPrice = document.getElementById('previewCurrentPrice');
+            const previewOldPrice = document.getElementById('previewOldPrice');
+            const previewStockState = document.getElementById('previewStockState');
+            const previewDescription = document.getElementById('previewDescription');
+
+            const setWarning = (element, message) => {
+                if (!(element instanceof HTMLElement)) {
+                    return;
+                }
+
+                element.textContent = message;
+                element.classList.toggle('is-visible', Boolean(message));
+            };
+
+            const setStockHelper = (message, stateClass) => {
+                if (!(stockHelperMessage instanceof HTMLElement)) {
+                    return;
+                }
+
+                stockHelperMessage.textContent = message;
+                stockHelperMessage.classList.remove('is-danger', 'is-warning', 'is-success');
+                if (stateClass) {
+                    stockHelperMessage.classList.add(stateClass);
+                }
+            };
+
+            const getPromoState = () => {
+                const normalPrice = parseNumericValue(priceInput instanceof HTMLInputElement ? priceInput.value : '');
+                const promoPrice = parseNumericValue(promoInput instanceof HTMLInputElement ? promoInput.value : '');
+                const hasPromo = Number.isFinite(promoPrice) && promoPrice > 0;
+                const isValid = !hasPromo || (Number.isFinite(normalPrice) && normalPrice > 0 && promoPrice < normalPrice);
+                return { normalPrice, promoPrice, hasPromo, isValid };
+            };
+
+            const syncPromotionState = () => {
+                const { hasPromo, isValid } = getPromoState();
+
+                if (promoCheckbox instanceof HTMLInputElement) {
+                    promoCheckbox.checked = hasPromo;
+                }
+
+                if (promoInput instanceof HTMLInputElement) {
+                    promoInput.classList.toggle('is-invalid', hasPromo && !isValid);
+                }
+
+                setWarning(
+                    promoValidationMessage,
+                    hasPromo && !isValid
+                        ? 'Le prix promo doit etre strictement inferieur au prix normal.'
+                        : ''
+                );
+
+                return { hasPromo, isValid };
+            };
+
+            const updateStockState = () => {
+                const stockValue = parseNumericValue(stockInput instanceof HTMLInputElement ? stockInput.value : '');
+                let message = 'Stock disponible';
+                let stateClass = 'is-success';
+
+                if (Number.isFinite(stockValue) && stockValue <= 0) {
+                    message = 'Epuisé';
+                    stateClass = 'is-danger';
+                } else if (Number.isFinite(stockValue) && stockValue < 10) {
+                    message = 'Stock faible';
+                    stateClass = 'is-warning';
+                }
+
+                setStockHelper(message, stateClass);
+
+                if (previewStockState instanceof HTMLElement) {
+                    previewStockState.textContent = message;
+                    previewStockState.classList.remove('is-danger', 'is-warning', 'is-success');
+                    previewStockState.classList.add(stateClass);
+                }
+            };
+
+            const updatePreviewImage = () => {
+                if (!(previewImage instanceof HTMLImageElement)) {
+                    return;
+                }
+
+                const imageUrl = getFirstImageUrl(imagesInput instanceof HTMLTextAreaElement ? imagesInput.value : '');
+                previewImage.dataset.fallbackApplied = 'false';
+                previewImage.src = imageUrl || defaultPreviewImage;
+            };
+
+            window.updateProductPreview = () => {
+                const { normalPrice, promoPrice, hasPromo, isValid } = getPromoState();
+                const productName = nameInput instanceof HTMLInputElement ? nameInput.value.trim() : '';
+                const brand = brandInput instanceof HTMLInputElement ? brandInput.value.trim() : '';
+                const category = categoryInput instanceof HTMLSelectElement ? categoryInput.value.trim() : '';
+                const subCategory = subCategoryInput instanceof HTMLSelectElement ? subCategoryInput.value.trim() : '';
+                const description = descriptionInput instanceof HTMLTextAreaElement ? descriptionInput.value.trim() : '';
+
+                syncPromotionState();
+                updateStockState();
+                updatePreviewImage();
+
+                if (previewProductName instanceof HTMLElement) {
+                    previewProductName.textContent = productName || 'Produit Maison Cuir';
+                }
+
+                if (previewProductBrand instanceof HTMLElement) {
+                    previewProductBrand.textContent = brand || 'Marque a definir';
+                }
+
+                if (previewProductCategory instanceof HTMLElement) {
+                    previewProductCategory.textContent = category
+                        ? (subCategory ? `${category} · ${subCategory}` : category)
+                        : 'Categorie a definir';
+                }
+
+                if (previewCurrentPrice instanceof HTMLElement) {
+                    previewCurrentPrice.textContent = hasPromo && isValid
+                        ? formatPrice(promoPrice)
+                        : formatPrice(normalPrice);
+                }
+
+                if (previewOldPrice instanceof HTMLElement) {
+                    const showOldPrice = hasPromo && isValid && Number.isFinite(normalPrice) && normalPrice > 0;
+                    previewOldPrice.hidden = !showOldPrice;
+                    previewOldPrice.textContent = showOldPrice ? formatPrice(normalPrice) : '';
+                }
+
+                if (previewPromoBadge instanceof HTMLElement) {
+                    previewPromoBadge.hidden = !(hasPromo && isValid);
+                }
+
+                if (previewDescription instanceof HTMLElement) {
+                    previewDescription.textContent = description
+                        ? description
+                        : 'Le nom, la marque, l\'image, la categorie et les prix se mettent a jour automatiquement pendant la saisie.';
+                }
+            };
+
+            if (previewImage instanceof HTMLImageElement) {
+                previewImage.addEventListener('error', () => {
+                    if (previewImage.dataset.fallbackApplied === 'true') {
+                        return;
+                    }
+
+                    previewImage.dataset.fallbackApplied = 'true';
+                    previewImage.src = defaultPreviewImage;
+                });
+            }
+
+            const previewRefreshTargets = [
+                nameInput,
+                brandInput,
+                priceInput,
+                promoInput,
+                stockInput,
+                descriptionInput,
+                imagesInput
+            ];
+
+            previewRefreshTargets.forEach((element) => {
+                if (element instanceof HTMLElement) {
+                    element.addEventListener('input', window.updateProductPreview);
+                    element.addEventListener('change', window.updateProductPreview);
+                }
+            });
+
+            if (subCategoryInput instanceof HTMLSelectElement) {
+                subCategoryInput.addEventListener('change', window.updateProductPreview);
+            }
+
+            if (form instanceof HTMLFormElement) {
+                form.addEventListener('submit', (event) => {
+                    const { hasPromo, isValid } = getPromoState();
+                    syncPromotionState();
+
+                    if (hasPromo && !isValid) {
+                        event.preventDefault();
+                        if (promoInput instanceof HTMLInputElement) {
+                            promoInput.focus();
+                        }
+                    }
+                });
+            }
+
+            window.loadSubcategories(true);
+            window.updateProductPreview();
+        });
+    })();
 </script>

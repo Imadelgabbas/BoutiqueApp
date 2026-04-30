@@ -1,120 +1,1618 @@
 @model List<BoutiqueApp.Models.Categorie>
+@inject BoutiqueApp.Services.Interfaces.IProduitService ProduitService
 
 @{
-    ViewData["Title"] = "Gestion des Catégories";
-    var mainCategories = Model.Where(c => c.ParentId == null).OrderBy(c => c.Ordre).ToList();
+    ViewData["Title"] = "Gestion des Categories";
+
+    var categories = Model
+        .OrderBy(c => string.IsNullOrEmpty(c.ParentId) ? 0 : 1)
+        .ThenBy(c => c.Ordre)
+        .ThenBy(c => c.Nom)
+        .ToList();
+
+    var mainCategories = categories
+        .Where(c => string.IsNullOrEmpty(c.ParentId))
+        .OrderBy(c => c.Ordre)
+        .ThenBy(c => c.Nom)
+        .ToList();
+
+    var subCategoriesByParent = categories
+        .Where(c => !string.IsNullOrEmpty(c.ParentId))
+        .GroupBy(c => c.ParentId!)
+        .ToDictionary(
+            group => group.Key,
+            group => group.OrderBy(c => c.Ordre).ThenBy(c => c.Nom).ToList());
+
+    var allProducts = await ProduitService.GetAllAsync();
+
+    var productsByMainCategory = allProducts
+        .Where(product => !string.IsNullOrWhiteSpace(product.Categorie))
+        .GroupBy(product => product.Categorie!.Trim(), System.StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(group => group.Key, group => group.Count(), System.StringComparer.OrdinalIgnoreCase);
+
+    var productsBySubCategory = allProducts
+        .Where(product => !string.IsNullOrWhiteSpace(product.SousCategorie))
+        .GroupBy(product => product.SousCategorie!.Trim(), System.StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(group => group.Key, group => group.Count(), System.StringComparer.OrdinalIgnoreCase);
+
+    var totalCategories = categories.Count;
+    var totalMainCategories = mainCategories.Count;
+    var totalSubCategories = categories.Count - totalMainCategories;
+    var activeCategories = categories.Count(c => c.Actif);
 }
 
-<div class="container mt-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item active">Gestion des Catégories</li>
-        </ol>
-    </nav>
-
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-folder2"></i> Gestion des Catégories</h2>
-        <a href="/Categories/Create" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Nouvelle Catégorie
-        </a>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+<style>
+    .categories-admin-page {
+        --cat-primary: #6b4a2f;
+        --cat-secondary: #8b6b4c;
+        --cat-bg: #f5f1ea;
+        --cat-surface: #ffffff;
+        --cat-soft: #f9f6f1;
+        --cat-accent: #c8a27a;
+        --cat-border: #e0d6c8;
+        --cat-success: #6fa36f;
+        --cat-danger: #d66a6a;
+        --cat-warning: #e0a800;
+        --cat-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--cat-bg);
+        color: var(--cat-primary);
     }
 
-    @if (Model.Count == 0)
-    {
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> Aucune catégorie créée. <a href="/Categories/Create">Créer la première catégorie</a>
-        </div>
+    .categories-admin-shell {
+        padding: 1rem 0 1.5rem;
     }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-light">
-                    <tr>
-                        <th>Nom</th>
-                        <th>Type</th>
-                        <th>Parent</th>
-                        <th>Ordre</th>
-                        <th>Statut</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var mainCat in mainCategories)
-                    {
-                        <tr class="table-light fw-bold">
-                            <td>
-                                <i class="bi bi-folder"></i> @mainCat.Nom
-                            </td>
-                            <td><span class="badge bg-primary">Principale</span></td>
-                            <td>-</td>
-                            <td>@mainCat.Ordre</td>
-                            <td>
-                                @if (mainCat.Actif)
-                                {
-                                    <span class="badge bg-success">Actif</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-danger">Inactif</span>
-                                }
-                            </td>
-                            <td>
-                                <a href="/Categories/Edit/@mainCat.Id" class="btn btn-sm btn-warning">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="/Categories/Delete/@mainCat.Id" class="btn btn-sm btn-danger">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                        @foreach (var subCat in Model.Where(c => c.ParentId == mainCat.Id).OrderBy(c => c.Ordre))
-                        {
+
+    .categories-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--cat-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-breadcrumb .breadcrumb {
+        margin: 0;
+    }
+
+    .categories-breadcrumb a {
+        color: var(--cat-primary);
+        text-decoration: none;
+    }
+
+    .categories-breadcrumb a:hover {
+        color: var(--cat-secondary);
+    }
+
+    .categories-hero {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding: 1.1rem 1.2rem;
+        border: 1px solid var(--cat-border);
+        border-radius: 22px;
+        background: linear-gradient(135deg, #fffdf9 0%, #f1e8dd 100%);
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-hero-copy {
+        max-width: 720px;
+    }
+
+    .categories-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.55rem;
+        color: var(--cat-secondary);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .categories-hero h1 {
+        margin: 0;
+        color: #3f342c;
+        font-size: clamp(1.55rem, 2.6vw, 2rem);
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .categories-hero p {
+        margin: 0.6rem 0 0;
+        color: #716154;
+        font-size: 0.96rem;
+        line-height: 1.7;
+    }
+
+    .categories-primary-btn,
+    .categories-secondary-btn,
+    .categories-icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.8rem;
+        padding: 0.72rem 1.1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        box-shadow: none;
+    }
+
+    .categories-primary-btn {
+        background: var(--cat-primary);
+        border-color: var(--cat-primary);
+        color: #fffdf8;
+    }
+
+    .categories-primary-btn:hover,
+    .categories-primary-btn:focus {
+        color: #fffdf8;
+        text-decoration: none;
+        transform: translateY(-1px);
+        background: #5a3d28;
+        border-color: #5a3d28;
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-secondary-btn {
+        background: #e8dfd3;
+        border-color: var(--cat-border);
+        color: var(--cat-primary);
+    }
+
+    .categories-secondary-btn:hover,
+    .categories-secondary-btn:focus {
+        color: var(--cat-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-stats {
+        margin-bottom: 1rem;
+    }
+
+    .categories-stat-card {
+        height: 100%;
+        padding: 1rem 1.05rem;
+        border: 1px solid var(--cat-border);
+        border-radius: 18px;
+        background: var(--cat-surface);
+        box-shadow: var(--cat-shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .categories-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(107, 74, 47, 0.08);
+    }
+
+    .categories-stat-icon {
+        width: 2.7rem;
+        height: 2.7rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.8rem;
+        border-radius: 50%;
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--cat-primary);
+        font-size: 1rem;
+    }
+
+    .categories-stat-value {
+        color: #3f342c;
+        font-size: 1.45rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+
+    .categories-stat-label {
+        margin-top: 0.38rem;
+        color: #7a695c;
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .categories-feedback {
+        position: sticky;
+        top: 0.8rem;
+        z-index: 20;
+        margin-bottom: 0.9rem;
+    }
+
+    .categories-feedback-note {
+        margin-bottom: 0.75rem;
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--cat-border);
+        background: #fffdf9;
+        box-shadow: var(--cat-shadow);
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    .categories-feedback-note.is-success {
+        border-color: rgba(111, 163, 111, 0.3);
+        background: rgba(111, 163, 111, 0.12);
+        color: #557a55;
+    }
+
+    .categories-feedback-note.is-danger {
+        border-color: rgba(214, 106, 106, 0.3);
+        background: rgba(214, 106, 106, 0.1);
+        color: #a65454;
+    }
+
+    .categories-filters {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--cat-border);
+        border-radius: 18px;
+        background: var(--cat-surface);
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-filter-label {
+        margin-bottom: 0.45rem;
+        color: var(--cat-primary);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .categories-filter-input,
+    .categories-filter-select {
+        min-height: 2.95rem;
+        border: 1px solid var(--cat-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .categories-filter-input:focus,
+    .categories-filter-select:focus {
+        border-color: var(--cat-accent);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+    }
+
+    .categories-search-wrap {
+        position: relative;
+    }
+
+    .categories-search-wrap i {
+        position: absolute;
+        top: 50%;
+        left: 0.95rem;
+        transform: translateY(-50%);
+        color: #9a8574;
+    }
+
+    .categories-search-wrap .categories-filter-input {
+        padding-left: 2.7rem;
+    }
+
+    .categories-panel {
+        border: 1px solid var(--cat-border);
+        border-radius: 22px;
+        background: var(--cat-surface);
+        box-shadow: var(--cat-shadow);
+        overflow: hidden;
+    }
+
+    .categories-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.9rem;
+        padding: 0.95rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fffaf3;
+    }
+
+    .categories-panel-header h2 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .categories-panel-meta {
+        color: rgba(255, 250, 243, 0.78);
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .categories-table-shell {
+        overflow-x: auto;
+    }
+
+    .categories-table {
+        width: 100%;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+        min-width: 1120px;
+    }
+
+    .categories-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 0.95rem 0.95rem;
+        border-bottom: 1px solid rgba(255, 250, 243, 0.16);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fffaf3;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .categories-table tbody tr {
+        transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .categories-table tbody tr:hover {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .categories-table tbody tr.is-context-row {
+        background: rgba(232, 223, 211, 0.45);
+    }
+
+    .categories-table td {
+        padding: 0.95rem 0.95rem;
+        border-bottom: 1px solid var(--cat-border);
+        vertical-align: middle;
+        background: transparent;
+    }
+
+    .category-group:last-child td {
+        border-bottom: none;
+    }
+
+    .category-group.is-dragging-main .category-row-main td,
+    .subcategory-row.is-dragging-sub td {
+        background: rgba(200, 162, 122, 0.16);
+    }
+
+    .category-row-main td {
+        background: rgba(245, 241, 234, 0.75);
+        font-weight: 700;
+    }
+
+    .category-row-main .category-name-label {
+        font-weight: 800;
+    }
+
+    .subcategory-row .category-name-cell {
+        padding-left: 2.55rem;
+    }
+
+    .category-drag-cell {
+        width: 52px;
+    }
+
+    .category-drag-handle {
+        width: 2.2rem;
+        height: 2.2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--cat-border);
+        border-radius: 12px;
+        background: #fffdf9;
+        color: #8f785f;
+        cursor: grab;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .category-drag-handle:hover {
+        background: #f2e7d8;
+        color: var(--cat-primary);
+        transform: translateY(-1px);
+    }
+
+    .category-drag-handle:active {
+        cursor: grabbing;
+    }
+
+    .category-name-cell {
+        min-width: 260px;
+    }
+
+    .category-name-wrap {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+    }
+
+    .category-type-icon {
+        width: 2rem;
+        height: 2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        background: rgba(200, 162, 122, 0.16);
+        color: var(--cat-primary);
+        flex-shrink: 0;
+    }
+
+    .category-name-label {
+        color: #3f342c;
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: 1.45;
+    }
+
+    .category-inline-help {
+        margin-top: 0.18rem;
+        color: #8f7c6d;
+        font-size: 0.78rem;
+    }
+
+    .category-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.38rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .category-badge.is-main {
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--cat-primary);
+    }
+
+    .category-badge.is-sub {
+        background: rgba(107, 74, 47, 0.1);
+        color: #7a624f;
+    }
+
+    .category-badge.is-count {
+        background: rgba(111, 163, 111, 0.14);
+        color: #557a55;
+    }
+
+    .category-inline-edit {
+        position: relative;
+        min-width: 140px;
+        cursor: pointer;
+    }
+
+    .category-inline-edit[data-field="Ordre"] {
+        min-width: 84px;
+    }
+
+    .category-inline-display {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: 2.2rem;
+        padding: 0.45rem 0.72rem;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: #4f4339;
+        font-weight: 700;
+        transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .category-inline-edit:hover .category-inline-display,
+    .category-inline-edit.is-editing .category-inline-display {
+        border-color: var(--cat-border);
+        background: #fbf8f3;
+    }
+
+    .category-inline-input {
+        display: none;
+        width: 100%;
+        min-height: 2.45rem;
+        padding: 0.55rem 0.72rem;
+        border: 1px solid var(--cat-accent);
+        border-radius: 12px;
+        background: #ffffff;
+        color: #4f4339;
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.12);
+    }
+
+    .category-inline-edit.is-editing .category-inline-display {
+        display: none;
+    }
+
+    .category-inline-edit.is-editing .category-inline-input {
+        display: block;
+    }
+
+    .category-parent-label {
+        color: #6f5f53;
+        font-weight: 700;
+    }
+
+    .category-parent-label.is-empty {
+        color: #ab9888;
+    }
+
+    .category-switch {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        width: 3.3rem;
+        height: 1.9rem;
+    }
+
+    .category-switch input {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+        z-index: 1;
+    }
+
+    .category-switch-track {
+        width: 100%;
+        height: 100%;
+        border-radius: 999px;
+        background: #dccfbe;
+        transition: background-color 0.2s ease;
+    }
+
+    .category-switch-track::after {
+        content: "";
+        position: absolute;
+        top: 0.18rem;
+        left: 0.18rem;
+        width: 1.55rem;
+        height: 1.55rem;
+        border-radius: 50%;
+        background: #fffdf8;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s ease;
+    }
+
+    .category-switch input:checked + .category-switch-track {
+        background: var(--cat-primary);
+    }
+
+    .category-switch input:checked + .category-switch-track::after {
+        transform: translateX(1.38rem);
+    }
+
+    .category-status-copy {
+        margin-left: 0.68rem;
+        color: #736456;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .category-status-copy.is-active {
+        color: #557a55;
+    }
+
+    .category-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .categories-icon-btn {
+        width: 2.35rem;
+        min-height: 2.35rem;
+        padding: 0;
+        border-radius: 12px;
+        background: #f8f3ec;
+        border-color: var(--cat-border);
+        color: var(--cat-primary);
+    }
+
+    .categories-icon-btn:hover,
+    .categories-icon-btn:focus {
+        color: var(--cat-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        background: #efe4d6;
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-icon-btn.is-danger {
+        background: rgba(214, 106, 106, 0.12);
+        border-color: rgba(214, 106, 106, 0.18);
+        color: #a65454;
+    }
+
+    .categories-icon-btn.is-danger:hover,
+    .categories-icon-btn.is-danger:focus {
+        background: rgba(214, 106, 106, 0.18);
+        color: #964a4a;
+    }
+
+    .category-row.is-saving {
+        opacity: 0.72;
+    }
+
+    .category-row.is-saving td {
+        pointer-events: none;
+    }
+
+    .categories-empty-state,
+    .categories-filter-empty {
+        padding: 2.2rem 1.1rem;
+        text-align: center;
+    }
+
+    .categories-empty-card {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 1.7rem 1.4rem;
+        border: 1px dashed var(--cat-border);
+        border-radius: 22px;
+        background: #fffdf9;
+        box-shadow: var(--cat-shadow);
+    }
+
+    .categories-empty-icon {
+        width: 4rem;
+        height: 4rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1rem;
+        border-radius: 50%;
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--cat-primary);
+        font-size: 1.45rem;
+    }
+
+    .categories-empty-card h3 {
+        margin: 0;
+        color: #3f342c;
+        font-size: 1.22rem;
+        font-weight: 800;
+    }
+
+    .categories-empty-card p {
+        margin: 0.7rem 0 0;
+        color: #7b695b;
+        line-height: 1.7;
+    }
+
+    .categories-filter-empty {
+        display: flex;
+        justify-content: center;
+    }
+
+    .categories-modal .modal-content {
+        border: 1px solid var(--cat-border);
+        border-radius: 22px;
+        background: #fffdf9;
+        box-shadow: 0 18px 40px rgba(48, 32, 20, 0.14);
+    }
+
+    .categories-modal .modal-header {
+        border-bottom: 1px solid var(--cat-border);
+        background: linear-gradient(90deg, #f8f2ea, #efe4d7);
+        color: var(--cat-primary);
+    }
+
+    .categories-modal .modal-title {
+        font-weight: 800;
+    }
+
+    .categories-modal .modal-body {
+        color: #5c4b3f;
+    }
+
+    .categories-modal .modal-footer {
+        border-top: 1px solid var(--cat-border);
+    }
+
+    @@media (max-width: 991px) {
+        .categories-hero {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .categories-admin-shell {
+            padding-top: 0.85rem;
+        }
+
+        .categories-hero,
+        .categories-breadcrumb,
+        .categories-filters,
+        .categories-panel-header {
+            padding-left: 0.95rem;
+            padding-right: 0.95rem;
+        }
+
+        .categories-panel-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+</style>
+
+<div class="categories-admin-page">
+    <div class="container categories-admin-shell">
+        <nav class="categories-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item active">Gestion des Categories</li>
+            </ol>
+        </nav>
+
+        <section class="categories-hero">
+            <div class="categories-hero-copy">
+                <div class="categories-eyebrow">
+                    <i class="bi bi-diagram-3"></i>
+                    Maison Cuir Admin
+                </div>
+                <h1>Gestion des categories</h1>
+                <p>Organisez vos categories principales et vos sous-categories dans une interface plus fluide, avec edition rapide, tri visuel et supervision immediate du catalogue.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="/Categories/Create" class="categories-primary-btn">
+                    <i class="bi bi-plus-circle"></i> Creer une categorie
+                </a>
+                <a href="/Admin" class="categories-secondary-btn">
+                    <i class="bi bi-arrow-left"></i> Retour au dashboard
+                </a>
+            </div>
+        </section>
+
+        <section class="row g-3 categories-stats">
+            <div class="col-sm-6 col-xl-3">
+                <div class="categories-stat-card">
+                    <div class="categories-stat-icon"><i class="bi bi-collection"></i></div>
+                    <div class="categories-stat-value">@totalCategories</div>
+                    <div class="categories-stat-label">Categories au total</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="categories-stat-card">
+                    <div class="categories-stat-icon"><i class="bi bi-folder2-open"></i></div>
+                    <div class="categories-stat-value">@totalMainCategories</div>
+                    <div class="categories-stat-label">Principales</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="categories-stat-card">
+                    <div class="categories-stat-icon"><i class="bi bi-tags"></i></div>
+                    <div class="categories-stat-value">@totalSubCategories</div>
+                    <div class="categories-stat-label">Sous-categories</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <div class="categories-stat-card">
+                    <div class="categories-stat-icon"><i class="bi bi-check2-circle"></i></div>
+                    <div class="categories-stat-value">@activeCategories</div>
+                    <div class="categories-stat-label">Actives</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="categories-feedback" id="categoryFeedback">
+            @if (TempData["Success"] != null)
+            {
+                <div class="categories-feedback-note is-success">@TempData["Success"]</div>
+            }
+        </div>
+
+        @if (!categories.Any())
+        {
+            <div class="categories-empty-state">
+                <div class="categories-empty-card">
+                    <div class="categories-empty-icon"><i class="bi bi-folder-plus"></i></div>
+                    <h3>Aucune categorie disponible</h3>
+                    <p>Commencez par creer une categorie principale, puis ajoutez vos sous-categories pour structurer votre catalogue.</p>
+                    <div class="mt-3">
+                        <a href="/Categories/Create" class="categories-primary-btn">
+                            <i class="bi bi-plus-circle"></i> Creer une categorie
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <section class="categories-filters">
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-6">
+                        <label class="categories-filter-label" for="categorySearchInput">Recherche</label>
+                        <div class="categories-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="search" class="form-control categories-filter-input" id="categorySearchInput" placeholder="Rechercher par nom ou parent..." />
+                        </div>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="categories-filter-label" for="categoryTypeFilter">Type</label>
+                        <select class="form-select categories-filter-select" id="categoryTypeFilter">
+                            <option value="all">Toutes</option>
+                            <option value="main">Principales</option>
+                            <option value="sub">Sous-categories</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6 col-lg-3">
+                        <label class="categories-filter-label" for="categoryStatusFilter">Statut</label>
+                        <select class="form-select categories-filter-select" id="categoryStatusFilter">
+                            <option value="all">Tous</option>
+                            <option value="active">Actif</option>
+                            <option value="inactive">Inactif</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <section class="categories-panel">
+                <div class="categories-panel-header">
+                    <div>
+                        <h2>Catalogue categories</h2>
+                        <div class="categories-panel-meta">Edition inline, tri visuel et mise a jour immediate sans rechargement.</div>
+                    </div>
+                    <div class="categories-panel-meta">Glissez les poignees pour reordonner les niveaux.</div>
+                </div>
+
+                <div class="categories-table-shell">
+                    <table class="categories-table" id="categoriesAdminTable">
+                        <thead>
                             <tr>
-                                <td style="padding-left: 50px;">
-                                    <i class="bi bi-tag"></i> @subCat.Nom
-                                </td>
-                                <td><span class="badge bg-secondary">Sous-catégorie</span></td>
-                                <td>@mainCat.Nom</td>
-                                <td>@subCat.Ordre</td>
-                                <td>
-                                    @if (subCat.Actif)
-                                    {
-                                        <span class="badge bg-success">Actif</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger">Inactif</span>
-                                    }
-                                </td>
-                                <td>
-                                    <a href="/Categories/Edit/@subCat.Id" class="btn btn-sm btn-warning">
-                                        <i class="bi bi-pencil"></i>
-                                    </a>
-                                    <a href="/Categories/Delete/@subCat.Id" class="btn btn-sm btn-danger">
-                                        <i class="bi bi-trash"></i>
-                                    </a>
-                                </td>
+                                <th></th>
+                                <th>Nom</th>
+                                <th>Type</th>
+                                <th>Parent</th>
+                                <th>Ordre</th>
+                                <th>Produits</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
                             </tr>
-                        }
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+                        </thead>
+                        @foreach (var mainCat in mainCategories)
+                        {
+                            var mainCatName = (mainCat.Nom ?? string.Empty).Trim();
+                            var mainProductCount = productsByMainCategory.TryGetValue(mainCatName, out var mainCount) ? mainCount : 0;
+                            var childCategories = subCategoriesByParent.TryGetValue(mainCat.Id ?? string.Empty, out var children)
+                                ? children
+                                : new List<BoutiqueApp.Models.Categorie>();
 
-    <div class="mt-4">
-        <a href="/Admin" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Retour au Dashboard
-        </a>
+                            <tbody class="category-group" data-main-id="@mainCat.Id">
+                                <tr class="category-row category-row-main"
+                                    data-category-id="@mainCat.Id"
+                                    data-name="@mainCat.Nom"
+                                    data-description="@(mainCat.Description ?? string.Empty)"
+                                    data-parent-id=""
+                                    data-parent-name=""
+                                    data-order="@mainCat.Ordre"
+                                    data-active="@mainCat.Actif.ToString().ToLowerInvariant()"
+                                    data-type="main"
+                                    draggable="true">
+                                    <td class="category-drag-cell">
+                                        <button type="button" class="category-drag-handle" title="Reordonner cette categorie">
+                                            <i class="bi bi-grip-vertical"></i>
+                                        </button>
+                                    </td>
+                                    <td class="category-name-cell">
+                                        <div class="category-name-wrap">
+                                            <span class="category-type-icon"><i class="bi bi-folder2-open"></i></span>
+                                            <div>
+                                                <div class="category-inline-edit" data-field="Nom">
+                                                    <span class="category-inline-display category-name-label">@mainCat.Nom</span>
+                                                    <input type="text" class="category-inline-input" value="@mainCat.Nom" maxlength="120" />
+                                                </div>
+                                                <div class="category-inline-help">Cliquez pour renommer sans quitter la liste.</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="category-badge is-main">Principale</span></td>
+                                    <td><span class="category-parent-label is-empty">-</span></td>
+                                    <td>
+                                        <div class="category-inline-edit" data-field="Ordre">
+                                            <span class="category-inline-display">@mainCat.Ordre</span>
+                                            <input type="number" class="category-inline-input" value="@mainCat.Ordre" min="0" step="1" />
+                                        </div>
+                                    </td>
+                                    <td><span class="category-badge is-count">@mainProductCount produit@(mainProductCount > 1 ? "s" : "")</span></td>
+                                    <td>
+                                        <div class="d-inline-flex align-items-center">
+                                            <label class="category-switch">
+                                                <input type="checkbox" class="category-status-toggle" @(mainCat.Actif ? "checked" : null) />
+                                                <span class="category-switch-track"></span>
+                                            </label>
+                                            <span class="category-status-copy @(mainCat.Actif ? "is-active" : string.Empty)">@(mainCat.Actif ? "Actif" : "Inactif")</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="category-actions">
+                                            <a href="/Categories/Edit/@mainCat.Id" class="categories-icon-btn" title="Modifier la categorie">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <button type="button"
+                                                    class="categories-icon-btn is-danger js-open-delete-modal"
+                                                    title="Supprimer la categorie"
+                                                    data-category-id="@mainCat.Id"
+                                                    data-category-name="@mainCat.Nom">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                @foreach (var subCat in childCategories)
+                                {
+                                    var subCatName = (subCat.Nom ?? string.Empty).Trim();
+                                    var subProductCount = productsBySubCategory.TryGetValue(subCatName, out var subCount) ? subCount : 0;
+
+                                    <tr class="category-row subcategory-row"
+                                        data-category-id="@subCat.Id"
+                                        data-name="@subCat.Nom"
+                                        data-description="@(subCat.Description ?? string.Empty)"
+                                        data-parent-id="@subCat.ParentId"
+                                        data-parent-name="@mainCat.Nom"
+                                        data-order="@subCat.Ordre"
+                                        data-active="@subCat.Actif.ToString().ToLowerInvariant()"
+                                        data-type="sub"
+                                        draggable="true">
+                                        <td class="category-drag-cell">
+                                            <button type="button" class="category-drag-handle" title="Reordonner cette sous-categorie">
+                                                <i class="bi bi-grip-vertical"></i>
+                                            </button>
+                                        </td>
+                                        <td class="category-name-cell">
+                                            <div class="category-name-wrap">
+                                                <span class="category-type-icon"><i class="bi bi-tag"></i></span>
+                                                <div>
+                                                    <div class="category-inline-edit" data-field="Nom">
+                                                        <span class="category-inline-display category-name-label">@subCat.Nom</span>
+                                                        <input type="text" class="category-inline-input" value="@subCat.Nom" maxlength="120" />
+                                                    </div>
+                                                    <div class="category-inline-help">Sous-categorie liee a @mainCat.Nom.</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="category-badge is-sub">Sous-categorie</span></td>
+                                        <td><span class="category-parent-label">@mainCat.Nom</span></td>
+                                        <td>
+                                            <div class="category-inline-edit" data-field="Ordre">
+                                                <span class="category-inline-display">@subCat.Ordre</span>
+                                                <input type="number" class="category-inline-input" value="@subCat.Ordre" min="0" step="1" />
+                                            </div>
+                                        </td>
+                                        <td><span class="category-badge is-count">@subProductCount produit@(subProductCount > 1 ? "s" : "")</span></td>
+                                        <td>
+                                            <div class="d-inline-flex align-items-center">
+                                                <label class="category-switch">
+                                                    <input type="checkbox" class="category-status-toggle" @(subCat.Actif ? "checked" : null) />
+                                                    <span class="category-switch-track"></span>
+                                                </label>
+                                                <span class="category-status-copy @(subCat.Actif ? "is-active" : string.Empty)">@(subCat.Actif ? "Actif" : "Inactif")</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="category-actions">
+                                                <a href="/Categories/Edit/@subCat.Id" class="categories-icon-btn" title="Modifier la sous-categorie">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <button type="button"
+                                                        class="categories-icon-btn is-danger js-open-delete-modal"
+                                                        title="Supprimer la sous-categorie"
+                                                        data-category-id="@subCat.Id"
+                                                        data-category-name="@subCat.Nom">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        }
+                    </table>
+                </div>
+
+                <div class="categories-filter-empty" id="categoryFilteredEmpty" hidden>
+                    <div class="categories-empty-card">
+                        <div class="categories-empty-icon"><i class="bi bi-search"></i></div>
+                        <h3>Aucun resultat</h3>
+                        <p>Aucune categorie ne correspond aux filtres actifs. Ajustez la recherche ou reinitialisez les filtres pour retrouver toute la structure.</p>
+                    </div>
+                </div>
+            </section>
+
+            <form id="categoryAjaxTokenForm" class="d-none">
+                @Html.AntiForgeryToken()
+            </form>
+        }
     </div>
 </div>
+
+<div class="modal fade categories-modal" id="categoryDeleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-exclamation-octagon me-2"></i>Confirmer la suppression</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Vous etes sur le point de supprimer <strong id="deleteCategoryName">cette categorie</strong>.</p>
+                <p class="mb-0 text-muted">Cette action est definitive et conserve la logique serveur actuelle.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="categories-secondary-btn" data-bs-dismiss="modal">Annuler</button>
+                <form method="post" action="/Categories/Delete" id="deleteCategoryForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" id="deleteCategoryId" />
+                    <button type="submit" class="categories-primary-btn" style="background:#a65454;border-color:#a65454;">
+                        <i class="bi bi-trash"></i> Supprimer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const table = document.getElementById('categoriesAdminTable');
+        const feedbackContainer = document.getElementById('categoryFeedback');
+        const tokenInput = document.querySelector('#categoryAjaxTokenForm input[name="__RequestVerificationToken"]');
+        const searchInput = document.getElementById('categorySearchInput');
+        const typeFilter = document.getElementById('categoryTypeFilter');
+        const statusFilter = document.getElementById('categoryStatusFilter');
+        const filteredEmpty = document.getElementById('categoryFilteredEmpty');
+        const deleteModalElement = document.getElementById('categoryDeleteModal');
+        const deleteCategoryIdInput = document.getElementById('deleteCategoryId');
+        const deleteCategoryName = document.getElementById('deleteCategoryName');
+        const deleteModal = deleteModalElement && window.bootstrap ? new bootstrap.Modal(deleteModalElement) : null;
+
+        if (!(table instanceof HTMLTableElement) || !(tokenInput instanceof HTMLInputElement)) {
+            return;
+        }
+
+        const getGroups = () => Array.from(table.querySelectorAll('tbody.category-group'));
+        const getRows = () => Array.from(table.querySelectorAll('tr.category-row'));
+        const getToken = () => tokenInput.value;
+        const normalizeText = (value) => (value || '').toString().trim();
+        const normalizeInteger = (value) => {
+            const parsed = Number.parseInt((value || '').toString(), 10);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        };
+
+        const showFeedback = (message, type = 'success') => {
+            if (!(feedbackContainer instanceof HTMLElement)) {
+                return;
+            }
+
+            const note = document.createElement('div');
+            note.className = `categories-feedback-note is-${type}`;
+            note.textContent = message;
+            feedbackContainer.prepend(note);
+
+            window.setTimeout(() => {
+                note.remove();
+            }, 3200);
+        };
+
+        const setRowSaving = (row, isSaving) => {
+            if (!(row instanceof HTMLTableRowElement)) {
+                return;
+            }
+
+            row.classList.toggle('is-saving', isSaving);
+            row.querySelectorAll('button, input, a').forEach((element) => {
+                if (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) {
+                    element.disabled = isSaving;
+                }
+            });
+        };
+
+        const getRowData = (row) => ({
+            id: row.dataset.categoryId || '',
+            name: normalizeText(row.dataset.name),
+            description: row.dataset.description || '',
+            parentId: row.dataset.parentId || '',
+            parentName: row.dataset.parentName || '',
+            order: normalizeInteger(row.dataset.order),
+            active: row.dataset.active === 'true',
+            type: row.dataset.type || 'main'
+        });
+
+        const updateStatusCopy = (row) => {
+            const statusCopy = row.querySelector('.category-status-copy');
+            const statusToggle = row.querySelector('.category-status-toggle');
+            if (!(statusCopy instanceof HTMLElement) || !(statusToggle instanceof HTMLInputElement)) {
+                return;
+            }
+
+            statusCopy.textContent = statusToggle.checked ? 'Actif' : 'Inactif';
+            statusCopy.classList.toggle('is-active', statusToggle.checked);
+        };
+
+        const syncInlineDisplay = (row, field, value) => {
+            const inlineEdit = row.querySelector(`.category-inline-edit[data-field="${field}"]`);
+            if (!(inlineEdit instanceof HTMLElement)) {
+                return;
+            }
+
+            const display = inlineEdit.querySelector('.category-inline-display');
+            const input = inlineEdit.querySelector('.category-inline-input');
+
+            if (display instanceof HTMLElement) {
+                display.textContent = value;
+            }
+
+            if (input instanceof HTMLInputElement) {
+                input.value = value;
+            }
+        };
+
+        const updateRowDataset = (row, data) => {
+            row.dataset.name = data.name;
+            row.dataset.description = data.description;
+            row.dataset.parentId = data.parentId;
+            row.dataset.parentName = data.parentName;
+            row.dataset.order = String(data.order);
+            row.dataset.active = data.active ? 'true' : 'false';
+        };
+
+        const saveCategory = async (row) => {
+            const data = getRowData(row);
+            const formData = new URLSearchParams();
+            formData.set('__RequestVerificationToken', getToken());
+            formData.set('Id', data.id);
+            formData.set('Nom', data.name);
+            formData.set('Description', data.description);
+            formData.set('ParentId', data.parentId);
+            formData.set('Ordre', String(data.order));
+            formData.set('Actif', data.active ? 'true' : 'false');
+
+            setRowSaving(row, true);
+
+            try {
+                const response = await fetch(`/Categories/Edit/${encodeURIComponent(data.id)}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData.toString()
+                });
+
+                const resolvedUrl = (response.url || '').toLowerCase();
+                const success = response.ok && response.redirected && resolvedUrl.includes('/categories');
+
+                if (!success) {
+                    throw new Error('save-failed');
+                }
+
+                return true;
+            } finally {
+                setRowSaving(row, false);
+            }
+        };
+
+        const exitInlineEdit = (inlineEdit) => {
+            inlineEdit.classList.remove('is-editing');
+            delete inlineEdit.dataset.originalValue;
+        };
+
+        const sortGroupsByOrder = () => {
+            const groups = getGroups().sort((groupA, groupB) => {
+                const rowA = groupA.querySelector('.category-row-main');
+                const rowB = groupB.querySelector('.category-row-main');
+                return normalizeInteger(rowA?.dataset.order) - normalizeInteger(rowB?.dataset.order);
+            });
+
+            groups.forEach((group) => table.appendChild(group));
+        };
+
+        const sortSubRowsWithinGroup = (group) => {
+            if (!(group instanceof HTMLTableSectionElement)) {
+                return;
+            }
+
+            const subRows = Array.from(group.querySelectorAll('.subcategory-row')).sort((rowA, rowB) => {
+                return normalizeInteger(rowA.dataset.order) - normalizeInteger(rowB.dataset.order);
+            });
+
+            subRows.forEach((row) => group.appendChild(row));
+        };
+
+        const persistMainOrders = async () => {
+            const groups = getGroups();
+
+            for (let index = 0; index < groups.length; index += 1) {
+                const mainRow = groups[index].querySelector('.category-row-main');
+                if (!(mainRow instanceof HTMLTableRowElement)) {
+                    continue;
+                }
+
+                const nextOrder = index + 1;
+                const currentOrder = normalizeInteger(mainRow.dataset.order);
+
+                if (currentOrder === nextOrder) {
+                    syncInlineDisplay(mainRow, 'Ordre', String(nextOrder));
+                    continue;
+                }
+
+                mainRow.dataset.order = String(nextOrder);
+                syncInlineDisplay(mainRow, 'Ordre', String(nextOrder));
+
+                try {
+                    await saveCategory(mainRow);
+                } catch {
+                    showFeedback('Impossible de sauvegarder le nouvel ordre des categories principales.', 'danger');
+                    return;
+                }
+            }
+
+            showFeedback('Ordre des categories principales mis a jour.');
+        };
+
+        const persistSubOrders = async (group) => {
+            if (!(group instanceof HTMLTableSectionElement)) {
+                return;
+            }
+
+            const subRows = Array.from(group.querySelectorAll('.subcategory-row'));
+
+            for (let index = 0; index < subRows.length; index += 1) {
+                const row = subRows[index];
+                const nextOrder = index + 1;
+                const currentOrder = normalizeInteger(row.dataset.order);
+
+                if (currentOrder === nextOrder) {
+                    syncInlineDisplay(row, 'Ordre', String(nextOrder));
+                    continue;
+                }
+
+                row.dataset.order = String(nextOrder);
+                syncInlineDisplay(row, 'Ordre', String(nextOrder));
+
+                try {
+                    await saveCategory(row);
+                } catch {
+                    showFeedback('Impossible de sauvegarder le nouvel ordre des sous-categories.', 'danger');
+                    return;
+                }
+            }
+
+            showFeedback('Ordre des sous-categories mis a jour.');
+        };
+
+        const applyFilters = () => {
+            const searchValue = normalizeText(searchInput instanceof HTMLInputElement ? searchInput.value.toLowerCase() : '');
+            const selectedType = typeFilter instanceof HTMLSelectElement ? typeFilter.value : 'all';
+            const selectedStatus = statusFilter instanceof HTMLSelectElement ? statusFilter.value : 'all';
+            let visibleRows = 0;
+
+            getGroups().forEach((group) => {
+                const mainRow = group.querySelector('.category-row-main');
+                const subRows = Array.from(group.querySelectorAll('.subcategory-row'));
+
+                if (!(mainRow instanceof HTMLTableRowElement)) {
+                    return;
+                }
+
+                const rowMatches = (row) => {
+                    const rowData = getRowData(row);
+                    const statusValue = rowData.active ? 'active' : 'inactive';
+                    const haystack = `${rowData.name} ${rowData.parentName}`.toLowerCase();
+                    const matchesSearch = !searchValue || haystack.includes(searchValue);
+                    const matchesType = selectedType === 'all' || rowData.type === selectedType;
+                    const matchesStatus = selectedStatus === 'all' || statusValue === selectedStatus;
+                    return matchesSearch && matchesType && matchesStatus;
+                };
+
+                const mainMatches = rowMatches(mainRow);
+                const visibleSubRows = [];
+
+                subRows.forEach((row) => {
+                    const isVisible = rowMatches(row);
+                    row.hidden = !isVisible;
+                    if (isVisible) {
+                        visibleSubRows.push(row);
+                        visibleRows += 1;
+                    }
+                });
+
+                if (selectedType === 'main') {
+                    mainRow.hidden = !mainMatches;
+                    mainRow.classList.remove('is-context-row');
+                } else if (selectedType === 'sub') {
+                    mainRow.hidden = visibleSubRows.length === 0;
+                    mainRow.classList.toggle('is-context-row', visibleSubRows.length > 0);
+                } else {
+                    const showMain = mainMatches || visibleSubRows.length > 0;
+                    mainRow.hidden = !showMain;
+                    mainRow.classList.toggle('is-context-row', !mainMatches && visibleSubRows.length > 0);
+                }
+
+                if (!mainRow.hidden) {
+                    visibleRows += 1;
+                }
+
+                group.hidden = Array.from(group.querySelectorAll('tr')).every((row) => row.hidden);
+            });
+
+            if (filteredEmpty instanceof HTMLElement) {
+                filteredEmpty.hidden = visibleRows > 0;
+            }
+        };
+
+        table.querySelectorAll('.category-inline-edit').forEach((inlineEdit) => {
+            if (!(inlineEdit instanceof HTMLElement)) {
+                return;
+            }
+
+            const input = inlineEdit.querySelector('.category-inline-input');
+            if (!(input instanceof HTMLInputElement)) {
+                return;
+            }
+
+            inlineEdit.addEventListener('click', (event) => {
+                if (event.target instanceof HTMLInputElement) {
+                    return;
+                }
+
+                inlineEdit.dataset.originalValue = input.value;
+                inlineEdit.classList.add('is-editing');
+                window.setTimeout(() => {
+                    input.focus();
+                    input.select();
+                }, 0);
+            });
+
+            input.addEventListener('keydown', async (event) => {
+                if (event.key === 'Escape') {
+                    input.value = inlineEdit.dataset.originalValue || input.value;
+                    exitInlineEdit(inlineEdit);
+                    return;
+                }
+
+                if (event.key !== 'Enter') {
+                    return;
+                }
+
+                event.preventDefault();
+                input.blur();
+            });
+
+            input.addEventListener('blur', async () => {
+                if (!inlineEdit.classList.contains('is-editing')) {
+                    return;
+                }
+
+                const row = inlineEdit.closest('tr.category-row');
+                const field = inlineEdit.dataset.field;
+                const originalValue = inlineEdit.dataset.originalValue || '';
+
+                if (!(row instanceof HTMLTableRowElement) || !field) {
+                    exitInlineEdit(inlineEdit);
+                    return;
+                }
+
+                const previousData = getRowData(row);
+                const updatedData = { ...previousData };
+
+                if (field === 'Nom') {
+                    const nextName = normalizeText(input.value);
+                    if (!nextName) {
+                        input.value = originalValue || previousData.name;
+                        showFeedback('Le nom de la categorie ne peut pas etre vide.', 'danger');
+                        return;
+                    }
+
+                    updatedData.name = nextName;
+                } else if (field === 'Ordre') {
+                    updatedData.order = normalizeInteger(input.value);
+                }
+
+                const nextValue = field === 'Nom' ? updatedData.name : String(updatedData.order);
+                const previousValue = field === 'Nom' ? previousData.name : String(previousData.order);
+
+                if (nextValue === previousValue) {
+                    exitInlineEdit(inlineEdit);
+                    return;
+                }
+
+                updateRowDataset(row, updatedData);
+                syncInlineDisplay(row, field, nextValue);
+
+                try {
+                    await saveCategory(row);
+                    if (field === 'Ordre') {
+                        if (updatedData.type === 'main') {
+                            sortGroupsByOrder();
+                        } else {
+                            sortSubRowsWithinGroup(row.closest('tbody'));
+                        }
+                    }
+
+                    showFeedback(`Categorie ${field === 'Nom' ? 'renommee' : 'mise a jour'} avec succes.`);
+                    applyFilters();
+                } catch {
+                    updateRowDataset(row, previousData);
+                    syncInlineDisplay(row, field, previousValue);
+                    showFeedback('La mise a jour inline a echoue. Reessayez.', 'danger');
+                } finally {
+                    exitInlineEdit(inlineEdit);
+                }
+            });
+        });
+
+        table.querySelectorAll('.category-status-toggle').forEach((toggle) => {
+            if (!(toggle instanceof HTMLInputElement)) {
+                return;
+            }
+
+            toggle.addEventListener('change', async () => {
+                const row = toggle.closest('tr.category-row');
+                if (!(row instanceof HTMLTableRowElement)) {
+                    return;
+                }
+
+                const previousData = getRowData(row);
+                const nextData = { ...previousData, active: toggle.checked };
+                updateRowDataset(row, nextData);
+                updateStatusCopy(row);
+
+                try {
+                    await saveCategory(row);
+                    showFeedback('Statut de categorie mis a jour.');
+                    applyFilters();
+                } catch {
+                    toggle.checked = previousData.active;
+                    updateRowDataset(row, previousData);
+                    updateStatusCopy(row);
+                    showFeedback('Impossible de modifier le statut de cette categorie.', 'danger');
+                }
+            });
+        });
+
+        if (searchInput instanceof HTMLInputElement) {
+            searchInput.addEventListener('input', applyFilters);
+        }
+
+        if (typeFilter instanceof HTMLSelectElement) {
+            typeFilter.addEventListener('change', applyFilters);
+        }
+
+        if (statusFilter instanceof HTMLSelectElement) {
+            statusFilter.addEventListener('change', applyFilters);
+        }
+
+        table.querySelectorAll('.js-open-delete-modal').forEach((button) => {
+            if (!(button instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            button.addEventListener('click', () => {
+                if (!(deleteCategoryIdInput instanceof HTMLInputElement) || !(deleteCategoryName instanceof HTMLElement) || !deleteModal) {
+                    return;
+                }
+
+                deleteCategoryIdInput.value = button.dataset.categoryId || '';
+                deleteCategoryName.textContent = button.dataset.categoryName || 'cette categorie';
+                deleteModal.show();
+            });
+        });
+
+        let dragReadyRow = null;
+        let draggedMainGroup = null;
+        let draggedSubRow = null;
+
+        table.addEventListener('mousedown', (event) => {
+            const handle = event.target instanceof Element ? event.target.closest('.category-drag-handle') : null;
+            const row = handle ? handle.closest('tr.category-row') : null;
+            dragReadyRow = row instanceof HTMLTableRowElement ? row : null;
+        });
+
+        document.addEventListener('mouseup', () => {
+            dragReadyRow = null;
+        });
+
+        getRows().forEach((row) => {
+            row.addEventListener('dragstart', (event) => {
+                if (dragReadyRow !== row) {
+                    event.preventDefault();
+                    return;
+                }
+
+                if (row.classList.contains('category-row-main')) {
+                    draggedMainGroup = row.closest('tbody.category-group');
+                    draggedMainGroup?.classList.add('is-dragging-main');
+                } else if (row.classList.contains('subcategory-row')) {
+                    draggedSubRow = row;
+                    draggedSubRow.classList.add('is-dragging-sub');
+                }
+
+                if (event.dataTransfer) {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', row.dataset.categoryId || '');
+                }
+            });
+
+            row.addEventListener('dragover', (event) => {
+                if (!(event.currentTarget instanceof HTMLTableRowElement)) {
+                    return;
+                }
+
+                const targetRow = event.currentTarget;
+
+                if (draggedMainGroup && targetRow.classList.contains('category-row-main')) {
+                    event.preventDefault();
+                    const targetGroup = targetRow.closest('tbody.category-group');
+                    if (!(targetGroup instanceof HTMLTableSectionElement) || targetGroup === draggedMainGroup) {
+                        return;
+                    }
+
+                    const rect = targetRow.getBoundingClientRect();
+                    const insertAfter = event.clientY > rect.top + rect.height / 2;
+                    table.insertBefore(draggedMainGroup, insertAfter ? targetGroup.nextElementSibling : targetGroup);
+                }
+
+                if (draggedSubRow && targetRow.classList.contains('subcategory-row')) {
+                    const sourceGroup = draggedSubRow.closest('tbody.category-group');
+                    const targetGroup = targetRow.closest('tbody.category-group');
+
+                    if (!sourceGroup || !targetGroup || sourceGroup !== targetGroup || draggedSubRow === targetRow) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    const rect = targetRow.getBoundingClientRect();
+                    const insertAfter = event.clientY > rect.top + rect.height / 2;
+                    sourceGroup.insertBefore(draggedSubRow, insertAfter ? targetRow.nextElementSibling : targetRow);
+                }
+            });
+
+            row.addEventListener('dragend', async () => {
+                if (draggedMainGroup) {
+                    draggedMainGroup.classList.remove('is-dragging-main');
+                    draggedMainGroup = null;
+                    await persistMainOrders();
+                    sortGroupsByOrder();
+                    applyFilters();
+                }
+
+                if (draggedSubRow) {
+                    const parentGroup = draggedSubRow.closest('tbody.category-group');
+                    draggedSubRow.classList.remove('is-dragging-sub');
+                    draggedSubRow = null;
+                    await persistSubOrders(parentGroup);
+                    sortSubRowsWithinGroup(parentGroup);
+                    applyFilters();
+                }
+
+                dragReadyRow = null;
+            });
+        });
+
+        getRows().forEach((row) => updateStatusCopy(row));
+        applyFilters();
+    })();
+</script>

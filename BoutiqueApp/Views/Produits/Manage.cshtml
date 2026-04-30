@@ -1,186 +1,628 @@
 @model List<BoutiqueApp.Models.Produit>
 @{
     ViewData["Title"] = "Gestion des Produits";
+
+    var produits = Model ?? new List<BoutiqueApp.Models.Produit>();
+    var totalProduits = produits.Count;
+    var produitsActifs = produits.Count(p => p.Actif);
+    var produitsEnPromotion = produits.Count(p => p.EnPromotion);
+    var stockFaible = produits.Count(p => p.Stock < 10);
 }
 
-<div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-box-seam me-2"></i>Gestion des Produits</h2>
-        <div>
-            <a href="/Admin" class="btn btn-outline-secondary me-2">
-                <i class="bi bi-arrow-left me-2"></i>Retour Admin
-            </a>
-            <a href="/Produits/Create" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-2"></i>Ajouter un Produit
-            </a>
-        </div>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show">
-            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+<style>
+    .products-manage-page {
+        --pm-primary: #6b4a2f;
+        --pm-secondary: #8b6b4c;
+        --pm-bg: #f5f1ea;
+        --pm-accent: #c8a27a;
+        --pm-border: #e0d6c8;
+        --pm-soft: #e8dfd3;
+        --pm-success: #6fa36f;
+        --pm-danger: #d66a6a;
+        --pm-warning: #d3a14b;
+        --pm-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--pm-bg);
+        color: var(--pm-primary);
     }
 
-    <!-- Statistiques rapides -->
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card bg-primary text-white">
-                <div class="card-body">
-                    <h6>Total Produits</h6>
-                    <h3>@Model.Count</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-success text-white">
-                <div class="card-body">
-                    <h6>Produits Actifs</h6>
-                    <h3>@Model.Count(p => p.Actif)</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-warning text-dark">
-                <div class="card-body">
-                    <h6>En Promotion</h6>
-                    <h3>@Model.Count(p => p.EnPromotion)</h3>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card bg-danger text-white">
-                <div class="card-body">
-                    <h6>Stock Faible (&lt;10)</h6>
-                    <h3>@Model.Count(p => p.Stock < 10)</h3>
-                </div>
-            </div>
-        </div>
-    </div>
+    .products-manage-shell {
+        padding: 1rem 0 1.4rem;
+    }
 
-    <!-- Tableau des produits -->
-    <div class="card shadow">
-        <div class="card-header">
-            <div class="row align-items-center">
-                <div class="col">
-                    <h5 class="mb-0">Liste des Produits</h5>
+    .products-manage-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .products-manage-title {
+        margin: 0;
+        color: var(--pm-primary);
+        font-size: clamp(1.95rem, 3vw, 2.5rem);
+        font-weight: 800;
+    }
+
+    .products-manage-title i {
+        margin-right: 0.45rem;
+        color: var(--pm-accent);
+    }
+
+    .products-manage-subtitle {
+        margin: 0.45rem 0 0;
+        color: #77685c;
+        line-height: 1.6;
+    }
+
+    .products-manage-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+    }
+
+    .products-btn,
+    .products-btn-secondary,
+    .products-btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.7rem;
+        padding: 0.72rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .products-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .products-btn:hover,
+    .products-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--pm-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .products-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--pm-border);
+        color: var(--pm-primary);
+    }
+
+    .products-btn-secondary:hover,
+    .products-btn-secondary:focus,
+    .products-btn-icon:hover,
+    .products-btn-icon:focus {
+        color: var(--pm-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--pm-shadow);
+    }
+
+    .products-manage-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border-radius: 14px;
+        border: 1px solid rgba(111, 163, 111, 0.2);
+        background: rgba(111, 163, 111, 0.1);
+        color: #557d55;
+        box-shadow: var(--pm-shadow);
+    }
+
+    .products-manage-stats {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .products-manage-stat {
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid var(--pm-border);
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: var(--pm-shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .products-manage-stat:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--pm-accent);
+    }
+
+    .products-manage-stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .products-manage-stat-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.8rem;
+        height: 2.8rem;
+        border-radius: 999px;
+        background: #f3e7d7;
+        color: var(--pm-primary);
+        font-size: 1.05rem;
+    }
+
+    .products-manage-stat-label {
+        color: var(--pm-secondary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .products-manage-stat-value {
+        margin: 0;
+        color: var(--pm-primary);
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .products-manage-card {
+        border: 1px solid var(--pm-border);
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: var(--pm-shadow);
+        overflow: hidden;
+    }
+
+    .products-manage-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fffaf3;
+    }
+
+    .products-manage-card-title {
+        font-size: 0.94rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .products-manage-card-subtitle {
+        color: rgba(255, 250, 243, 0.82);
+        font-size: 0.8rem;
+    }
+
+    .products-manage-search {
+        position: relative;
+        min-width: min(100%, 17rem);
+    }
+
+    .products-manage-search i {
+        position: absolute;
+        top: 50%;
+        left: 0.95rem;
+        transform: translateY(-50%);
+        color: #94775a;
+        pointer-events: none;
+    }
+
+    .products-manage-search-input {
+        min-height: 2.85rem;
+        padding: 0.72rem 0.95rem 0.72rem 2.65rem;
+        border: 1px solid rgba(255, 250, 243, 0.28);
+        border-radius: 14px;
+        background: rgba(255, 253, 249, 0.92);
+        color: #4f4339;
+        box-shadow: none;
+    }
+
+    .products-manage-search-input:focus {
+        border-color: rgba(200, 162, 122, 0.62);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.18rem rgba(200, 162, 122, 0.18);
+    }
+
+    .products-manage-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .products-manage-table thead th {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--pm-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .products-manage-table tbody td {
+        padding: 0.95rem 1rem;
+        border-color: var(--pm-border);
+        background: #fffdf9;
+        color: #4f4339;
+        vertical-align: middle;
+    }
+
+    .products-manage-table tbody tr {
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .products-manage-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .products-manage-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .products-thumb,
+    .products-thumb-empty {
+        width: 58px;
+        height: 58px;
+        border-radius: 16px;
+        border: 1px solid var(--pm-border);
+        background: #f8f3eb;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .products-thumb {
+        object-fit: cover;
+    }
+
+    .products-thumb-empty {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #9a8570;
+        font-size: 1.05rem;
+    }
+
+    .products-name {
+        display: flex;
+        flex-direction: column;
+        gap: 0.24rem;
+    }
+
+    .products-name strong {
+        color: var(--pm-primary);
+    }
+
+    .products-muted {
+        color: #7a6a5f;
+        font-size: 0.86rem;
+    }
+
+    .products-price-promo {
+        color: var(--pm-danger);
+        font-weight: 800;
+    }
+
+    .products-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.92rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .products-badge-success {
+        background: #e6f4ea;
+        color: #2e7d32;
+    }
+
+    .products-badge-danger {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .products-badge-warning {
+        background: #f6ecd8;
+        color: #8a6131;
+    }
+
+    .products-badge-neutral {
+        background: #ebe3d7;
+        color: #6f6256;
+    }
+
+    .products-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .products-btn-icon {
+        width: 2.4rem;
+        min-width: 2.4rem;
+        min-height: 2.4rem;
+        padding: 0;
+        border: 1px solid var(--pm-border);
+        border-radius: 999px;
+        background: #fffaf3;
+        color: var(--pm-primary);
+        box-shadow: none;
+    }
+
+    .products-btn-icon:hover,
+    .products-btn-icon:focus {
+        color: var(--pm-primary);
+        border-color: var(--pm-accent);
+        background: #f7efe3;
+    }
+
+    .products-btn-icon.products-btn-icon-danger {
+        color: #842029;
+        background: #fff5f5;
+        border-color: rgba(214, 106, 106, 0.22);
+    }
+
+    .products-btn-icon.products-btn-icon-danger:hover,
+    .products-btn-icon.products-btn-icon-danger:focus {
+        color: #842029;
+        background: #fdeced;
+        border-color: rgba(214, 106, 106, 0.3);
+    }
+
+    .products-manage-empty {
+        padding: 2.6rem 1.2rem;
+        text-align: center;
+        color: #77685c;
+    }
+
+    .products-manage-empty i {
+        display: block;
+        margin-bottom: 0.85rem;
+        color: var(--pm-accent);
+        font-size: 2.8rem;
+    }
+
+    @@media (max-width: 767px) {
+        .products-manage-header,
+        .products-manage-card-header {
+            align-items: stretch;
+        }
+
+        .products-manage-actions,
+        .products-manage-search {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .products-manage-shell {
+            padding-top: 0.85rem;
+        }
+
+        .products-manage-table thead th,
+        .products-manage-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+    }
+</style>
+
+<div class="products-manage-page">
+    <div class="container-fluid products-manage-shell">
+        <div class="products-manage-header">
+            <div>
+                <h1 class="products-manage-title"><i class="bi bi-box-seam"></i>Gestion des Produits</h1>
+                <p class="products-manage-subtitle">G&eacute;rez le catalogue dans une interface plus sobre, plus premium et coh&eacute;rente avec Maison Cuir.</p>
+            </div>
+
+            <div class="products-manage-actions">
+                <a href="/Admin" class="products-btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour Admin
+                </a>
+                <a href="/Produits/Create" class="products-btn">
+                    <i class="bi bi-plus-lg"></i> Ajouter un produit
+                </a>
+            </div>
+        </div>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="products-manage-alert alert alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="row products-manage-stats">
+            <div class="col-md-3 col-sm-6">
+                <div class="products-manage-stat">
+                    <div class="products-manage-stat-top">
+                        <span class="products-manage-stat-icon"><i class="bi bi-grid"></i></span>
+                        <span class="products-manage-stat-label">Total</span>
+                    </div>
+                    <p class="products-manage-stat-value">@totalProduits</p>
                 </div>
-                <div class="col-auto">
-                    <input type="text" id="searchInput" class="form-control" placeholder="Rechercher..." />
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="products-manage-stat">
+                    <div class="products-manage-stat-top">
+                        <span class="products-manage-stat-icon"><i class="bi bi-check2-circle"></i></span>
+                        <span class="products-manage-stat-label">Actifs</span>
+                    </div>
+                    <p class="products-manage-stat-value">@produitsActifs</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="products-manage-stat">
+                    <div class="products-manage-stat-top">
+                        <span class="products-manage-stat-icon"><i class="bi bi-percent"></i></span>
+                        <span class="products-manage-stat-label">Promotions</span>
+                    </div>
+                    <p class="products-manage-stat-value">@produitsEnPromotion</p>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="products-manage-stat">
+                    <div class="products-manage-stat-top">
+                        <span class="products-manage-stat-icon"><i class="bi bi-exclamation-circle"></i></span>
+                        <span class="products-manage-stat-label">Stock faible</span>
+                    </div>
+                    <p class="products-manage-stat-value">@stockFaible</p>
                 </div>
             </div>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0" id="produitsTable">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Image</th>
-                            <th>Nom</th>
-                            <th>Catégorie</th>
-                            <th>Prix</th>
-                            <th>Stock</th>
-                            <th>Statut</th>
-                            <th>Promo</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var produit in Model)
-                        {
-                            <tr>
-                                <td>
-                                    @if (produit.Images != null && produit.Images.Any())
-                                    {
-                                        <img src="@produit.Images.First()" class="rounded" style="width: 50px; height: 50px; object-fit: cover;" alt="@produit.Nom" />
-                                    }
-                                    else
-                                    {
-                                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
-                                            <i class="bi bi-image text-muted"></i>
-                                        </div>
-                                    }
-                                </td>
-                                <td>
-                                    <strong>@produit.Nom</strong>
-                                    @if (!string.IsNullOrEmpty(produit.Marque))
-                                    {
-                                        <br /><small class="text-muted">@produit.Marque</small>
-                                    }
-                                </td>
-                                <td>@(produit.Categorie ?? "-")</td>
-                                <td>
-                                    @if (produit.PrixPromo.HasValue)
-                                    {
-                                        <span class="text-decoration-line-through text-muted">@produit.Prix.ToString("N2") DH</span><br />
-                                        <span class="text-danger fw-bold">@produit.PrixPromo.Value.ToString("N2") DH</span>
-                                    }
-                                    else
-                                    {
-                                        <span>@produit.Prix.ToString("N2") DH</span>
-                                    }
-                                </td>
-                                <td>
-                                    @if (produit.Stock == 0)
-                                    {
-                                        <span class="badge bg-danger">Épuisé</span>
-                                    }
-                                    else if (produit.Stock < 10)
-                                    {
-                                        <span class="badge bg-warning text-dark">@produit.Stock</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">@produit.Stock</span>
-                                    }
-                                </td>
-                                <td>
-                                    @if (produit.Actif)
-                                    {
-                                        <span class="badge bg-success">Actif</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-secondary">Inactif</span>
-                                    }
-                                </td>
-                                <td>
-                                    @if (produit.EnPromotion)
-                                    {
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-percent"></i> Promo</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted">-</span>
-                                    }
-                                </td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a href="/Produits/Details/@produit.Id" class="btn btn-outline-info" title="Voir">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        <a href="/Produits/Edit/@produit.Id" class="btn btn-outline-warning" title="Modifier">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <a href="/Produits/Delete/@produit.Id" class="btn btn-outline-danger" title="Supprimer">
-                                            <i class="bi bi-trash"></i>
-                                        </a>
-                                    </div>
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
+
+        <div class="products-manage-card">
+            <div class="products-manage-card-header">
+                <div>
+                    <div class="products-manage-card-title">Liste des produits</div>
+                    <div class="products-manage-card-subtitle">@totalProduits produit(s) affich&eacute;(s)</div>
+                </div>
+
+                <div class="products-manage-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchInput" class="form-control products-manage-search-input" placeholder="Rechercher un produit..." />
+                </div>
             </div>
 
-            @if (!Model.Any())
+            @if (produits.Any())
             {
-                <div class="text-center py-5">
-                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
-                    <p class="text-muted mt-3">Aucun produit trouvé</p>
-                    <a href="/Produits/Create" class="btn btn-primary">Ajouter un produit</a>
+                <div class="table-responsive">
+                    <table class="table products-manage-table mb-0" id="produitsTable">
+                        <thead>
+                            <tr>
+                                <th>Image</th>
+                                <th>Nom</th>
+                                <th>Cat&eacute;gorie</th>
+                                <th>Prix</th>
+                                <th>Stock</th>
+                                <th>Statut</th>
+                                <th>Promo</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var produit in produits)
+                            {
+                                <tr>
+                                    <td>
+                                        @if (produit.Images != null && produit.Images.Any())
+                                        {
+                                            <img src="@produit.Images.First()" class="products-thumb" alt="@produit.Nom" />
+                                        }
+                                        else
+                                        {
+                                            <div class="products-thumb-empty">
+                                                <i class="bi bi-image"></i>
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="products-name">
+                                            <strong>@produit.Nom</strong>
+                                            @if (!string.IsNullOrWhiteSpace(produit.Marque))
+                                            {
+                                                <span class="products-muted">@produit.Marque</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>@(produit.Categorie ?? "-")</td>
+                                    <td>
+                                        @if (produit.PrixPromo.HasValue)
+                                        {
+                                            <span class="products-muted text-decoration-line-through">@produit.Prix.ToString("N2") DH</span><br />
+                                            <span class="products-price-promo">@produit.PrixPromo.Value.ToString("N2") DH</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@produit.Prix.ToString("N2") DH</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (produit.Stock == 0)
+                                        {
+                                            <span class="products-badge products-badge-danger">&Eacute;puis&eacute;</span>
+                                        }
+                                        else if (produit.Stock < 10)
+                                        {
+                                            <span class="products-badge products-badge-warning">@produit.Stock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="products-badge products-badge-success">@produit.Stock</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (produit.Actif)
+                                        {
+                                            <span class="products-badge products-badge-success">Actif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="products-badge products-badge-neutral">Inactif</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (produit.EnPromotion)
+                                        {
+                                            <span class="products-badge products-badge-warning"><i class="bi bi-percent"></i>&nbsp;Promo</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="products-muted">-</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="products-actions">
+                                            <a href="/Produits/Details/@produit.Id" class="products-btn-icon" title="Voir">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="/Produits/Edit/@produit.Id" class="products-btn-icon" title="Modifier">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="/Produits/Delete/@produit.Id" class="products-btn-icon products-btn-icon-danger" title="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="products-manage-empty">
+                    <i class="bi bi-inbox"></i>
+                    <strong>Aucun produit trouv&eacute;</strong>
+                    <p class="mt-2 mb-3">Commencez par ajouter un premier produit au catalogue.</p>
+                    <a href="/Produits/Create" class="products-btn">
+                        <i class="bi bi-plus-lg"></i> Ajouter un produit
+                    </a>
                 </div>
             }
         </div>
@@ -188,10 +630,11 @@
 </div>
 
 <script>
-    document.getElementById('searchInput').addEventListener('keyup', function() {
+    document.getElementById('searchInput')?.addEventListener('keyup', function () {
         var filter = this.value.toLowerCase();
         var rows = document.querySelectorAll('#produitsTable tbody tr');
-        rows.forEach(function(row) {
+
+        rows.forEach(function (row) {
             var text = row.textContent.toLowerCase();
             row.style.display = text.includes(filter) ? '' : 'none';
         });

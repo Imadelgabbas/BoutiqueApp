@@ -1,98 +1,503 @@
 @model BoutiqueApp.Models.Categorie
 
 @{
-    ViewData["Title"] = "Modifier la Catégorie";
+    ViewData["Title"] = "Modifier la Categorie";
 }
 
-<div class="container mt-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="/Categories">Catégories</a></li>
-            <li class="breadcrumb-item active">Modifier</li>
-        </ol>
-    </nav>
+<style>
+    .category-form-page {
+        --cf-primary: #6b4a2f;
+        --cf-secondary: #8b6b4c;
+        --cf-bg: #f5f1ea;
+        --cf-surface: #ffffff;
+        --cf-soft: #f9f6f1;
+        --cf-accent: #c8a27a;
+        --cf-border: #e0d6c8;
+        --cf-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--cf-bg);
+        color: var(--cf-primary);
+    }
 
-    <div class="row">
-        <div class="col-md-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-pencil"></i> Modifier la Catégorie</h5>
-                </div>
-                <div class="card-body">
-                    <form asp-action="Edit" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" asp-for="Id" />
+    .category-form-shell {
+        padding: 1rem 0 1.5rem;
+    }
 
-                        <div class="mb-3">
-                            <label for="Nom" class="form-label">Nom de la catégorie <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="Nom" asp-for="Nom" required>
-                            <span asp-validation-for="Nom" class="text-danger small"></span>
-                        </div>
+    .category-form-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--cf-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--cf-shadow);
+    }
 
-                        <div class="mb-3">
-                            <label for="Description" class="form-label">Description</label>
-                            <textarea class="form-control" id="Description" asp-for="Description" rows="3"></textarea>
-                        </div>
+    .category-form-breadcrumb .breadcrumb {
+        margin: 0;
+    }
 
-                        <div class="mb-3">
-                            <label for="ParentId" class="form-label">Catégorie Parent</label>
-                            <select class="form-select" id="ParentId" asp-for="ParentId">
-                                <option value="">-- Catégorie Principale --</option>
-                                @if (ViewBag.MainCategories != null)
-                                {
-                                    @foreach (var category in ViewBag.MainCategories)
-                                    {
-                                        @if (category.Id != Model.Id)
+    .category-form-breadcrumb a {
+        color: var(--cf-primary);
+        text-decoration: none;
+    }
+
+    .category-form-breadcrumb a:hover {
+        color: var(--cf-secondary);
+    }
+
+    .category-form-layout {
+        align-items: flex-start;
+    }
+
+    .category-form-card,
+    .category-form-sidecard {
+        border: 1px solid var(--cf-border);
+        border-radius: 22px;
+        background: var(--cf-surface);
+        box-shadow: var(--cf-shadow);
+        overflow: hidden;
+    }
+
+    .category-form-card-header {
+        padding: 1rem 1.1rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fffaf3;
+    }
+
+    .category-form-card-header h1 {
+        margin: 0;
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .category-form-card-header p {
+        margin: 0.35rem 0 0;
+        color: rgba(255, 250, 243, 0.78);
+        font-size: 0.85rem;
+    }
+
+    .category-form-card-body,
+    .category-form-sidecard-body {
+        padding: 1.2rem;
+    }
+
+    .category-form-label {
+        margin-bottom: 0.5rem;
+        color: var(--cf-primary);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .category-form-input,
+    .category-form-select,
+    .category-form-textarea {
+        min-height: 2.95rem;
+        border: 1px solid var(--cf-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .category-form-textarea {
+        min-height: auto;
+        resize: vertical;
+    }
+
+    .category-form-input:focus,
+    .category-form-select:focus,
+    .category-form-textarea:focus {
+        border-color: var(--cf-accent);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.16);
+    }
+
+    .category-form-help {
+        display: block;
+        margin-top: 0.45rem;
+        color: #7a6a5f;
+        font-size: 0.83rem;
+        line-height: 1.55;
+    }
+
+    .category-form-switch {
+        min-height: 2.95rem;
+        display: flex;
+        align-items: center;
+        padding: 0.75rem 0.95rem;
+        border: 1px solid var(--cf-border);
+        border-radius: 14px;
+        background: #fffdf9;
+    }
+
+    .category-form-switch .form-check {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        margin: 0;
+    }
+
+    .category-form-switch .form-check-input {
+        width: 2.7rem;
+        height: 1.45rem;
+        margin: 0;
+        border-color: rgba(107, 74, 47, 0.28);
+        background-color: #e8dfd3;
+        box-shadow: none;
+    }
+
+    .category-form-switch .form-check-input:focus {
+        border-color: var(--cf-accent);
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+    }
+
+    .category-form-switch .form-check-input:checked {
+        background-color: var(--cf-primary);
+        border-color: var(--cf-primary);
+    }
+
+    .category-form-switch .form-check-label {
+        color: #5a4c41;
+        font-weight: 700;
+    }
+
+    .category-form-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.45rem;
+    }
+
+    .category-form-btn,
+    .category-form-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.8rem;
+        padding: 0.72rem 1.05rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .category-form-btn {
+        background: var(--cf-primary);
+        border-color: var(--cf-primary);
+        color: #ffffff;
+    }
+
+    .category-form-btn:hover,
+    .category-form-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cf-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .category-form-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--cf-border);
+        color: var(--cf-primary);
+    }
+
+    .category-form-btn-secondary:hover,
+    .category-form-btn-secondary:focus {
+        color: var(--cf-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cf-shadow);
+    }
+
+    .category-form-sidecard-header {
+        padding: 0.95rem 1.1rem;
+        border-bottom: 1px solid var(--cf-border);
+        background: linear-gradient(180deg, #f8f3ec 0%, #f1e7db 100%);
+    }
+
+    .category-form-sidecard-header h2 {
+        margin: 0;
+        color: var(--cf-primary);
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .category-preview-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.42rem 0.8rem;
+        border-radius: 999px;
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--cf-primary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .category-preview-title {
+        margin: 0.9rem 0 0;
+        color: #3f342c;
+        font-size: 1.12rem;
+        font-weight: 800;
+        line-height: 1.35;
+    }
+
+    .category-preview-description {
+        margin: 0.7rem 0 0;
+        color: #7a6a5f;
+        line-height: 1.7;
+        font-size: 0.9rem;
+    }
+
+    .category-preview-meta {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--cf-border);
+        display: grid;
+        gap: 0.7rem;
+    }
+
+    .category-preview-meta-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        color: #5f5044;
+        font-size: 0.88rem;
+    }
+
+    .category-preview-meta-item strong {
+        color: #3f342c;
+    }
+
+    .category-guide-list {
+        display: grid;
+        gap: 0.85rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .category-guide-list li {
+        padding: 0.9rem 0.95rem;
+        border: 1px solid var(--cf-border);
+        border-radius: 14px;
+        background: var(--cf-soft);
+        color: #6d5e52;
+        line-height: 1.65;
+        font-size: 0.88rem;
+    }
+
+    .category-guide-list strong {
+        color: #3f342c;
+    }
+
+    @@media (max-width: 575px) {
+        .category-form-shell {
+            padding-top: 0.85rem;
+        }
+
+        .category-form-card-body,
+        .category-form-sidecard-body,
+        .category-form-card-header,
+        .category-form-breadcrumb,
+        .category-form-sidecard-header {
+            padding-left: 0.95rem;
+            padding-right: 0.95rem;
+        }
+
+        .category-form-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+    }
+</style>
+
+<div class="category-form-page">
+    <div class="container category-form-shell">
+        <nav class="category-form-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Categories">Categories</a></li>
+                <li class="breadcrumb-item active">Modifier</li>
+            </ol>
+        </nav>
+
+        <div class="row g-4 category-form-layout">
+            <div class="col-lg-8">
+                <div class="category-form-card">
+                    <div class="category-form-card-header">
+                        <h1><i class="bi bi-pencil me-2"></i>Modifier la categorie</h1>
+                        <p>Affinez la structure du catalogue tout en conservant la hiérarchie existante et la logique de gestion.</p>
+                    </div>
+
+                    <div class="category-form-card-body">
+                        <form asp-action="Edit" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" asp-for="Id" />
+
+                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                            <div class="mb-3">
+                                <label for="Nom" class="form-label category-form-label">Nom de la categorie</label>
+                                <input type="text" class="form-control category-form-input" id="Nom" asp-for="Nom" required />
+                                <span asp-validation-for="Nom" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="Description" class="form-label category-form-label">Description</label>
+                                <textarea class="form-control category-form-textarea" id="Description" asp-for="Description" rows="4"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-7 mb-3">
+                                    <label for="ParentId" class="form-label category-form-label">Categorie parent</label>
+                                    <select class="form-select category-form-select" id="ParentId" asp-for="ParentId">
+                                        <option value="">-- Categorie principale --</option>
+                                        @if (ViewBag.MainCategories != null)
                                         {
-                                            <option value="@category.Id">@category.Nom</option>
+                                            @foreach (var category in ViewBag.MainCategories)
+                                            {
+                                                @if (category.Id != Model.Id)
+                                                {
+                                                    <option value="@category.Id">@category.Nom</option>
+                                                }
+                                            }
                                         }
-                                    }
-                                }
-                            </select>
-                            <small class="text-muted">Laissez vide si c'est une catégorie principale</small>
-                        </div>
+                                    </select>
+                                    <small class="category-form-help">Laissez vide si cette categorie doit rester principale.</small>
+                                </div>
+                                <div class="col-md-5 mb-3">
+                                    <label for="Ordre" class="form-label category-form-label">Ordre d'affichage</label>
+                                    <input type="number" class="form-control category-form-input" id="Ordre" asp-for="Ordre" />
+                                    <small class="category-form-help">Ajustez le tri sans impacter le backend.</small>
+                                </div>
+                            </div>
 
-                        <div class="mb-3">
-                            <label for="Ordre" class="form-label">Ordre d'affichage</label>
-                            <input type="number" class="form-control" id="Ordre" asp-for="Ordre">
-                            <small class="text-muted">Les catégories sont triées par ordre croissant</small>
-                        </div>
+                            <div class="mb-4">
+                                <label class="form-label category-form-label">Statut</label>
+                                <div class="category-form-switch">
+                                    <div class="form-check form-switch">
+                                        <input type="checkbox" class="form-check-input" id="Actif" asp-for="Actif" />
+                                        <label class="form-check-label" for="Actif">Categorie active</label>
+                                    </div>
+                                </div>
+                            </div>
 
-                        <div class="mb-3 form-check">
-                            <input type="checkbox" class="form-check-input" id="Actif" asp-for="Actif">
-                            <label class="form-check-label" for="Actif">
-                                Catégorie active
-                            </label>
-                        </div>
-
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check-lg"></i> Enregistrer les modifications
-                            </button>
-                            <a href="/Categories" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left"></i> Retour
-                            </a>
-                        </div>
-                    </form>
+                            <div class="category-form-actions">
+                                <a href="/Categories" class="category-form-btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Retour
+                                </a>
+                                <button type="submit" class="category-form-btn">
+                                    <i class="bi bi-check-lg"></i> Enregistrer les modifications
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="col-md-4">
-            <div class="card bg-light">
-                <div class="card-header bg-warning text-dark">
-                    <h6 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Attention</h6>
+            <div class="col-lg-4">
+                <div class="category-form-sidecard mb-4">
+                    <div class="category-form-sidecard-header">
+                        <h2>Apercu</h2>
+                    </div>
+                    <div class="category-form-sidecard-body">
+                        <span class="category-preview-badge" id="categoryTypePreview">Categorie principale</span>
+                        <h3 class="category-preview-title" id="categoryNamePreview">@Model.Nom</h3>
+                        <p class="category-preview-description" id="categoryDescriptionPreview">@(string.IsNullOrWhiteSpace(Model.Description) ? "Ajoutez une description concise pour mieux documenter cette categorie." : Model.Description)</p>
+                        <div class="category-preview-meta">
+                            <div class="category-preview-meta-item">
+                                <span>Statut</span>
+                                <strong id="categoryStatusPreview">@(Model.Actif ? "Active" : "Inactive")</strong>
+                            </div>
+                            <div class="category-preview-meta-item">
+                                <span>Ordre</span>
+                                <strong id="categoryOrderPreview">@Model.Ordre</strong>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <p class="small">
-                        Assurez-vous que les modifications ne vont pas affecter les produits associés à cette catégorie.
-                    </p>
-                    <p class="small">
-                        Les produits utilisant cette catégorie continueront à fonctionner normalement après modification.
-                    </p>
+
+                <div class="category-form-sidecard">
+                    <div class="category-form-sidecard-header">
+                        <h2>Points d'attention</h2>
+                    </div>
+                    <div class="category-form-sidecard-body">
+                        <ul class="category-guide-list">
+                            <li><strong>Hierarchie:</strong> evitez les changements de parent inutiles pour garder une navigation stable coté catalogue.</li>
+                            <li><strong>Lisibilite:</strong> preferez des noms homogènes avec le reste de la taxonomie pour simplifier le travail de l'equipe.</li>
+                            <li><strong>Produits lies:</strong> les produits associes continuent de fonctionner, mais une categorisation claire facilite la maintenance admin.</li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    (() => {
+        const nameInput = document.getElementById('Nom');
+        const descriptionInput = document.getElementById('Description');
+        const parentSelect = document.getElementById('ParentId');
+        const orderInput = document.getElementById('Ordre');
+        const activeInput = document.getElementById('Actif');
+        const typePreview = document.getElementById('categoryTypePreview');
+        const namePreview = document.getElementById('categoryNamePreview');
+        const descriptionPreview = document.getElementById('categoryDescriptionPreview');
+        const statusPreview = document.getElementById('categoryStatusPreview');
+        const orderPreview = document.getElementById('categoryOrderPreview');
+
+        const refreshPreview = () => {
+            const categoryName = nameInput instanceof HTMLInputElement ? nameInput.value.trim() : '';
+            const description = descriptionInput instanceof HTMLTextAreaElement ? descriptionInput.value.trim() : '';
+            const hasParent = parentSelect instanceof HTMLSelectElement && parentSelect.value.trim() !== '';
+            const orderValue = orderInput instanceof HTMLInputElement && orderInput.value.trim() !== '' ? orderInput.value.trim() : '0';
+            const isActive = !(activeInput instanceof HTMLInputElement) || activeInput.checked;
+
+            if (typePreview instanceof HTMLElement) {
+                typePreview.textContent = hasParent ? 'Sous-categorie' : 'Categorie principale';
+            }
+
+            if (namePreview instanceof HTMLElement) {
+                namePreview.textContent = categoryName || 'Categorie Maison Cuir';
+            }
+
+            if (descriptionPreview instanceof HTMLElement) {
+                descriptionPreview.textContent = description || 'Ajoutez une description concise pour mieux documenter cette categorie.';
+            }
+
+            if (statusPreview instanceof HTMLElement) {
+                statusPreview.textContent = isActive ? 'Active' : 'Inactive';
+            }
+
+            if (orderPreview instanceof HTMLElement) {
+                orderPreview.textContent = orderValue;
+            }
+        };
+
+        [nameInput, descriptionInput, parentSelect, orderInput, activeInput].forEach((element) => {
+            if (element instanceof HTMLElement) {
+                element.addEventListener('input', refreshPreview);
+                element.addEventListener('change', refreshPreview);
+            }
+        });
+
+        refreshPreview();
+    })();
+</script>
