@@ -1,270 +1,444 @@
-﻿@model BoutiqueApp.Models.Commande
+@model BoutiqueApp.Models.Commande
 @{
-    ViewData["Title"] = "Gérer la Livraison";
+    ViewData["Title"] = "Gerer la Livraison";
 }
 
 <style>
+    .dl-page {
+        --dl-primary: #6b4a2f;
+        --dl-secondary: #8b6b4c;
+        --dl-bg: #f5f1ea;
+        --dl-accent: #c8a27a;
+        --dl-border: #e0d6c8;
+        --dl-soft: #e8dfd3;
+        --dl-success: #6fa36f;
+        --dl-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--dl-bg);
+        color: var(--dl-primary);
+    }
+
+    .dl-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .dl-breadcrumb-wrap {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--dl-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--dl-shadow);
+    }
+
+    .dl-breadcrumb-wrap .breadcrumb {
+        margin: 0;
+    }
+
+    .dl-breadcrumb-wrap a {
+        color: var(--dl-primary);
+        text-decoration: none;
+    }
+
+    .dl-breadcrumb-wrap a:hover {
+        color: var(--dl-secondary);
+    }
+
     .delivery-info-box {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        margin-bottom: 1rem;
+        padding: 1.35rem 1.25rem;
+        border-radius: 22px;
+        background: linear-gradient(135deg, #8b6b4c 0%, #6b4a2f 100%);
         color: #fffaf3;
-        padding: 25px;
-        border-radius: 18px;
-        margin-bottom: 20px;
-        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.14);
+        box-shadow: var(--dl-shadow);
     }
 
-    .price-display {
-        font-size: 2rem;
-        font-weight: bold;
-        margin: 10px 0;
+    .delivery-info-box h4 {
+        margin: 0 0 0.35rem;
+        font-weight: 800;
     }
 
-    .price-form {
-        background: #f7f1e8;
-        padding: 20px;
-        border-radius: 14px;
-        margin-top: 15px;
-    }
-
-    .form-group {
-        margin-bottom: 15px;
-    }
-
-    .form-group label {
-        font-weight: 600;
-        margin-bottom: 8px;
-        display: block;
-        color: #1f1712;
-    }
-
-    .form-group input {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid rgba(31, 23, 18, 0.14);
-        border-radius: 10px;
-        font-size: 1rem;
-        background: #fffdf9;
-    }
-
-    .form-group input:focus {
-        border-color: #6f4b33;
-        outline: none;
-        box-shadow: 0 0 0 3px rgba(111, 75, 51, 0.12);
-    }
-
-    .btn-update-price {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
-        color: #fffaf3;
-        border: none;
-        padding: 12px 25px;
-        border-radius: 999px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        width: 100%;
-    }
-
-    .btn-update-price:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.16);
-    }
-
+    .dl-card,
     .summary-card {
+        border: 1px solid var(--dl-border);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: var(--dl-shadow);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dl-card:hover,
+    .summary-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--dl-accent);
+    }
+
+    .dl-card-header {
+        padding: 0.95rem 1rem;
+        border-bottom: 1px solid var(--dl-border);
+        background: #f8f3eb;
+        color: var(--dl-primary);
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .dl-card-body,
+    .summary-card {
+        padding: 1rem;
+    }
+
+    .dl-section-title {
+        margin: 0 0 0.85rem;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid var(--dl-border);
+        color: var(--dl-primary);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .dl-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        background: rgba(200, 162, 122, 0.2);
+        color: var(--dl-secondary);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .dl-address-box {
+        padding: 0.95rem 1rem;
+        border: 1px solid var(--dl-border);
+        border-radius: 16px;
+        background: #f8f3eb;
+        color: #54483e;
+    }
+
+    .dl-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .dl-table thead th {
+        padding: 0.88rem 1rem;
+        border-bottom: 1px solid var(--dl-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .dl-table tbody td {
+        padding: 0.84rem 1rem;
+        border-color: var(--dl-border);
+        color: #4f4339;
         background: #fffdf9;
-        border: 1px solid rgba(31, 23, 18, 0.08);
-        border-radius: 18px;
-        padding: 20px;
-        margin-bottom: 20px;
-        box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+        vertical-align: middle;
+    }
+
+    .dl-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .dl-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
     }
 
     .summary-row {
         display: flex;
         justify-content: space-between;
-        padding: 10px 0;
-        border-bottom: 1px solid rgba(31, 23, 18, 0.08);
+        gap: 0.75rem;
+        padding: 0.9rem 0;
+        border-bottom: 1px solid var(--dl-border);
+        color: #4f4339;
     }
 
     .summary-row:last-child {
-        border-bottom: none;
-    }
-
-    .summary-row strong {
-        color: #1f1712;
+        border-bottom: 0;
     }
 
     .summary-total {
-        background: #f7f1e8;
-        padding: 15px;
-        border-radius: 12px;
-        margin-top: 15px;
-        font-size: 1.2rem;
+        margin-top: 0.9rem;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        background: #f8f3eb;
     }
 
-    .summary-value {
-        color: #6f4b33;
-        font-weight: 700;
-    }
-
+    .summary-value,
     .summary-value-total {
-        color: #6f4b33;
-        font-size: 1.3rem;
+        color: var(--dl-primary);
+        font-weight: 800;
+    }
+
+    .price-form {
+        margin-top: 1rem;
+        padding: 1rem;
+        border-radius: 18px;
+        background: #f8f3eb;
+        border: 1px solid var(--dl-border);
+    }
+
+    .form-group {
+        margin-bottom: 0;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.55rem;
+        color: var(--dl-primary);
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .form-group input {
+        width: 100%;
+        padding: 0.72rem 0.85rem;
+        border: 1px solid var(--dl-border);
+        border-radius: 14px;
+        background: #ffffff;
+        color: #4f4339;
+        box-shadow: none;
+    }
+
+    .form-group input:focus {
+        border-color: var(--dl-secondary);
+        outline: none;
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    .dl-btn,
+    .dl-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.7rem;
+        padding: 0.7rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dl-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .dl-btn:hover,
+    .dl-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--dl-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .dl-btn-secondary {
+        background: #e8dfd3;
+        border-color: #e0d6c8;
+        color: var(--dl-primary);
+    }
+
+    .dl-btn-secondary:hover,
+    .dl-btn-secondary:focus {
+        color: var(--dl-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--dl-shadow);
+    }
+
+    .dl-highlight {
+        color: var(--dl-success);
+        font-weight: 800;
+    }
+
+    @@media (max-width: 575px) {
+        .dl-shell {
+            padding-top: 0.8rem;
+        }
+
+        .dl-card-body,
+        .summary-card,
+        .dl-card-header {
+            padding-left: 0.9rem;
+            padding-right: 0.9rem;
+        }
+
+        .dl-table thead th,
+        .dl-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
     }
 </style>
 
-<div class="container mt-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Commandes/All">Toutes les commandes</a></li>
-            <li class="breadcrumb-item"><a href="/Commandes/Details/@Model.Id">@Model.NumeroCommande</a></li>
-            <li class="breadcrumb-item active">Gérer la livraison</li>
-        </ol>
-    </nav>
+<div class="dl-page">
+    <div class="container dl-shell">
+        <nav class="dl-breadcrumb-wrap" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Commandes/All">Toutes les commandes</a></li>
+                <li class="breadcrumb-item"><a href="/Commandes/Details/@Model.Id">@Model.NumeroCommande</a></li>
+                <li class="breadcrumb-item active">Gerer la livraison</li>
+            </ol>
+        </nav>
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="delivery-info-box">
-                <h4><i class="bi bi-truck"></i> Gestion de la Livraison</h4>
-                <p class="mb-0">Commande @Model.NumeroCommande</p>
-            </div>
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="delivery-info-box">
+                    <h4><i class="bi bi-truck"></i> Gestion de la livraison</h4>
+                    <p class="mb-0">Commande @Model.NumeroCommande</p>
+                </div>
 
-            <div class="card mb-4">
-                <div class="card-body">
-                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-info-circle"></i> Informations de la commande</h6>
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <p><strong>Numéro :</strong> @Model.NumeroCommande</p>
-                            <p><strong>Date :</strong> @Model.DateCommande.ToString("dd/MM/yyyy à HH:mm")</p>
+                <div class="dl-card mb-4">
+                    <div class="dl-card-body">
+                        <h6 class="dl-section-title"><i class="bi bi-info-circle"></i> Informations de la commande</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <p><strong>Numero :</strong> @Model.NumeroCommande</p>
+                                <p><strong>Date :</strong> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p>
+                                    <strong>Statut :</strong>
+                                    <span class="dl-status">@Model.Statut</span>
+                                </p>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <p>
-                                <strong>Statut :</strong>
-                                <span class="badge bg-primary">@Model.Statut</span>
-                            </p>
+
+                        <h6 class="dl-section-title"><i class="bi bi-geo-alt"></i> Adresse de livraison</h6>
+                        <div class="dl-address-box">
+                            <p class="mb-1"><strong>@Model.NomClient</strong></p>
+                            <p class="mb-1">@Model.AdresseLivraison</p>
+                            <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                            @if (!string.IsNullOrEmpty(Model.TelephoneClient))
+                            {
+                                <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
+                            }
+                        </div>
+
+                        <h6 class="dl-section-title mt-4"><i class="bi bi-box"></i> Articles a livrer</h6>
+                        <div class="table-responsive">
+                            <table class="table dl-table">
+                                <thead>
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th class="text-center">Qte</th>
+                                        <th class="text-end">Prix unitaire</th>
+                                        <th class="text-end">Sous-total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td>@item.NomProduit</td>
+                                            <td class="text-center">@item.Quantite</td>
+                                            <td class="text-end">@item.Prix.ToString("N2") DH</td>
+                                            <td class="text-end"><strong>@((item.Prix * item.Quantite).ToString("N2")) DH</strong></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="summary-card mb-4">
+                    <h6 class="dl-section-title"><i class="bi bi-receipt"></i> Resume et modification des frais</h6>
+
+                    <div class="summary-row">
+                        <span>Sous-total :</span>
+                        <strong>@Model.SousTotal.ToString("N2") DH</strong>
+                    </div>
+
+                    <div class="summary-row">
+                        <span>Frais de livraison actuel :</span>
+                        <strong class="summary-value">@Model.FraisLivraison.ToString("N2") DH</strong>
+                    </div>
+
+                    <div class="summary-total">
+                        <div class="summary-row" style="border: none; padding: 0;">
+                            <span><i class="bi bi-calculator"></i> Total :</span>
+                            <strong class="summary-value-total">@Model.Total.ToString("N2") DH</strong>
                         </div>
                     </div>
 
-                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-geo-alt"></i> Adresse de livraison</h6>
-                    <div class="alert alert-light">
-                        <p class="mb-1"><strong>@Model.NomClient</strong></p>
-                        <p class="mb-1">@Model.AdresseLivraison</p>
-                        <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                    <div class="price-form">
+                        <h6 class="mb-3"><i class="bi bi-pencil"></i> Modifier le prix de livraison</h6>
+                        <form asp-action="UpdateDeliveryPrice" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="form-group">
+                                <label for="nouveauPrix">Nouveau prix de livraison (DH)</label>
+                                <input type="number" id="nouveauPrix" name="nouveauPrix" value="@Model.FraisLivraison" step="0.01" min="0" class="form-control" placeholder="Entrez le nouveau prix">
+                            </div>
+                            <button type="submit" class="dl-btn w-100 mt-3">
+                                <i class="bi bi-check-lg"></i> Appliquer le nouveau prix
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="dl-card">
+                    <div class="dl-card-header"><i class="bi bi-check-circle"></i> Marquer comme livree</div>
+                    <div class="dl-card-body">
+                        <p>Cliquez sur le bouton ci-dessous pour confirmer que cette commande a ete livree.</p>
+                        <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="statut" value="Livree">
+                            <button type="submit" class="dl-btn w-100">
+                                <i class="bi bi-truck"></i> Confirmer la livraison
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="dl-card mb-4">
+                    <div class="dl-card-header"><i class="bi bi-person-circle"></i> Informations cliente</div>
+                    <div class="dl-card-body">
+                        <p class="mb-2"><strong>Nom :</strong> @Model.NomClient</p>
+                        @if (!string.IsNullOrEmpty(Model.EmailClient))
+                        {
+                            <p class="mb-2"><strong>Email :</strong> @Model.EmailClient</p>
+                        }
                         @if (!string.IsNullOrEmpty(Model.TelephoneClient))
                         {
-                            <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
+                            <p class="mb-0"><strong>Telephone :</strong> @Model.TelephoneClient</p>
                         }
                     </div>
+                </div>
 
-                    <h6 class="border-bottom pb-2 mb-3"><i class="bi bi-box"></i> Articles à livrer</h6>
-                    <div class="table-responsive">
-                        <table class="table table-sm">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Produit</th>
-                                    <th class="text-center">Qté</th>
-                                    <th class="text-end">Prix unitaire</th>
-                                    <th class="text-end">Sous-total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.Items)
-                                {
-                                    <tr>
-                                        <td>@item.NomProduit</td>
-                                        <td class="text-center">@item.Quantite</td>
-                                        <td class="text-end">@item.Prix.ToString("N2") DH</td>
-                                        <td class="text-end"><strong>@((item.Prix * item.Quantite).ToString("N2")) DH</strong></td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
+                <div class="dl-card">
+                    <div class="dl-card-header"><i class="bi bi-arrow-left"></i> Navigation</div>
+                    <div class="dl-card-body">
+                        <a href="/Commandes/Details/@Model.Id" class="dl-btn-secondary w-100 mb-2">
+                            <i class="bi bi-arrow-left"></i> Retour aux details
+                        </a>
+                        <a href="/Commandes/All" class="dl-btn-secondary w-100">
+                            <i class="bi bi-list"></i> Toutes les commandes
+                        </a>
                     </div>
-                </div>
-            </div>
-
-            <div class="summary-card">
-                <h6 class="mb-3"><i class="bi bi-receipt"></i> Résumé et Modification des frais</h6>
-
-                <div class="summary-row">
-                    <span>Sous-total :</span>
-                    <strong>@Model.SousTotal.ToString("N2") DH</strong>
-                </div>
-
-                <div class="summary-row">
-                    <span>Frais de livraison actuel :</span>
-                    <strong class="summary-value">@Model.FraisLivraison.ToString("N2") DH</strong>
-                </div>
-
-                <div class="summary-total">
-                    <div class="summary-row" style="border: none; padding: 0;">
-                        <span><i class="bi bi-calculator"></i> Total :</span>
-                        <strong class="summary-value-total">@Model.Total.ToString("N2") DH</strong>
-                    </div>
-                </div>
-
-                <div class="price-form">
-                    <h6 class="mb-3"><i class="bi bi-pencil"></i> Modifier le prix de livraison</h6>
-                    <form asp-action="UpdateDeliveryPrice" asp-route-id="@Model.Id" method="post">
-                        @Html.AntiForgeryToken()
-                        <div class="form-group">
-                            <label for="nouveauPrix">Nouveau prix de livraison (DH) :</label>
-                            <input type="number" id="nouveauPrix" name="nouveauPrix" value="@Model.FraisLivraison"
-                                   step="0.01" min="0" class="form-control"
-                                   placeholder="Entrez le nouveau prix">
-                        </div>
-                        <button type="submit" class="btn-update-price">
-                            <i class="bi bi-check-lg"></i> Appliquer le nouveau prix
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header bg-success text-white">
-                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Marquer comme livrée</h5>
-                </div>
-                <div class="card-body">
-                    <p>Cliquez sur le bouton ci-dessous pour confirmer que cette commande a été livrée.</p>
-                    <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="statut" value="Livree">
-                        <button type="submit" class="btn btn-success btn-lg w-100">
-                            <i class="bi bi-truck"></i> Confirmer la livraison
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card mb-4">
-                <div class="card-header bg-secondary text-white">
-                    <i class="bi bi-person-circle"></i> Informations cliente
-                </div>
-                <div class="card-body">
-                    <p class="mb-2"><strong>Nom :</strong> @Model.NomClient</p>
-                    @if (!string.IsNullOrEmpty(Model.EmailClient))
-                    {
-                        <p class="mb-2"><strong>Email :</strong> @Model.EmailClient</p>
-                    }
-                    @if (!string.IsNullOrEmpty(Model.TelephoneClient))
-                    {
-                        <p class="mb-0"><strong>Téléphone :</strong> @Model.TelephoneClient</p>
-                    }
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-header bg-light">
-                    <i class="bi bi-arrow-left"></i> Navigation
-                </div>
-                <div class="card-body">
-                    <a href="/Commandes/Details/@Model.Id" class="btn btn-outline-primary w-100 mb-2">
-                        <i class="bi bi-arrow-left"></i> Retour aux détails
-                    </a>
-                    <a href="/Commandes/All" class="btn btn-outline-secondary w-100">
-                        <i class="bi bi-list"></i> Toutes les commandes
-                    </a>
                 </div>
             </div>
         </div>

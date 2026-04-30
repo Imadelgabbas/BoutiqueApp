@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -18,7 +19,7 @@ namespace BoutiqueApp.Controllers
         // GET: Categories (Admin only)
         public async Task<IActionResult> Index()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -30,7 +31,7 @@ namespace BoutiqueApp.Controllers
         // GET: Categories/Create (Admin only)
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -45,7 +46,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Categorie categorie)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -58,13 +59,13 @@ namespace BoutiqueApp.Controllers
                 {
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
-                    Action = "Création catégorie",
-                    Description = $"Catégorie créée: {categorie.Nom}",
+                    Action = "CrÃ©ation catÃ©gorie",
+                    Description = $"CatÃ©gorie crÃ©Ã©e: {categorie.Nom}",
                     Entite = "Categorie",
                     EntiteId = categorie.Id
                 });
 
-                TempData["Success"] = $"Catégorie '{categorie.Nom}' créée avec succès!";
+                TempData["Success"] = $"CatÃ©gorie '{categorie.Nom}' crÃ©Ã©e avec succÃ¨s!";
                 return RedirectToAction("Index");
             }
 
@@ -75,7 +76,7 @@ namespace BoutiqueApp.Controllers
         // GET: Categories/Edit/5 (Admin only)
         public async Task<IActionResult> Edit(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -95,7 +96,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, Categorie categorie)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -108,13 +109,13 @@ namespace BoutiqueApp.Controllers
                 {
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
-                    Action = "Modification catégorie",
-                    Description = $"Catégorie modifiée: {categorie.Nom}",
+                    Action = "Modification catÃ©gorie",
+                    Description = $"CatÃ©gorie modifiÃ©e: {categorie.Nom}",
                     Entite = "Categorie",
                     EntiteId = id
                 });
 
-                TempData["Success"] = $"Catégorie '{categorie.Nom}' modifiée avec succès!";
+                TempData["Success"] = $"CatÃ©gorie '{categorie.Nom}' modifiÃ©e avec succÃ¨s!";
                 return RedirectToAction("Index");
             }
 
@@ -125,7 +126,7 @@ namespace BoutiqueApp.Controllers
         // GET: Categories/Delete/5 (Admin only)
         public async Task<IActionResult> Delete(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -144,7 +145,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -158,13 +159,13 @@ namespace BoutiqueApp.Controllers
                 {
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
-                    Action = "Suppression catégorie",
-                    Description = $"Catégorie supprimée: {categorie.Nom}",
+                    Action = "Suppression catÃ©gorie",
+                    Description = $"CatÃ©gorie supprimÃ©e: {categorie.Nom}",
                     Entite = "Categorie",
                     EntiteId = id
                 });
 
-                TempData["Success"] = $"Catégorie supprimée avec succès!";
+                TempData["Success"] = $"CatÃ©gorie supprimÃ©e avec succÃ¨s!";
             }
 
             return RedirectToAction("Index");

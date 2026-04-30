@@ -1,226 +1,296 @@
-﻿@{
-    ViewData["Title"] = "Paramètres de Livraison";
+@{
+    ViewData["Title"] = "Parametres de Livraison";
 }
 
 <style>
+    .settings-page {
+        --st-primary: #6b4a2f;
+        --st-secondary: #8b6b4c;
+        --st-bg: #f5f1ea;
+        --st-accent: #c8a27a;
+        --st-success: #6fa36f;
+        --st-border: #e0d6c8;
+        --st-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--st-bg);
+        color: var(--st-primary);
+    }
+
+    .settings-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .settings-breadcrumb-wrap {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--st-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--st-shadow);
+    }
+
+    .settings-breadcrumb-wrap .breadcrumb {
+        margin: 0;
+    }
+
+    .settings-breadcrumb-wrap a {
+        color: var(--st-primary);
+        text-decoration: none;
+    }
+
+    .settings-breadcrumb-wrap a:hover {
+        color: var(--st-secondary);
+    }
+
     .settings-header {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
+        background: linear-gradient(135deg, #8b6b4c 0%, #6b4a2f 100%);
         color: #fffaf3;
-        padding: 30px 20px;
-        border-radius: 18px;
-        margin-bottom: 30px;
-        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.14);
+        padding: 1.55rem 1.3rem;
+        border-radius: 22px;
+        margin-bottom: 1.2rem;
+        box-shadow: var(--st-shadow);
     }
 
     .settings-header h2 {
-        margin: 0;
-        font-size: 2rem;
+        margin: 0 0 0.35rem;
+        font-size: clamp(1.8rem, 3vw, 2.3rem);
+        font-weight: 800;
+    }
+
+    .settings-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(111, 163, 111, 0.28);
+        border-radius: 18px;
+        background: rgba(111, 163, 111, 0.12);
+        color: #557d55;
+        box-shadow: var(--st-shadow);
     }
 
     .settings-card {
         background: #fffdf9;
-        border: 1px solid rgba(31, 23, 18, 0.08);
-        border-radius: 18px;
-        padding: 30px;
-        margin-bottom: 25px;
-        box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+        border: 1px solid var(--st-border);
+        border-radius: 22px;
+        padding: 1.2rem;
+        margin-bottom: 1rem;
+        box-shadow: var(--st-shadow);
     }
 
     .settings-card h3 {
-        color: #1f1712;
-        margin-bottom: 20px;
-        border-bottom: 2px solid #b79562;
-        padding-bottom: 10px;
+        color: var(--st-primary);
+        margin-bottom: 1rem;
+        border-bottom: 2px solid var(--st-accent);
+        padding-bottom: 0.65rem;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
     }
 
     .form-group {
-        margin-bottom: 20px;
+        margin-bottom: 1rem;
     }
 
     .form-group label {
-        font-weight: 600;
-        margin-bottom: 8px;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
         display: block;
-        color: #1f1712;
+        color: var(--st-primary);
     }
 
     .form-group input,
     .form-group textarea {
         width: 100%;
-        padding: 12px;
-        border: 1px solid rgba(31, 23, 18, 0.14);
-        border-radius: 10px;
-        background: #fffdf9;
+        padding: 0.78rem 0.85rem;
+        border: 1px solid var(--st-border);
+        border-radius: 14px;
+        background: #ffffff;
         font-size: 1rem;
-        transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        color: #4f4339;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .form-group input:focus,
     .form-group textarea:focus {
-        border-color: #6f4b33;
+        border-color: var(--st-secondary);
         outline: none;
-        box-shadow: 0 0 0 3px rgba(111, 75, 51, 0.12);
+        box-shadow: 0 0 0 3px rgba(139, 107, 76, 0.12);
     }
 
     .form-help {
         font-size: 0.9rem;
         color: #6f6257;
-        margin-top: 5px;
+        margin-top: 0.35rem;
     }
 
-    .btn-save {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
-        color: #fffaf3;
-        border: none;
-        padding: 12px 30px;
-        border-radius: 999px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        font-size: 1rem;
-        text-decoration: none;
+    .btn-save,
+    .btn-soft {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
+        min-height: 2.7rem;
+        padding: 0.72rem 1rem;
+        border-radius: 999px;
+        font-weight: 800;
+        font-size: 0.82rem;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
-    .btn-save:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.16);
+    .btn-save {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
         color: #fffaf3;
+    }
+
+    .btn-save:hover,
+    .btn-save:focus {
+        color: #fffaf3;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--st-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .btn-soft {
+        background: #e8dfd3;
+        border-color: var(--st-border);
+        color: var(--st-primary);
+    }
+
+    .btn-soft:hover,
+    .btn-soft:focus {
+        color: var(--st-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--st-shadow);
     }
 
     .info-box {
         background: #f7f1e8;
-        border-left: 4px solid #b79562;
-        padding: 15px;
-        border-radius: 12px;
-        margin-top: 20px;
+        border-left: 4px solid var(--st-accent);
+        padding: 1rem;
+        border-radius: 16px;
+        margin-top: 1rem;
         color: #4a3a2c;
     }
 
     .info-box strong {
-        color: #6f4b33;
+        color: var(--st-primary);
     }
 
     .settings-stat {
         background: #f7f1e8;
-        padding: 15px;
-        border-radius: 12px;
-        margin-bottom: 15px;
+        padding: 0.95rem 1rem;
+        border-radius: 16px;
+        margin-bottom: 0.9rem;
     }
 
     .settings-value {
-        font-size: 1.5rem;
-        color: #6f4b33;
-        font-weight: 700;
+        font-size: 1.45rem;
+        color: var(--st-primary);
+        font-weight: 800;
     }
 
     .settings-value-success {
-        color: #2d6d4a;
+        color: var(--st-success);
     }
 </style>
 
-<div class="container mt-4">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item active">Paramètres de Livraison</li>
-        </ol>
-    </nav>
+<div class="settings-page">
+    <div class="container settings-shell">
+        <nav class="settings-breadcrumb-wrap" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item active">Parametres de Livraison</li>
+            </ol>
+        </nav>
 
-    <div class="settings-header">
-        <h2><i class="bi bi-sliders"></i> Paramètres de Livraison</h2>
-        <p class="mb-0">Configurez les frais de livraison par défaut pour toutes les futures commandes</p>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success">
-            <i class="bi bi-check-circle"></i> @TempData["Success"]
+        <div class="settings-header">
+            <h2><i class="bi bi-sliders"></i> Parametres de Livraison</h2>
+            <p class="mb-0">Configurez les frais de livraison par defaut pour toutes les futures commandes.</p>
         </div>
-    }
 
-    <div class="row">
-        <div class="col-lg-8">
-            <form asp-action="UpdateDeliverySettings" method="post">
+        @if (TempData["Success"] != null)
+        {
+            <div class="settings-alert">
+                <i class="bi bi-check-circle"></i> @TempData["Success"]
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-lg-8">
+                <form asp-action="UpdateDeliverySettings" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="settings-card">
+                        <h3><i class="bi bi-truck"></i> Frais de Livraison</h3>
+
+                        <div class="form-group">
+                            <label for="fraisDefault">Frais de livraison par defaut (DH)</label>
+                            <input type="number" id="fraisDefault" name="fraisLivraisonDefault" value="@(ViewBag.Settings?.FraisLivraisonDefault ?? 50)" step="0.01" min="0" class="form-control" required>
+                            <div class="form-help">
+                                Montant applique aux commandes en dessous du seuil de livraison gratuite.
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="montantMin">Montant minimum pour livraison gratuite (DH)</label>
+                            <input type="number" id="montantMin" name="montantMinLivraisonGratuite" value="@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500)" step="0.01" min="0" class="form-control" required>
+                            <div class="form-help">
+                                Au-dessus de ce montant, la livraison devient gratuite.
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="notes">Notes internes (optionnel)</label>
+                            <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Exemple: Changement tarifaire...">@(ViewBag.Settings?.Notes)</textarea>
+                            <div class="form-help">
+                                Memo pour reference interne.
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-save">
+                            <i class="bi bi-check-lg"></i> Enregistrer les parametres
+                        </button>
+                    </div>
+                </form>
+
+                <div class="info-box">
+                    <strong><i class="bi bi-info-circle"></i> Exemple de calcul :</strong><br>
+                    - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) - 50) DH : Frais <strong>@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</strong><br>
+                    - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) + 50) DH : Frais <strong>Gratuit</strong><br>
+                    <br>
+                    - Derniere modification : <strong>@(ViewBag.Settings?.DateModification.ToString("dd/MM/yyyy HH:mm") ?? "Jamais")</strong>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
                 <div class="settings-card">
-                    <h3><i class="bi bi-truck"></i> Frais de Livraison</h3>
+                    <h3><i class="bi bi-gear"></i> Infos actuelles</h3>
 
-                    <div class="form-group">
-                        <label for="fraisDefault">Frais de livraison par défaut (DH)</label>
-                        <input type="number" id="fraisDefault" name="fraisLivraisonDefault"
-                               value="@(ViewBag.Settings?.FraisLivraisonDefault ?? 50)"
-                               step="0.01"
-                               min="0"
-                               class="form-control"
-                               required>
-                        <div class="form-help">
-                            Montant appliqué aux commandes en dessous du seuil de livraison gratuite.
-                        </div>
+                    <div class="settings-stat">
+                        <p class="mb-2">
+                            <strong>Frais defaut :</strong><br>
+                            <span class="settings-value">@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</span>
+                        </p>
                     </div>
 
-                    <div class="form-group">
-                        <label for="montantMin">Montant minimum pour livraison gratuite (DH)</label>
-                        <input type="number" id="montantMin" name="montantMinLivraisonGratuite"
-                               value="@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500)"
-                               step="0.01"
-                               min="0"
-                               class="form-control"
-                               required>
-                        <div class="form-help">
-                            Au-dessus de ce montant, la livraison devient gratuite.
-                        </div>
+                    <div class="settings-stat mb-0">
+                        <p class="mb-0">
+                            <strong>Livraison gratuite a partir de :</strong><br>
+                            <span class="settings-value settings-value-success">@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) DH</span>
+                        </p>
                     </div>
-
-                    <div class="form-group">
-                        <label for="notes">Notes internes (optionnel)</label>
-                        <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Exemple: Changement tarifaire...">@(ViewBag.Settings?.Notes)</textarea>
-                        <div class="form-help">
-                            Mémo pour référence interne.
-                        </div>
-                    </div>
-
-                    <button type="submit" class="btn-save">
-                        <i class="bi bi-check-lg"></i> Enregistrer les paramètres
-                    </button>
-                </div>
-            </form>
-
-            <div class="info-box">
-                <strong><i class="bi bi-info-circle"></i> Exemple de calcul :</strong><br>
-                - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) - 50) DH : Frais <strong>@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</strong><br>
-                - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) + 50) DH : Frais <strong>Gratuit</strong><br>
-                <br>
-                - Dernière modification : <strong>@(ViewBag.Settings?.DateModification.ToString("dd/MM/yyyy HH:mm") ?? "Jamais")</strong>
-            </div>
-        </div>
-
-        <div class="col-lg-4">
-            <div class="settings-card">
-                <h3><i class="bi bi-gear"></i> Infos actuelles</h3>
-
-                <div class="settings-stat">
-                    <p class="mb-2">
-                        <strong>Frais défaut :</strong><br>
-                        <span class="settings-value">@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</span>
-                    </p>
                 </div>
 
-                <div class="settings-stat mb-0">
-                    <p class="mb-0">
-                        <strong>Livraison gratuite à partir de :</strong><br>
-                        <span class="settings-value settings-value-success">@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) DH</span>
-                    </p>
+                <div class="settings-card">
+                    <h3><i class="bi bi-link-45deg"></i> Actions</h3>
+                    <a href="/Admin" class="btn-soft w-100">
+                        <i class="bi bi-arrow-left"></i> Retour au Dashboard
+                    </a>
                 </div>
-            </div>
-
-            <div class="settings-card">
-                <h3><i class="bi bi-link-45deg"></i> Actions</h3>
-                <a href="/Admin" class="btn-save w-100">
-                    <i class="bi bi-arrow-left"></i> Retour au Dashboard
-                </a>
             </div>
         </div>
     </div>

@@ -14,5 +14,11 @@ namespace BoutiqueApp.Utilities
             }
             return Convert.ToBase64String(tokenBuffer);
         }
+
+        public static string GenerateSixDigitCode()
+        {
+            var value = RandomNumberGenerator.GetInt32(0, 1000000);
+            return value.ToString("D6");
+        }
     }
 }

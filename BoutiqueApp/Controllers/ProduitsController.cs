@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using BoutiqueApp.Data;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -85,7 +86,7 @@ namespace BoutiqueApp.Controllers
                     MaskConnectionString(_mongoSettings.ConnectionString),
                     _mongoSettings.DatabaseName);
 
-                TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez réessayer plus tard.";
+                TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez rÃ©essayer plus tard.";
                 ViewBag.Categorie = categorie;
                 ViewBag.Search = search;
                 ViewBag.MainCategories = new List<Categorie>();
@@ -136,7 +137,7 @@ namespace BoutiqueApp.Controllers
                     MaskConnectionString(_mongoSettings.ConnectionString),
                     _mongoSettings.DatabaseName);
 
-                TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez réessayer plus tard.";
+                TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez rÃ©essayer plus tard.";
                 ViewBag.MainCategories = new List<Categorie>();
                 ViewBag.CategorySubcategories = new Dictionary<string, List<Categorie>>();
 
@@ -147,7 +148,7 @@ namespace BoutiqueApp.Controllers
         // GET: Produits/Create (Admin only)
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -159,7 +160,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Produit produit, string tailles, string couleurs, string images)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -185,13 +186,13 @@ namespace BoutiqueApp.Controllers
                 {
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
-                    Action = "Création produit",
-                    Description = $"Produit créé: {produit.Nom}",
+                    Action = "CrÃ©ation produit",
+                    Description = $"Produit crÃ©Ã©: {produit.Nom}",
                     Entite = "Produit",
                     EntiteId = produit.Id
                 });
 
-                TempData["Success"] = "Produit créé avec succès!";
+                TempData["Success"] = "Produit crÃ©Ã© avec succÃ¨s!";
                 return RedirectToAction("Manage");
             }
             return View(produit);
@@ -200,7 +201,7 @@ namespace BoutiqueApp.Controllers
         // GET: Produits/Edit/5 (Admin only)
         public async Task<IActionResult> Edit(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -218,7 +219,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, Produit produit, string tailles, string couleurs, string images)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -245,12 +246,12 @@ namespace BoutiqueApp.Controllers
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
                     Action = "Modification produit",
-                    Description = $"Produit modifié: {produit.Nom}",
+                    Description = $"Produit modifiÃ©: {produit.Nom}",
                     Entite = "Produit",
                     EntiteId = id
                 });
 
-                TempData["Success"] = "Produit modifié avec succès!";
+                TempData["Success"] = "Produit modifiÃ© avec succÃ¨s!";
                 return RedirectToAction("Manage");
             }
             return View(produit);
@@ -259,7 +260,7 @@ namespace BoutiqueApp.Controllers
         // GET: Produits/Delete/5 (Admin only)
         public async Task<IActionResult> Delete(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -277,7 +278,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -292,20 +293,20 @@ namespace BoutiqueApp.Controllers
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
                     Action = "Suppression produit",
-                    Description = $"Produit supprimé: {produit.Nom}",
+                    Description = $"Produit supprimÃ©: {produit.Nom}",
                     Entite = "Produit",
                     EntiteId = id
                 });
             }
 
-            TempData["Success"] = "Produit supprimé avec succès!";
+            TempData["Success"] = "Produit supprimÃ© avec succÃ¨s!";
             return RedirectToAction("Manage");
         }
 
         // GET: Produits/Manage (Admin only)
         public async Task<IActionResult> Manage()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -32,7 +33,7 @@ namespace BoutiqueApp.Controllers
             }
 
             List<SupportTicket> tickets;
-            if (userRole == "Admin")
+            if (RolePermissions.CanAccessAdmin(userRole))
             {
                 tickets = await _ticketService.GetAllAsync();
             }
@@ -61,7 +62,7 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            if (userRole != "Admin" && ticket.UserId != userId)
+            if (!RolePermissions.CanAccessAdmin(userRole) && ticket.UserId != userId)
             {
                 return Forbid();
             }
@@ -137,20 +138,20 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = userId,
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "Création ticket support",
-                Description = $"Ticket créé: {ticket.Sujet}",
+                Action = "CrÃ©ation ticket support",
+                Description = $"Ticket crÃ©Ã©: {ticket.Sujet}",
                 Entite = "SupportTicket",
                 EntiteId = ticket.Id
             });
 
-            TempData["Success"] = "Ticket créé avec succès!";
+            TempData["Success"] = "Ticket crÃ©Ã© avec succÃ¨s!";
             return RedirectToAction("Index");
         }
 
         // GET: SupportTicket/Repondre/5 (Admin only)
         public async Task<IActionResult> Repondre(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -169,7 +170,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Repondre(string id, string reponse)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -186,13 +187,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "Réponse ticket support",
-                Description = $"Réponse au ticket: {ticket.Sujet}",
+                Action = "RÃ©ponse ticket support",
+                Description = $"RÃ©ponse au ticket: {ticket.Sujet}",
                 Entite = "SupportTicket",
                 EntiteId = id
             });
 
-            TempData["Success"] = "Réponse envoyée!";
+            TempData["Success"] = "RÃ©ponse envoyÃ©e!";
             return RedirectToAction("Index");
         }
 
@@ -201,7 +202,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Close(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -213,12 +214,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Fermeture ticket support",
-                Description = $"Ticket fermé: {id}",
+                Description = $"Ticket fermÃ©: {id}",
                 Entite = "SupportTicket",
                 EntiteId = id
             });
 
-            TempData["Success"] = "Ticket fermé!";
+            TempData["Success"] = "Ticket fermÃ©!";
             return RedirectToAction("Index");
         }
     }

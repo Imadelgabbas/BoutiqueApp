@@ -1,174 +1,776 @@
 @model List<BoutiqueApp.Models.SupportTicket>
 @{
     ViewData["Title"] = "Tickets de Support";
-    var isAdmin = ViewContext.HttpContext.Session.GetString("UserRole") == "Admin";
+
+    var isAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(ViewContext.HttpContext.Session.GetString("UserRole"));
+    var tickets = Model ?? new List<BoutiqueApp.Models.SupportTicket>();
+    var ouverts = tickets.Count(t => t.Statut == "Ouvert");
+    var enCours = tickets.Count(t => t.Statut == "EnCours");
+    var resolus = tickets.Count(t => t.Statut == "Resolu");
+    var fermes = tickets.Count(t => t.Statut == "Ferme");
+
+    string GetPriorityClass(string priority) => priority switch
+    {
+        "Urgente" => "st-status-danger",
+        "Haute" => "st-status-warm",
+        "Normal" => "st-status-muted",
+        _ => "st-status-soft"
+    };
+
+    string GetStatusClass(string status) => status switch
+    {
+        "Ouvert" => "st-status-warm",
+        "EnCours" => "st-status-muted",
+        "Resolu" => "st-status-success",
+        _ => "st-status-soft"
+    };
 }
 
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-headset me-2"></i>@(isAdmin ? "Gestion des Tickets" : "Mes Tickets")</h2>
-        <div>
-            @if (isAdmin)
+<style>
+    .st-page {
+        --st-cream: #f7f3ee;
+        --st-ivory: #ffffff;
+        --st-beige: #efe3d1;
+        --st-sand: #dcc1a0;
+        --st-gold: #b28a5c;
+        --st-brown: #6f4b33;
+        --st-brown-deep: #241710;
+        --st-brown-soft: #8e6b4c;
+        --st-line: rgba(36, 23, 16, 0.08);
+        --st-shadow: 0 18px 36px rgba(31, 23, 18, 0.08);
+        --st-soft-shadow: 0 12px 24px rgba(31, 23, 18, 0.05);
+        --st-success-bg: #dde8db;
+        --st-success-text: #425646;
+        --st-danger-bg: #f0ddd8;
+        --st-danger-text: #8a5b53;
+        --st-warm-bg: #efe0c7;
+        --st-warm-text: #6a4b2d;
+        --st-muted-bg: #ece4d8;
+        --st-muted-text: #64574c;
+        --st-soft-bg: #f2ece4;
+        --st-soft-text: #7b6d62;
+        background: var(--st-cream);
+        color: var(--st-brown-deep);
+    }
+
+    .st-shell {
+        padding: 1rem 0 2rem;
+    }
+
+    .st-hero {
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 1.2rem;
+        padding: 1.5rem 1.55rem 1.35rem;
+        border-radius: 30px;
+        border: 1px solid var(--st-line);
+        background:
+            radial-gradient(circle at top right, rgba(178, 138, 92, 0.18), transparent 28%),
+            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.07), transparent 24%),
+            linear-gradient(180deg, #fcf9f4 0%, #f2e8dc 100%);
+        box-shadow: var(--st-shadow);
+    }
+
+    .st-hero::before,
+    .st-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .st-hero::before {
+        top: -54px;
+        right: -34px;
+        width: 164px;
+        height: 164px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 72%);
+    }
+
+    .st-hero::after {
+        bottom: -56px;
+        left: 20px;
+        width: 136px;
+        height: 136px;
+        background: radial-gradient(circle, rgba(178, 138, 92, 0.18) 0%, rgba(178, 138, 92, 0) 72%);
+    }
+
+    .st-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .st-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.45rem;
+        color: var(--st-gold);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .st-kicker::after {
+        content: "";
+        width: 2.8rem;
+        height: 1px;
+        background: linear-gradient(90deg, var(--st-gold), rgba(178, 138, 92, 0.14));
+    }
+
+    .st-hero-copy h1 {
+        margin: 0;
+        font-size: clamp(2rem, 3vw, 2.65rem);
+        line-height: 1.02;
+        color: var(--st-brown-deep);
+    }
+
+    .st-hero-copy p {
+        max-width: 38rem;
+        margin: 0.6rem 0 0;
+        color: #6d5f54;
+        font-size: 0.96rem;
+        line-height: 1.65;
+    }
+
+    .st-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem;
+    }
+
+    .st-btn,
+    .st-btn-secondary,
+    .st-btn-icon,
+    .st-btn-admin {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.5rem;
+        padding: 0.62rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        text-transform: uppercase;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    }
+
+    .st-btn {
+        background: linear-gradient(135deg, var(--st-brown-deep) 0%, #5d3d2b 100%);
+        border-color: var(--st-brown);
+        color: #fff7eb;
+    }
+
+    .st-btn:hover,
+    .st-btn:focus {
+        color: #fff7eb;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 22px rgba(31, 23, 18, 0.12);
+    }
+
+    .st-btn-admin {
+        background: #f6ede0;
+        border-color: rgba(111, 75, 51, 0.12);
+        color: var(--st-brown);
+    }
+
+    .st-btn-admin:hover,
+    .st-btn-admin:focus {
+        color: var(--st-brown-deep);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 18px rgba(31, 23, 18, 0.08);
+    }
+
+    .st-btn-secondary {
+        background: linear-gradient(135deg, #b28a5c 0%, #d0aa7f 100%);
+        border-color: rgba(111, 75, 51, 0.14);
+        color: #fffaf1;
+    }
+
+    .st-btn-secondary:hover,
+    .st-btn-secondary:focus {
+        color: #fffaf1;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 22px rgba(178, 138, 92, 0.22);
+    }
+
+    .st-alert {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border-radius: 20px;
+        border: 1px solid rgba(111, 75, 51, 0.08);
+        background: linear-gradient(180deg, #f7fbf6 0%, #ecf4ea 100%);
+        color: var(--st-success-text);
+        box-shadow: var(--st-soft-shadow);
+    }
+
+    .st-alert-message {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        font-weight: 700;
+    }
+
+    .st-alert .btn-close {
+        opacity: 0.7;
+    }
+
+    .st-stats {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+        margin-bottom: 1.1rem;
+    }
+
+    .st-stat-card {
+        height: 100%;
+        padding: 1.08rem 1.08rem 1rem;
+        border-radius: 24px;
+        border: 1px solid var(--st-line);
+        background: var(--st-ivory);
+        box-shadow: var(--st-soft-shadow);
+        transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .st-stat-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(111, 75, 51, 0.12);
+        box-shadow: 0 18px 30px rgba(31, 23, 18, 0.08);
+    }
+
+    .st-stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.9rem;
+    }
+
+    .st-stat-label {
+        color: var(--st-brown-soft);
+        font-size: 0.73rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .st-stat-value {
+        margin: 0.34rem 0 0;
+        color: var(--st-brown-deep);
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .st-stat-icon {
+        flex: 0 0 auto;
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
+        color: var(--st-brown);
+        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+    }
+
+    .st-stat-icon i {
+        font-size: 1.2rem;
+    }
+
+    .st-card {
+        border-radius: 28px;
+        border: 1px solid var(--st-line);
+        background: var(--st-ivory);
+        box-shadow: var(--st-shadow);
+        overflow: hidden;
+        transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .st-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(111, 75, 51, 0.1);
+        box-shadow: 0 22px 38px rgba(31, 23, 18, 0.09);
+    }
+
+    .st-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 1rem 1.08rem;
+        background: linear-gradient(135deg, #6a4e3b 0%, #8c6a4a 100%);
+        color: #fff8ee;
+    }
+
+    .st-card-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .st-card-subtitle {
+        color: rgba(255, 248, 238, 0.78);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .st-table-wrap {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .st-table {
+        margin: 0;
+    }
+
+    .st-table thead th {
+        padding: 0.82rem 0.95rem;
+        border: 0;
+        background: linear-gradient(180deg, #fbf7f1 0%, #f2e6d5 100%);
+        color: var(--st-brown-deep);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .st-table tbody td {
+        padding: 0.84rem 0.95rem;
+        vertical-align: middle;
+        border-color: rgba(111, 75, 51, 0.08);
+        color: #4f4339;
+        font-size: 0.9rem;
+        background: #fffdfa;
+    }
+
+    .st-table tbody tr {
+        transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .st-table tbody tr:hover td {
+        background: #faf4ec;
+    }
+
+    .st-table tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: inset 3px 0 0 rgba(178, 138, 92, 0.72), 0 10px 18px rgba(31, 23, 18, 0.03);
+    }
+
+    .st-subline {
+        display: block;
+        margin-top: 0.18rem;
+        color: #85766a;
+        font-size: 0.8rem;
+    }
+
+    .st-type-chip,
+    .st-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .st-type-chip {
+        background: var(--st-muted-bg);
+        color: var(--st-muted-text);
+    }
+
+    .st-status-success {
+        background: var(--st-success-bg);
+        color: var(--st-success-text);
+    }
+
+    .st-status-danger {
+        background: var(--st-danger-bg);
+        color: var(--st-danger-text);
+    }
+
+    .st-status-warm {
+        background: var(--st-warm-bg);
+        color: var(--st-warm-text);
+    }
+
+    .st-status-muted {
+        background: var(--st-muted-bg);
+        color: var(--st-muted-text);
+    }
+
+    .st-status-soft {
+        background: var(--st-soft-bg);
+        color: var(--st-soft-text);
+    }
+
+    .st-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.42rem;
+    }
+
+    .st-btn-icon {
+        min-width: 2.2rem;
+        min-height: 2.2rem;
+        padding: 0.42rem 0.62rem;
+        border-radius: 999px;
+        background: #fffefb;
+        border-color: rgba(111, 75, 51, 0.14);
+        color: var(--st-brown-deep);
+    }
+
+    .st-btn-icon:hover,
+    .st-btn-icon:focus {
+        color: var(--st-brown-deep);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 16px rgba(31, 23, 18, 0.08);
+    }
+
+    .st-btn-icon-primary {
+        background: linear-gradient(135deg, var(--st-brown-deep) 0%, #5d3d2b 100%);
+        border-color: var(--st-brown);
+        color: #fff7eb;
+    }
+
+    .st-btn-icon-primary:hover,
+    .st-btn-icon-primary:focus {
+        color: #fff7eb;
+    }
+
+    .st-btn-icon-secondary {
+        background: #f6ede0;
+        border-color: rgba(111, 75, 51, 0.1);
+        color: var(--st-brown);
+    }
+
+    .st-btn-icon-danger {
+        background: #fbf2ef;
+        border-color: rgba(138, 91, 83, 0.14);
+        color: var(--st-danger-text);
+    }
+
+    .st-empty {
+        padding: 2rem 1.25rem;
+        text-align: center;
+        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
+    }
+
+    .st-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 84px;
+        height: 84px;
+        margin-bottom: 1rem;
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
+        color: var(--st-brown);
+        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+    }
+
+    .st-empty-icon i {
+        font-size: 2rem;
+    }
+
+    .st-empty h2 {
+        margin: 0;
+        color: var(--st-brown-deep);
+        font-size: 1.35rem;
+    }
+
+    .st-empty p {
+        max-width: 32rem;
+        margin: 0.7rem auto 1.15rem;
+        color: #7b6d62;
+        line-height: 1.7;
+    }
+
+    @@media (max-width: 991px) {
+        .st-shell {
+            padding-top: 0.65rem;
+        }
+
+        .st-hero {
+            padding: 1.2rem 1rem 1.05rem;
+        }
+
+        .st-hero-content {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .st-hero-actions {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .st-hero {
+            border-radius: 22px;
+            padding: 1rem 0.9rem 0.95rem;
+        }
+
+        .st-hero::before,
+        .st-hero::after {
+            display: none;
+        }
+
+        .st-hero-copy h1 {
+            font-size: 1.7rem;
+        }
+
+        .st-card,
+        .st-hero {
+            border-radius: 22px;
+        }
+
+        .st-card-header {
+            padding: 0.92rem;
+        }
+
+        .st-table {
+            min-width: 760px;
+        }
+
+        .st-table thead th,
+        .st-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+
+        .st-hero-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .st-btn,
+        .st-btn-secondary,
+        .st-btn-admin {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="st-page">
+    <div class="container st-shell">
+        <section class="st-hero">
+            <div class="st-hero-content">
+                <div class="st-hero-copy">
+                    <span class="st-kicker">Maison Cuir</span>
+                    <h1>@(isAdmin ? "Gestion des Tickets" : "Mes Tickets")</h1>
+                    <p>@(isAdmin
+                        ? "Suivez les demandes clients, priorisez les urgences et centralisez les reponses dans une interface plus claire et premium."
+                        : "Retrouvez toutes vos demandes d'assistance, l'etat de traitement et l'historique des echanges avec l'equipe support.")</p>
+                </div>
+
+                <div class="st-hero-actions">
+                    @if (isAdmin)
+                    {
+                        <a href="/Admin" class="st-btn-admin">
+                            <i class="bi bi-arrow-left"></i>
+                            Retour Admin
+                        </a>
+                    }
+                    <a href="/SupportTicket/Create" class="st-btn-secondary">
+                        <i class="bi bi-plus-lg"></i>
+                        Nouveau Ticket
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="st-alert">
+                <div class="st-alert-message">
+                    <i class="bi bi-check-circle"></i>
+                    <span>@TempData["Success"]</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+            </div>
+        }
+
+        @if (isAdmin)
+        {
+            <div class="row st-stats">
+                <div class="col-xl-3 col-md-6">
+                    <article class="st-stat-card">
+                        <div class="st-stat-top">
+                            <div>
+                                <div class="st-stat-label">Total</div>
+                                <p class="st-stat-value">@tickets.Count</p>
+                            </div>
+                            <span class="st-stat-icon"><i class="bi bi-collection"></i></span>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-xl-3 col-md-6">
+                    <article class="st-stat-card">
+                        <div class="st-stat-top">
+                            <div>
+                                <div class="st-stat-label">Ouverts</div>
+                                <p class="st-stat-value">@ouverts</p>
+                            </div>
+                            <span class="st-stat-icon"><i class="bi bi-exclamation-circle"></i></span>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-xl-3 col-md-6">
+                    <article class="st-stat-card">
+                        <div class="st-stat-top">
+                            <div>
+                                <div class="st-stat-label">En cours</div>
+                                <p class="st-stat-value">@enCours</p>
+                            </div>
+                            <span class="st-stat-icon"><i class="bi bi-arrow-repeat"></i></span>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="col-xl-3 col-md-6">
+                    <article class="st-stat-card">
+                        <div class="st-stat-top">
+                            <div>
+                                <div class="st-stat-label">Resolus</div>
+                                <p class="st-stat-value">@resolus</p>
+                            </div>
+                            <span class="st-stat-icon"><i class="bi bi-check2-circle"></i></span>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        }
+
+        <section class="st-card">
+            <div class="st-card-header">
+                <div>
+                    <div class="st-card-title">
+                        <i class="bi bi-headset"></i>
+                        @((isAdmin ? "Vue d'ensemble support" : "Historique support"))
+                    </div>
+                    <div class="st-card-subtitle">@tickets.Count ticket(s), dont @ouverts ouvert(s), @enCours en cours et @fermes ferme(s).</div>
+                </div>
+            </div>
+
+            @if (!tickets.Any())
             {
-                <a href="/Admin" class="btn btn-outline-secondary me-2">
-                    <i class="bi bi-arrow-left me-2"></i>Retour Admin
-                </a>
+                <div class="st-empty">
+                    <span class="st-empty-icon">
+                        <i class="bi bi-inbox"></i>
+                    </span>
+                    <h2>Aucun ticket trouv&eacute;</h2>
+                    <p>@(isAdmin
+                        ? "Les futures demandes support appara&icirc;tront ici avec leurs priorit&eacute;s, statuts et actions de r&eacute;ponse."
+                        : "Vous n'avez encore ouvert aucun ticket. Si vous avez besoin d'aide, vous pouvez cr&eacute;er une nouvelle demande en quelques secondes.")</p>
+                    <a href="/SupportTicket/Create" class="st-btn">
+                        <i class="bi bi-plus-circle"></i>
+                        Cr&eacute;er un ticket
+                    </a>
+                </div>
             }
-            <a href="/SupportTicket/Create" class="btn btn-primary">
-                <i class="bi bi-plus-lg me-2"></i>Nouveau Ticket
-            </a>
-        </div>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show">
-            <i class="bi bi-check-circle me-2"></i>@TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    }
-
-    @if (isAdmin)
-    {
-        <!-- Stats pour admin -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card bg-primary text-white">
-                    <div class="card-body text-center">
-                        <h3>@Model.Count</h3>
-                        <small>Total</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-warning text-dark">
-                    <div class="card-body text-center">
-                        <h3>@Model.Count(t => t.Statut == "Ouvert")</h3>
-                        <small>Ouverts</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-info text-white">
-                    <div class="card-body text-center">
-                        <h3>@Model.Count(t => t.Statut == "EnCours")</h3>
-                        <small>En cours</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card bg-success text-white">
-                    <div class="card-body text-center">
-                        <h3>@Model.Count(t => t.Statut == "Resolu")</h3>
-                        <small>Résolus</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    }
-
-    <div class="card shadow">
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-dark">
-                        <tr>
-                            <th>Sujet</th>
-                            <th>Type</th>
-                            @if (isAdmin)
-                            {
-                                <th>Client</th>
-                            }
-                            <th>Priorité</th>
-                            <th>Statut</th>
-                            <th>Date</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var ticket in Model)
-                        {
+            else
+            {
+                <div class="table-responsive st-table-wrap">
+                    <table class="table st-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <strong>@ticket.Sujet</strong>
-                                    @if (!string.IsNullOrEmpty(ticket.NumeroCommande))
-                                    {
-                                        <br /><small class="text-muted">Commande: #@ticket.NumeroCommande</small>
-                                    }
-                                </td>
-                                <td><span class="badge bg-secondary">@ticket.Type</span></td>
+                                <th>Sujet</th>
+                                <th>Type</th>
                                 @if (isAdmin)
                                 {
-                                    <td>@ticket.UserName</td>
+                                    <th>Client</th>
                                 }
-                                <td>
-                                    @switch (ticket.Priorite)
-                                    {
-                                        case "Urgente":
-                                            <span class="badge bg-danger">Urgente</span>
-                                            break;
-                                        case "Haute":
-                                            <span class="badge bg-warning text-dark">Haute</span>
-                                            break;
-                                        case "Normal":
-                                            <span class="badge bg-info">Normal</span>
-                                            break;
-                                        default:
-                                            <span class="badge bg-secondary">Basse</span>
-                                            break;
-                                    }
-                                </td>
-                                <td>
-                                    @switch (ticket.Statut)
-                                    {
-                                        case "Ouvert":
-                                            <span class="badge bg-warning text-dark">Ouvert</span>
-                                            break;
-                                        case "EnCours":
-                                            <span class="badge bg-info">En cours</span>
-                                            break;
-                                        case "Resolu":
-                                            <span class="badge bg-success">Résolu</span>
-                                            break;
-                                        case "Ferme":
-                                            <span class="badge bg-secondary">Fermé</span>
-                                            break;
-                                    }
-                                </td>
-                                <td>@ticket.DateCreation.ToString("dd/MM/yyyy HH:mm")</td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a href="/SupportTicket/Details/@ticket.Id" class="btn btn-outline-info" title="Détails">
-                                            <i class="bi bi-eye"></i>
-                                        </a>
-                                        @if (isAdmin && ticket.Statut != "Ferme")
-                                        {
-                                            <a href="/SupportTicket/Repondre/@ticket.Id" class="btn btn-outline-success" title="Répondre">
-                                                <i class="bi bi-reply"></i>
-                                            </a>
-                                            <form asp-action="Close" asp-route-id="@ticket.Id" method="post" style="display:inline;">
-                                                @Html.AntiForgeryToken()
-                                                <button type="submit" class="btn btn-outline-danger" title="Fermer" onclick="return confirm('Fermer ce ticket?')">
-                                                    <i class="bi bi-x-lg"></i>
-                                                </button>
-                                            </form>
-                                        }
-                                    </div>
-                                </td>
+                                <th>Priorit&eacute;</th>
+                                <th>Statut</th>
+                                <th>Date</th>
+                                <th>Actions</th>
                             </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-
-            @if (!Model.Any())
-            {
-                <div class="text-center py-5">
-                    <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
-                    <p class="text-muted mt-3">Aucun ticket trouvé</p>
-                    <a href="/SupportTicket/Create" class="btn btn-primary">Créer un ticket</a>
+                        </thead>
+                        <tbody>
+                            @foreach (var ticket in tickets)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@ticket.Sujet</strong>
+                                        @if (!string.IsNullOrEmpty(ticket.NumeroCommande))
+                                        {
+                                            <span class="st-subline">Commande: #@ticket.NumeroCommande</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="st-type-chip">@ticket.Type</span>
+                                    </td>
+                                    @if (isAdmin)
+                                    {
+                                        <td>@ticket.UserName</td>
+                                    }
+                                    <td>
+                                        <span class="st-status @GetPriorityClass(ticket.Priorite)">
+                                            @(ticket.Priorite == "Basse" ? "Basse" : ticket.Priorite)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="st-status @GetStatusClass(ticket.Statut)">
+                                            @(ticket.Statut == "EnCours" ? "En cours" : ticket.Statut)
+                                        </span>
+                                    </td>
+                                    <td>@ticket.DateCreation.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td>
+                                        <div class="st-actions">
+                                            <a href="/SupportTicket/Details/@ticket.Id" class="st-btn-icon st-btn-icon-primary" title="D&eacute;tails">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (isAdmin && ticket.Statut != "Ferme")
+                                            {
+                                                <a href="/SupportTicket/Repondre/@ticket.Id" class="st-btn-icon st-btn-icon-secondary" title="R&eacute;pondre">
+                                                    <i class="bi bi-reply"></i>
+                                                </a>
+                                                <form asp-action="Close" asp-route-id="@ticket.Id" method="post" style="display:inline;">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="st-btn-icon st-btn-icon-danger" title="Fermer" onclick="return confirm('Fermer ce ticket ?')">
+                                                        <i class="bi bi-x-lg"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
             }
-        </div>
+        </section>
     </div>
 </div>

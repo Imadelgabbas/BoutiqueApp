@@ -1,108 +1,623 @@
 @model List<BoutiqueApp.Models.Commande>
 @{
     ViewData["Title"] = "Mes Commandes";
+
+    var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var commandesEnAttente = commandes.Count(c => c.Statut == "EnAttente");
+    var commandesLivrees = commandes.Count(c => c.Statut == "Livree");
+    var paiementsEnAttente = commandes.Count(c => c.StatutPaiement == "EnAttente");
+
+    string GetOrderStatusLabel(string status) => status switch
+    {
+        "EnAttente" => "En attente",
+        "Approuvee" => "Approuvee",
+        "Payee" => "Payee",
+        "EnPreparation" => "En preparation",
+        "Expediee" => "Expediee",
+        "Livree" => "Livree",
+        "Refusee" => "Refusee",
+        "Annulee" => "Annulee",
+        _ => status
+    };
+
+    string GetOrderStatusClass(string status) => status switch
+    {
+        "EnAttente" => "mc-status-warm",
+        "Payee" or "Livree" => "mc-status-success",
+        "Refusee" or "Annulee" => "mc-status-danger",
+        _ => "mc-status-muted"
+    };
+
+    string GetPaymentStatusLabel(string status) => status switch
+    {
+        "NonPaye" => "Non paye",
+        "EnAttente" => "En attente",
+        "Paye" => "Paye",
+        "Rembourse" => "Rembourse",
+        _ => status
+    };
+
+    string GetPaymentStatusClass(string status) => status switch
+    {
+        "Paye" => "mc-status-success",
+        "NonPaye" => "mc-status-danger",
+        "EnAttente" => "mc-status-warm",
+        _ => "mc-status-muted"
+    };
 }
 
-<div class="container">
-    <h1 class="mb-4"><i class="bi bi-box-seam"></i> Mes Commandes</h1>
+<style>
+    .mc-page {
+        --mc-cream: #f5f1ea;
+        --mc-ivory: #ffffff;
+        --mc-beige: #e8dfd3;
+        --mc-sand: #e0d6c8;
+        --mc-gold: #c8a27a;
+        --mc-brown: #6b4a2f;
+        --mc-brown-deep: #6b4a2f;
+        --mc-brown-soft: #8b6b4c;
+        --mc-line: #e0d6c8;
+        --mc-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --mc-soft-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --mc-success-bg: rgba(111, 163, 111, 0.14);
+        --mc-success-text: #6fa36f;
+        --mc-danger-bg: rgba(214, 106, 106, 0.14);
+        --mc-danger-text: #d66a6a;
+        --mc-warm-bg: rgba(200, 162, 122, 0.2);
+        --mc-warm-text: #8b6b4c;
+        --mc-muted-bg: #e8dfd3;
+        --mc-muted-text: #6b4a2f;
+        background: var(--mc-cream);
+        color: var(--mc-brown-deep);
+    }
 
-    @if (Model == null || !Model.Any())
-    {
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> Vous n'avez pas encore de commandes.
-            <a href="/Produits" class="alert-link">Découvrez nos produits</a>
-        </div>
+    .mc-shell {
+        padding: 0.9rem 0 1.1rem;
     }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>N° Commande</th>
-                        <th>Date</th>
-                        <th>Articles</th>
-                        <th>Total</th>
-                        <th>Statut</th>
-                        <th>Paiement</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var commande in Model)
-                    {
-                        <tr>
-                            <td><strong>@commande.NumeroCommande</strong></td>
-                            <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>@commande.Items.Sum(i => i.Quantite) article(s)</td>
-                            <td><strong>@commande.Total.ToString("N2") DH</strong></td>
-                            <td>
-                                @switch (commande.Statut)
-                                {
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> En attente</span>
-                                        break;
-                                    case "Approuvee":
-                                        <span class="badge bg-info"><i class="bi bi-check-circle"></i> Approuvée</span>
-                                        break;
-                                    case "Payee":
-                                        <span class="badge bg-primary"><i class="bi bi-credit-card"></i> Payée</span>
-                                        break;
-                                    case "EnPreparation":
-                                        <span class="badge bg-secondary"><i class="bi bi-box"></i> En préparation</span>
-                                        break;
-                                    case "Expediee":
-                                        <span class="badge bg-info"><i class="bi bi-truck"></i> Expédiée</span>
-                                        break;
-                                    case "Livree":
-                                        <span class="badge bg-success"><i class="bi bi-check2-all"></i> Livrée</span>
-                                        break;
-                                    case "Refusee":
-                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Refusée</span>
-                                        break;
-                                    case "Annulee":
-                                        <span class="badge bg-dark"><i class="bi bi-slash-circle"></i> Annulée</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@commande.Statut</span>
-                                        break;
-                                }
-                            </td>
-                            <td>
-                                @switch (commande.StatutPaiement)
-                                {
-                                    case "NonPaye":
-                                        <span class="badge bg-danger">Non payé</span>
-                                        break;
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark">En attente</span>
-                                        break;
-                                    case "Paye":
-                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
-                                        break;
-                                    case "Rembourse":
-                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@commande.StatutPaiement</span>
-                                        break;
-                                }
-                            </td>
-                            <td>
-                                <a href="/Commandes/Details/@commande.Id" class="btn btn-sm btn-outline-primary">
-                                    <i class="bi bi-eye"></i> Détails
-                                </a>
-                                @if (commande.Statut == "Approuvee" && commande.StatutPaiement == "EnAttente")
-                                {
-                                    <a href="/Commandes/ChoosePayment/@commande.Id" class="btn btn-sm btn-success">
-                                        <i class="bi bi-credit-card"></i> Payer
-                                    </a>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+
+    .mc-hero {
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 1.2rem;
+        padding: 1.5rem 1.55rem 1.35rem;
+        border-radius: 30px;
+        border: 1px solid var(--mc-line);
+        background:
+            radial-gradient(circle at top right, rgba(178, 138, 92, 0.18), transparent 28%),
+            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.07), transparent 24%),
+            linear-gradient(180deg, #fcf9f4 0%, #f2e8dc 100%);
+        box-shadow: var(--mc-shadow);
     }
+
+    .mc-hero::before,
+    .mc-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .mc-hero::before {
+        top: -54px;
+        right: -34px;
+        width: 164px;
+        height: 164px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 72%);
+    }
+
+    .mc-hero::after {
+        bottom: -56px;
+        left: 20px;
+        width: 136px;
+        height: 136px;
+        background: radial-gradient(circle, rgba(178, 138, 92, 0.18) 0%, rgba(178, 138, 92, 0) 72%);
+    }
+
+    .mc-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .mc-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.45rem;
+        color: var(--mc-gold);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .mc-kicker::after {
+        content: "";
+        width: 2.8rem;
+        height: 1px;
+        background: linear-gradient(90deg, var(--mc-gold), rgba(178, 138, 92, 0.14));
+    }
+
+    .mc-hero-copy h1 {
+        margin: 0;
+        font-size: clamp(2rem, 3vw, 2.65rem);
+        line-height: 1.02;
+        color: var(--mc-brown-deep);
+    }
+
+    .mc-hero-copy p {
+        max-width: 38rem;
+        margin: 0.6rem 0 0;
+        color: #6d5f54;
+        font-size: 0.96rem;
+        line-height: 1.65;
+    }
+
+    .mc-hero-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        width: min(100%, 28rem);
+    }
+
+    .mc-stat {
+        min-height: 96px;
+        padding: 0.9rem 0.95rem;
+        border-radius: 22px;
+        border: 1px solid rgba(111, 75, 51, 0.08);
+        background: rgba(255, 255, 255, 0.88);
+        box-shadow: 0 12px 22px rgba(31, 23, 18, 0.05);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .mc-stat:hover {
+        transform: translateY(-2px);
+        border-color: rgba(111, 75, 51, 0.14);
+        box-shadow: 0 18px 30px rgba(31, 23, 18, 0.08);
+    }
+
+    .mc-stat-label {
+        color: var(--mc-brown-soft);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .mc-stat-value {
+        margin: 0.35rem 0 0;
+        color: var(--mc-brown-deep);
+        font-size: 1.45rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .mc-stat-note {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        color: #7c6d61;
+        font-size: 0.79rem;
+        font-weight: 700;
+    }
+
+    .mc-card {
+        border-radius: 28px;
+        border: 1px solid var(--mc-line);
+        background: var(--mc-ivory);
+        box-shadow: var(--mc-shadow);
+        overflow: hidden;
+        transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .mc-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(111, 75, 51, 0.1);
+        box-shadow: 0 22px 38px rgba(31, 23, 18, 0.09);
+    }
+
+    .mc-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 1rem 1.08rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fff8ee;
+    }
+
+    .mc-card-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .mc-card-subtitle {
+        color: rgba(255, 248, 238, 0.78);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .mc-card-body {
+        padding: 0;
+    }
+
+    .mc-btn,
+    .mc-btn-secondary,
+    .mc-btn-pay {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.5rem;
+        padding: 0.62rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        text-transform: uppercase;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    }
+
+    .mc-btn {
+        background: #6b4a2f;
+        border-color: var(--mc-brown);
+        color: #fff7eb;
+    }
+
+    .mc-btn:hover,
+    .mc-btn:focus {
+        color: #fff7eb;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 22px rgba(31, 23, 18, 0.12);
+    }
+
+    .mc-btn-secondary {
+        background: #f6ede0;
+        border-color: rgba(111, 75, 51, 0.12);
+        color: var(--mc-brown);
+    }
+
+    .mc-btn-secondary:hover,
+    .mc-btn-secondary:focus {
+        color: var(--mc-brown-deep);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 12px 18px rgba(31, 23, 18, 0.08);
+    }
+
+    .mc-btn-pay {
+        background: #6b4a2f;
+        border-color: rgba(111, 75, 51, 0.14);
+        color: #fffaf1;
+    }
+
+    .mc-btn-pay:hover,
+    .mc-btn-pay:focus {
+        color: #fffaf1;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: 0 14px 22px rgba(178, 138, 92, 0.22);
+    }
+
+    .mc-table {
+        margin: 0;
+    }
+
+    .mc-table thead th {
+        padding: 0.82rem 0.95rem;
+        border: 0;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #fff8ee;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .mc-table tbody td {
+        padding: 0.84rem 0.95rem;
+        vertical-align: middle;
+        border-color: rgba(111, 75, 51, 0.08);
+        color: #4f4339;
+        font-size: 0.9rem;
+        background: #fffdfa;
+    }
+
+    .mc-table tbody tr {
+        transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .mc-table tbody tr:hover td {
+        background: #faf4ec;
+    }
+
+    .mc-table tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: inset 3px 0 0 rgba(178, 138, 92, 0.72), 0 10px 18px rgba(31, 23, 18, 0.03);
+    }
+
+    .mc-order-code {
+        color: var(--mc-brown-deep);
+        font-weight: 800;
+    }
+
+    .mc-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .mc-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .mc-status-success {
+        background: var(--mc-success-bg);
+        color: var(--mc-success-text);
+    }
+
+    .mc-status-danger {
+        background: var(--mc-danger-bg);
+        color: var(--mc-danger-text);
+    }
+
+    .mc-status-warm {
+        background: var(--mc-warm-bg);
+        color: var(--mc-warm-text);
+    }
+
+    .mc-status-muted {
+        background: var(--mc-muted-bg);
+        color: var(--mc-muted-text);
+    }
+
+    .mc-empty {
+        padding: 2rem 1.25rem;
+        text-align: center;
+        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
+    }
+
+    .mc-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 84px;
+        height: 84px;
+        margin-bottom: 1rem;
+        border-radius: 24px;
+        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
+        color: var(--mc-brown);
+        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+    }
+
+    .mc-empty-icon i {
+        font-size: 2rem;
+    }
+
+    .mc-empty h2 {
+        margin: 0;
+        color: var(--mc-brown-deep);
+        font-size: 1.35rem;
+    }
+
+    .mc-empty p {
+        max-width: 32rem;
+        margin: 0.7rem auto 1.15rem;
+        color: #7b6d62;
+        line-height: 1.7;
+    }
+
+    @@media (max-width: 991px) {
+        .mc-shell {
+            padding-top: 0.65rem;
+            padding-bottom: 0.9rem;
+        }
+
+        .mc-hero {
+            padding: 1.2rem 1rem 1.05rem;
+        }
+
+        .mc-hero-content {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .mc-hero-stats {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .mc-hero {
+            border-radius: 22px;
+            padding: 1rem 0.9rem 0.95rem;
+        }
+
+        .mc-hero::before,
+        .mc-hero::after {
+            display: none;
+        }
+
+        .mc-hero-copy h1 {
+            font-size: 1.7rem;
+        }
+
+        .mc-hero-stats {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .mc-card,
+        .mc-hero {
+            border-radius: 22px;
+        }
+
+        .mc-card-header {
+            padding: 0.92rem;
+        }
+
+        .mc-table thead th,
+        .mc-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+
+        .mc-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .mc-btn,
+        .mc-btn-secondary,
+        .mc-btn-pay {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="mc-page">
+    <div class="container mc-shell">
+        <section class="mc-hero">
+            <div class="mc-hero-content">
+                <div class="mc-hero-copy">
+                    <span class="mc-kicker">Maison Cuir</span>
+                    <h1>Mes Commandes</h1>
+                    <p>Retrouvez votre historique, suivez l'avancement de chaque commande et acc&eacute;dez rapidement au paiement lorsque votre panier est pr&ecirc;t.</p>
+                </div>
+
+                <div class="mc-hero-stats">
+                    <article class="mc-stat">
+                        <div class="mc-stat-label">Total</div>
+                        <p class="mc-stat-value">@commandes.Count</p>
+                        <span class="mc-stat-note"><i class="bi bi-box-seam"></i> commandes</span>
+                    </article>
+
+                    <article class="mc-stat">
+                        <div class="mc-stat-label">En attente</div>
+                        <p class="mc-stat-value">@commandesEnAttente</p>
+                        <span class="mc-stat-note"><i class="bi bi-hourglass-split"></i> a suivre</span>
+                    </article>
+
+                    <article class="mc-stat">
+                        <div class="mc-stat-label">Paiements</div>
+                        <p class="mc-stat-value">@paiementsEnAttente</p>
+                        <span class="mc-stat-note"><i class="bi bi-credit-card"></i> en attente</span>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        @if (!commandes.Any())
+        {
+            <section class="mc-card">
+                <div class="mc-empty">
+                    <span class="mc-empty-icon">
+                        <i class="bi bi-bag-heart"></i>
+                    </span>
+                    <h2>Aucune commande pour le moment</h2>
+                    <p>Votre espace commandes est pr&ecirc;t. D&egrave;s votre prochain achat, vous pourrez suivre le statut, le paiement et les d&eacute;tails de livraison depuis cette page.</p>
+                    <a href="/Produits" class="mc-btn">
+                        <i class="bi bi-arrow-right-circle"></i>
+                        D&eacute;couvrir nos produits
+                    </a>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="mc-card">
+                <div class="mc-card-header">
+                    <div>
+                        <div class="mc-card-title">
+                            <i class="bi bi-clock-history"></i>
+                            Historique des commandes
+                        </div>
+                        <div class="mc-card-subtitle">@commandesLivrees commande(s) livr&eacute;e(s) et @paiementsEnAttente paiement(s) en cours de traitement.</div>
+                    </div>
+
+                    <a href="/Produits" class="mc-btn-secondary">
+                        <i class="bi bi-bag-plus"></i>
+                        Continuer vos achats
+                    </a>
+                </div>
+
+                <div class="mc-card-body">
+                    <div class="table-responsive">
+                        <table class="table mc-table">
+                            <thead>
+                                <tr>
+                                    <th>N&deg; Commande</th>
+                                    <th>Date</th>
+                                    <th>Articles</th>
+                                    <th>Total</th>
+                                    <th>Statut</th>
+                                    <th>Paiement</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var commande in commandes)
+                                {
+                                    <tr>
+                                        <td><span class="mc-order-code">@commande.NumeroCommande</span></td>
+                                        <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td>@commande.Items.Sum(i => i.Quantite) article(s)</td>
+                                        <td><strong>@commande.Total.ToString("N2") DH</strong></td>
+                                        <td>
+                                            <span class="mc-status @GetOrderStatusClass(commande.Statut)">
+                                                @GetOrderStatusLabel(commande.Statut)
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="mc-status @GetPaymentStatusClass(commande.StatutPaiement)">
+                                                @GetPaymentStatusLabel(commande.StatutPaiement)
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="mc-actions">
+                                                <a href="/Commandes/Details/@commande.Id" class="mc-btn-secondary">
+                                                    <i class="bi bi-eye"></i>
+                                                    D&eacute;tails
+                                                </a>
+                                                @if (commande.Statut == "Approuvee" && commande.StatutPaiement == "EnAttente")
+                                                {
+                                                    <a href="/Commandes/ChoosePayment/@commande.Id" class="mc-btn-pay">
+                                                        <i class="bi bi-credit-card"></i>
+                                                        Payer
+                                                    </a>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        }
+    </div>
 </div>

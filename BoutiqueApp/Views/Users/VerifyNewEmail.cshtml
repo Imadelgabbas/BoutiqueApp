@@ -1,0 +1,259 @@
+@model BoutiqueApp.Models.VerifyNewEmailViewModel
+@{
+    ViewData["Title"] = "Verifier la nouvelle adresse email";
+}
+
+<style>
+    .verify-new-email-page {
+        --verify-primary: #6b4a2f;
+        --verify-secondary: #8b6b4c;
+        --verify-bg: #f5f1ea;
+        --verify-accent: #c8a27a;
+        --verify-border: #e0d6c8;
+        --verify-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--verify-bg);
+        color: var(--verify-primary);
+    }
+
+    .verify-new-email-shell {
+        padding: 2rem 0 1.5rem;
+    }
+
+    .verify-new-email-card {
+        border: 1px solid var(--verify-border);
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: var(--verify-shadow);
+        overflow: hidden;
+    }
+
+    .verify-new-email-header {
+        padding: 1.2rem 1.1rem;
+        border-bottom: 1px solid var(--verify-border);
+        background: linear-gradient(90deg, #f5f1ea, #efe6dc);
+    }
+
+    .verify-new-email-header h1 {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--verify-primary);
+    }
+
+    .verify-new-email-header p {
+        margin: 0.45rem 0 0;
+        color: #7a6a5f;
+        line-height: 1.6;
+    }
+
+    .verify-new-email-body {
+        padding: 1.2rem;
+    }
+
+    .verify-new-email-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border-radius: 14px;
+        border: 1px solid transparent;
+        box-shadow: var(--verify-shadow);
+    }
+
+    .verify-new-email-alert-success {
+        background: rgba(111, 163, 111, 0.12);
+        border-color: rgba(111, 163, 111, 0.28);
+        color: #557d55;
+    }
+
+    .verify-new-email-alert-danger {
+        background: rgba(214, 106, 106, 0.12);
+        border-color: rgba(214, 106, 106, 0.28);
+        color: #9f4f4f;
+    }
+
+    .verify-new-email-panel {
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border: 1px solid var(--verify-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        color: #7a6a5f;
+        line-height: 1.6;
+    }
+
+    .verify-new-email-label {
+        margin-bottom: 0.5rem;
+        color: var(--verify-primary);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .verify-new-email-code-input {
+        min-height: 3rem;
+        border: 1px solid var(--verify-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        box-shadow: none;
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 0.3em;
+        text-align: center;
+    }
+
+    .verify-new-email-code-input:focus {
+        border-color: var(--verify-accent);
+        box-shadow: 0 0 0 2px rgba(200, 162, 122, 0.2);
+    }
+
+    .verify-new-email-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 0.5rem;
+    }
+
+    .verify-new-email-btn,
+    .verify-new-email-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        padding: 0.72rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .verify-new-email-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .verify-new-email-btn:hover,
+    .verify-new-email-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--verify-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .verify-new-email-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--verify-border);
+        color: var(--verify-primary);
+    }
+
+    .verify-new-email-btn-secondary:hover,
+    .verify-new-email-btn-secondary:focus {
+        color: var(--verify-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--verify-shadow);
+    }
+
+    @@media (max-width: 575px) {
+        .verify-new-email-shell {
+            padding-top: 1.2rem;
+        }
+
+        .verify-new-email-body,
+        .verify-new-email-header {
+            padding-left: 0.95rem;
+            padding-right: 0.95rem;
+        }
+
+        .verify-new-email-actions {
+            flex-direction: column;
+            align-items: stretch;
+        }
+    }
+</style>
+
+<div class="verify-new-email-page">
+    <div class="container verify-new-email-shell">
+        <div class="row justify-content-center">
+            <div class="col-lg-6 col-md-8">
+                <div class="verify-new-email-card">
+                    <div class="verify-new-email-header">
+                        <h1><i class="bi bi-envelope-check"></i> Verifier la nouvelle adresse email</h1>
+                        <p>Saisissez le code a 6 chiffres envoye a votre nouvelle adresse email pour finaliser le changement.</p>
+                    </div>
+
+                    <div class="verify-new-email-body">
+                        @if (TempData["Success"] != null)
+                        {
+                            <div class="verify-new-email-alert verify-new-email-alert-success">
+                                <i class="bi bi-check-circle"></i> @TempData["Success"]
+                            </div>
+                        }
+
+                        @if (TempData["Error"] != null)
+                        {
+                            <div class="verify-new-email-alert verify-new-email-alert-danger">
+                                <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                            </div>
+                        }
+
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="verify-new-email-alert verify-new-email-alert-danger">
+                                <i class="bi bi-exclamation-circle"></i>
+                                @foreach (var modelState in ViewData.ModelState.Values)
+                                {
+                                    foreach (var error in modelState.Errors)
+                                    {
+                                        <div>@error.ErrorMessage</div>
+                                    }
+                                }
+                            </div>
+                        }
+
+                        <div class="verify-new-email-panel">
+                            <div><strong>Adresse actuelle :</strong> @Model.CurrentEmail</div>
+                            <div><strong>Nouvelle adresse :</strong> @Model.MaskedPendingEmail</div>
+                            @if (Model.ExpiresAt.HasValue)
+                            {
+                                <div><strong>Expiration :</strong> @Model.ExpiresAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
+                            }
+                        </div>
+
+                        <form asp-action="VerifyNewEmail" method="post">
+                            @Html.AntiForgeryToken()
+
+                            <div class="mb-3">
+                                <label asp-for="Code" class="form-label verify-new-email-label">Code de verification</label>
+                                <input asp-for="Code" class="form-control verify-new-email-code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+                            </div>
+
+                            <div class="verify-new-email-actions">
+                                <button type="submit" class="verify-new-email-btn">
+                                    <i class="bi bi-check-lg"></i> Verifier la nouvelle adresse
+                                </button>
+                                <a asp-action="Profile" class="verify-new-email-btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Retour au profil
+                                </a>
+                            </div>
+                        </form>
+
+                        <form asp-action="ResendPendingEmailChangeCode" method="post" class="mt-3">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="verify-new-email-btn-secondary">
+                                <i class="bi bi-arrow-repeat"></i> Renvoyer le code
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

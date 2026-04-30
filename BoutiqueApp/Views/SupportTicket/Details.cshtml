@@ -1,7 +1,7 @@
 @model BoutiqueApp.Models.SupportTicket
 @{
     ViewData["Title"] = "Détails du Ticket";
-    var isAdmin = ViewContext.HttpContext.Session.GetString("UserRole") == "Admin";
+    var isAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(ViewContext.HttpContext.Session.GetString("UserRole"));
 }
 
 <div class="container py-4">

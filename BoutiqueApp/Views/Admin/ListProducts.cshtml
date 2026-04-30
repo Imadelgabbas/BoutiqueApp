@@ -1,129 +1,359 @@
 @model List<BoutiqueApp.Models.Produit>
 
 @{
-    ViewData["Title"] = "Gérer les Produits";
+    ViewData["Title"] = "Gerer les Produits";
 }
 
-<div class="container-fluid mt-4">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1><i class="bi bi-tags"></i> Gestion des Produits</h1>
-        </div>
-        <div class="col-md-4 text-end">
-            <a href="@Url.Action("AddProduct", "Admin")" class="btn btn-success">
-                <i class="bi bi-plus-lg"></i> Ajouter un Produit
-            </a>
-        </div>
-    </div>
-
-    @if (TempData["Success"] != null)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <i class="bi bi-check-circle"></i> @TempData["Success"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+<style>
+    .lp-page {
+        --lp-primary: #6b4a2f;
+        --lp-secondary: #8b6b4c;
+        --lp-bg: #f5f1ea;
+        --lp-accent: #c8a27a;
+        --lp-success: #6fa36f;
+        --lp-danger: #d66a6a;
+        --lp-border: #e0d6c8;
+        --lp-soft: #e8dfd3;
+        --lp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--lp-bg);
+        color: var(--lp-primary);
     }
 
-    @if (TempData["Error"] != null)
-    {
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
+    .lp-shell {
+        padding: 1rem 0 1.35rem;
     }
 
-    <div class="card shadow">
-        <div class="card-header bg-primary text-white">
-            <i class="bi bi-list-ul"></i> Liste des Produits (@Model.Count)
+    .lp-title {
+        margin: 0;
+        color: var(--lp-primary);
+        font-size: clamp(1.9rem, 3vw, 2.5rem);
+        font-weight: 800;
+    }
+
+    .lp-title i {
+        margin-right: 0.45rem;
+        color: var(--lp-accent);
+    }
+
+    .lp-subtitle {
+        margin: 0.4rem 0 0;
+        color: #7a6a5f;
+    }
+
+    .lp-btn,
+    .lp-btn-secondary,
+    .lp-btn-danger,
+    .lp-btn-warm {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.55rem;
+        padding: 0.66rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .lp-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .lp-btn:hover,
+    .lp-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--lp-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .lp-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--lp-border);
+        color: var(--lp-primary);
+    }
+
+    .lp-btn-secondary:hover,
+    .lp-btn-secondary:focus,
+    .lp-btn-warm:hover,
+    .lp-btn-warm:focus,
+    .lp-btn-danger:hover,
+    .lp-btn-danger:focus {
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--lp-shadow);
+    }
+
+    .lp-btn-secondary:hover,
+    .lp-btn-secondary:focus {
+        color: var(--lp-primary);
+    }
+
+    .lp-btn-warm {
+        background: rgba(200, 162, 122, 0.18);
+        border-color: rgba(200, 162, 122, 0.3);
+        color: var(--lp-secondary);
+    }
+
+    .lp-btn-warm:hover,
+    .lp-btn-warm:focus {
+        color: var(--lp-secondary);
+    }
+
+    .lp-btn-danger {
+        background: rgba(214, 106, 106, 0.14);
+        border-color: rgba(214, 106, 106, 0.3);
+        color: var(--lp-danger);
+    }
+
+    .lp-btn-danger:hover,
+    .lp-btn-danger:focus {
+        color: var(--lp-danger);
+    }
+
+    .lp-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid var(--lp-border);
+        border-radius: 18px;
+        box-shadow: var(--lp-shadow);
+    }
+
+    .lp-alert-success {
+        background: rgba(111, 163, 111, 0.12);
+        color: #557d55;
+    }
+
+    .lp-alert-danger {
+        background: rgba(214, 106, 106, 0.12);
+        color: #9f4f4f;
+    }
+
+    .lp-card {
+        border: 1px solid var(--lp-border);
+        border-radius: 24px;
+        background: #ffffff;
+        box-shadow: var(--lp-shadow);
+        overflow: hidden;
+    }
+
+    .lp-card-header {
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .lp-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .lp-table thead th {
+        padding: 0.88rem 1rem;
+        border-bottom: 1px solid var(--lp-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .lp-table tbody td {
+        padding: 0.88rem 1rem;
+        border-color: var(--lp-border);
+        color: #4f4339;
+        background: #fffdf9;
+        vertical-align: middle;
+    }
+
+    .lp-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .lp-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .lp-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .lp-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .lp-badge-muted {
+        background: #e8dfd3;
+        color: var(--lp-primary);
+    }
+
+    .lp-badge-success {
+        background: rgba(111, 163, 111, 0.14);
+        color: var(--lp-success);
+    }
+
+    .lp-badge-danger {
+        background: rgba(214, 106, 106, 0.14);
+        color: var(--lp-danger);
+    }
+
+    .lp-badge-warm {
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--lp-secondary);
+    }
+
+    .lp-empty {
+        padding: 1.2rem;
+        color: #6d5f54;
+    }
+
+    .lp-empty a {
+        color: var(--lp-primary);
+        font-weight: 700;
+    }
+</style>
+
+<div class="lp-page">
+    <div class="container-fluid lp-shell">
+        <div class="row align-items-center mb-4">
+            <div class="col-md-8">
+                <h1 class="lp-title"><i class="bi bi-tags"></i>Gestion des Produits</h1>
+                <p class="lp-subtitle">Pilotez le catalogue Maison Cuir dans un espace plus sobre et coherent.</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="@Url.Action("AddProduct", "Admin")" class="lp-btn">
+                    <i class="bi bi-plus-lg"></i> Ajouter un Produit
+                </a>
+            </div>
         </div>
-        <div class="card-body p-0">
-            @if (Model != null && Model.Count > 0)
-            {
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Nom</th>
-                                <th>Catégorie</th>
-                                <th>Prix</th>
-                                <th>Stock</th>
-                                <th>Statut</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var produit in Model)
-                            {
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="lp-alert lp-alert-success">
+                <i class="bi bi-check-circle"></i> @TempData["Success"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="lp-alert lp-alert-danger">
+                <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+            </div>
+        }
+
+        <div class="lp-card">
+            <div class="lp-card-header">
+                <i class="bi bi-list-ul"></i> Liste des Produits (@Model.Count)
+            </div>
+            <div class="p-0">
+                @if (Model != null && Model.Count > 0)
+                {
+                    <div class="table-responsive">
+                        <table class="table lp-table mb-0">
+                            <thead>
                                 <tr>
-                                    <td>
-                                        <strong>@produit.Nom</strong>
-                                    </td>
-                                    <td>
-                                        @if (!string.IsNullOrEmpty(produit.Categorie))
-                                        {
-                                            <span class="badge bg-secondary">@produit.Categorie</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted">-</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (produit.PrixPromo.HasValue)
-                                        {
-                                            <span class="text-danger"><strong>@produit.PrixPromo.Value.ToString("N2")</strong> DH</span>
-                                            <br />
-                                            <small class="text-decoration-line-through">@produit.Prix.ToString("N2") DH</small>
-                                        }
-                                        else
-                                        {
-                                            <text><strong>@produit.Prix.ToString("N2")</strong> DH</text>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (produit.Stock > 0)
-                                        {
-                                            <span class="badge bg-success">@produit.Stock</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-danger">0</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        @if (produit.Actif)
-                                        {
-                                            <span class="badge bg-info">Actif</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="badge bg-secondary">Inactif</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <div class="btn-group btn-group-sm" role="group">
-                                            <a href="@Url.Action("EditProduct", "Admin", new { id = produit.Id })" 
-                                               class="btn btn-warning" title="Modifier">
-                                                <i class="bi bi-pencil"></i>
-                                            </a>
-                                            <a href="@Url.Action("DeleteProduct", "Admin", new { id = produit.Id })" 
-                                               class="btn btn-danger" title="Supprimer">
-                                                <i class="bi bi-trash"></i>
-                                            </a>
-                                        </div>
-                                    </td>
+                                    <th>Nom</th>
+                                    <th>Categorie</th>
+                                    <th>Prix</th>
+                                    <th>Stock</th>
+                                    <th>Statut</th>
+                                    <th>Actions</th>
                                 </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-            else
-            {
-                <div class="alert alert-info m-3">
-                    <i class="bi bi-info-circle"></i> Aucun produit trouvé. <a href="@Url.Action("AddProduct", "Admin")">Ajouter un produit</a>
-                </div>
-            }
+                            </thead>
+                            <tbody>
+                                @foreach (var produit in Model)
+                                {
+                                    <tr>
+                                        <td><strong>@produit.Nom</strong></td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(produit.Categorie))
+                                            {
+                                                <span class="lp-badge lp-badge-muted">@produit.Categorie</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">-</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (produit.PrixPromo.HasValue)
+                                            {
+                                                <span class="lp-badge lp-badge-danger">@produit.PrixPromo.Value.ToString("N2") DH</span>
+                                                <br />
+                                                <small class="text-decoration-line-through text-muted">@produit.Prix.ToString("N2") DH</small>
+                                            }
+                                            else
+                                            {
+                                                <strong>@produit.Prix.ToString("N2") DH</strong>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (produit.Stock > 0)
+                                            {
+                                                <span class="lp-badge lp-badge-success">@produit.Stock</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="lp-badge lp-badge-danger">0</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (produit.Actif)
+                                            {
+                                                <span class="lp-badge lp-badge-warm">Actif</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="lp-badge lp-badge-muted">Inactif</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-2">
+                                                <a href="@Url.Action("EditProduct", "Admin", new { id = produit.Id })" class="lp-btn-warm" title="Modifier">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <a href="@Url.Action("DeleteProduct", "Admin", new { id = produit.Id })" class="lp-btn-danger" title="Supprimer">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="lp-empty">
+                        <i class="bi bi-info-circle"></i> Aucun produit trouve. <a href="@Url.Action("AddProduct", "Admin")">Ajouter un produit</a>
+                    </div>
+                }
+            </div>
         </div>
     </div>
 </div>

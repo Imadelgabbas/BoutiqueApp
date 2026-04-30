@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -36,7 +37,7 @@ namespace BoutiqueApp.Controllers
         // GET: Admin (Dashboard)
         public async Task<IActionResult> Index()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -52,7 +53,7 @@ namespace BoutiqueApp.Controllers
             ViewBag.CommandesEnAttente = commandes.Count(c => c.Statut == "EnAttente");
             ViewBag.TotalProduits = produits.Count;
             ViewBag.ProduitsActifs = produits.Count(p => p.Actif);
-            ViewBag.TotalClients = users.Count(u => u.Role == "Client");
+            ViewBag.TotalClients = users.Count(u => RolePermissions.IsStandardUser(u.Role));
             ViewBag.TotalPaiements = commandes.Sum(c => c.StatutPaiement == "Paye" ? c.Total : 0);
 
             ViewBag.PaiementsEnAttente = paiements.Count(p => p.Statut == "AttenteConfirmation");
@@ -69,7 +70,7 @@ namespace BoutiqueApp.Controllers
         // GET: Admin/ContactMessages
         public async Task<IActionResult> ContactMessages()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -83,7 +84,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> MarkMessageAsRead(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -97,20 +98,20 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteContactMessage(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
 
             await _contactService.DeleteAsync(id);
-            TempData["Success"] = "Message supprimé!";
+            TempData["Success"] = "Message supprimÃ©!";
             return RedirectToAction("ContactMessages");
         }
 
         // GET: Admin/DeliverySettings
         public async Task<IActionResult> DeliverySettings()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -126,14 +127,14 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateDeliverySettings(decimal fraisLivraisonDefault, decimal montantMinLivraisonGratuite, string? notes)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
 
             if (fraisLivraisonDefault < 0 || montantMinLivraisonGratuite < 0)
             {
-                TempData["Error"] = "Les montants ne peuvent pas être négatifs!";
+                TempData["Error"] = "Les montants ne peuvent pas Ãªtre nÃ©gatifs!";
                 return RedirectToAction("DeliverySettings");
             }
 
@@ -147,7 +148,7 @@ namespace BoutiqueApp.Controllers
 
             await _settingsService.UpdateSettingsAsync(settings);
 
-            TempData["Success"] = $"Paramètres de livraison mis à jour! Frais: {fraisLivraisonDefault} DH, Gratuit à partir de {montantMinLivraisonGratuite} DH";
+            TempData["Success"] = $"ParamÃ¨tres de livraison mis Ã  jour! Frais: {fraisLivraisonDefault} DH, Gratuit Ã  partir de {montantMinLivraisonGratuite} DH";
             return RedirectToAction("DeliverySettings");
         }
     }

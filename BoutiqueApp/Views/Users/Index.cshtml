@@ -1,105 +1,1147 @@
 @model List<BoutiqueApp.Models.User>
+@using BoutiqueApp.Utilities
 @{
-    ViewData["Title"] = "Gestion des Clients";
+    ViewData["Title"] = "Gestion des Utilisateurs";
+
+    var users = Model ?? new List<BoutiqueApp.Models.User>();
+    var actorRole = Context.Session.GetString("UserRole");
+    var actorId = Context.Session.GetString("UserId");
+    var totalUsers = users.Count;
+    var userCount = users.Count(u => RolePermissions.IsStandardUser(u.Role));
+    var adminCount = users.Count(u => RolePermissions.IsAdmin(u.Role));
+    var superAdminCount = users.Count(u => RolePermissions.IsSuperAdmin(u.Role));
+
+    string GetRoleBadgeClass(BoutiqueApp.Models.User user) => RolePermissions.NormalizeRoleForStorage(user.Role) switch
+    {
+        RolePermissions.SuperAdminRole => "users-badge-superadmin",
+        RolePermissions.AdminRole => "users-badge-admin",
+        _ => "users-badge-user"
+    };
+
+    bool CanEdit(BoutiqueApp.Models.User user) => RolePermissions.CanEditManagedUser(actorRole, actorId, user);
+    bool CanToggleStatus(BoutiqueApp.Models.User user) => RolePermissions.CanToggleUserActive(actorRole, actorId, user, superAdminCount);
+    bool CanDelete(BoutiqueApp.Models.User user) => RolePermissions.CanDeleteManagedUser(actorRole, actorId, user, superAdminCount);
+    bool CanPromote(BoutiqueApp.Models.User user) => RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.AdminRole);
+    bool CanDemote(BoutiqueApp.Models.User user) => RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.UserRole);
 }
 
-<div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1><i class="bi bi-people"></i> Gestion des Clients</h1>
-    </div>
-
-    <div class="row mb-4">
-        <div class="col-md-4">
-            <div class="card text-white bg-primary">
-                <div class="card-body text-center">
-                    <h3>@Model.Count</h3>
-                    <p class="mb-0">Total utilisateurs</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card text-white bg-success">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(u => u.Role == "Client")</h3>
-                    <p class="mb-0">Clients</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card text-white bg-warning">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(u => u.Role == "Admin")</h3>
-                    <p class="mb-0">Administrateurs</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    @if (!Model.Any())
-    {
-        <div class="alert alert-info">Aucun utilisateur enregistré.</div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Nom</th>
-                        <th>Email</th>
-                        <th>Téléphone</th>
-                        <th>Ville</th>
-                        <th>Rôle</th>
-                        <th>Statut</th>
-                        <th>Inscription</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var user in Model)
-                    {
-                        <tr>
-                            <td><strong>@user.Prenom @user.Nom</strong></td>
-                            <td>@user.Email</td>
-                            <td>@(user.Telephone ?? "-")</td>
-                            <td>@(user.Ville ?? "-")</td>
-                            <td>
-                                @if (user.Role == "Admin")
-                                {
-                                    <span class="badge bg-warning text-dark">Admin</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-primary">Client</span>
-                                }
-                            </td>
-                            <td>
-                                @if (user.Actif)
-                                {
-                                    <span class="badge bg-success">Actif</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-danger">Inactif</span>
-                                }
-                            </td>
-                            <td>@user.DateCreation.ToString("dd/MM/yyyy")</td>
-                            <td>
-                                <a href="/Users/Edit/@user.Id" class="btn btn-sm btn-outline-primary" title="Modifier">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <a href="/Users/Delete/@user.Id" class="btn btn-sm btn-outline-danger" title="Supprimer">
-                                    <i class="bi bi-trash"></i>
-                                </a>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
+<style>
+    .users-page {
+        --users-primary: #6b4a2f;
+        --users-secondary: #8b6b4c;
+        --users-bg: #f5f1ea;
+        --users-accent: #c8a27a;
+        --users-success: #6fa36f;
+        --users-danger: #d66a6a;
+        --users-border: #e0d6c8;
+        --users-soft: #e8dfd3;
+        --users-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--users-bg);
+        color: var(--users-primary);
     }
 
-    <a href="/Admin" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Retour au Dashboard
-    </a>
+    .users-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .users-header {
+        margin-bottom: 1rem;
+    }
+
+    .users-title {
+        margin: 0;
+        color: var(--users-primary);
+        font-size: clamp(1.9rem, 3vw, 2.45rem);
+        font-weight: 800;
+    }
+
+    .users-title i {
+        margin-right: 0.45rem;
+        color: var(--users-accent);
+    }
+
+    .users-subtitle {
+        margin: 0.45rem 0 0;
+        color: #77685c;
+        line-height: 1.6;
+    }
+
+    .users-stats {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .users-stat-card {
+        display: block;
+        width: 100%;
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid var(--users-border);
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: var(--users-shadow);
+        text-align: left;
+        appearance: none;
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .users-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--users-accent);
+    }
+
+    .users-stat-card.is-active {
+        border-color: rgba(200, 162, 122, 0.78);
+        box-shadow: 0 14px 28px rgba(107, 74, 47, 0.1);
+        background: linear-gradient(180deg, #fffdf9 0%, #f7efe5 100%);
+    }
+
+    .users-stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .users-stat-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.8rem;
+        height: 2.8rem;
+        border-radius: 999px;
+        background: #f3e7d7;
+        color: var(--users-primary);
+        font-size: 1.05rem;
+    }
+
+    .users-stat-label {
+        color: var(--users-secondary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .users-stat-value {
+        margin: 0;
+        color: var(--users-primary);
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .users-card {
+        border: 1px solid var(--users-border);
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: var(--users-shadow);
+        overflow: visible;
+    }
+
+    .users-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+    }
+
+    .users-card-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .users-card-subtitle {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.82);
+    }
+
+    .users-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .users-table-scroll {
+        position: relative;
+        overflow-x: auto;
+        overflow-y: visible;
+        z-index: 1;
+    }
+
+    .users-table thead th {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--users-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .users-table tbody td {
+        padding: 0.92rem 1rem;
+        border-color: var(--users-border);
+        background: #fffdf9;
+        color: #4f4339;
+        vertical-align: middle;
+    }
+
+    .users-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .users-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .users-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .users-row-self td {
+        background: linear-gradient(180deg, #fffaf3 0%, #f8f0e4 100%);
+    }
+
+    .users-row-self td:first-child {
+        box-shadow: inset 4px 0 0 var(--users-accent);
+    }
+
+    .users-row-self:hover td {
+        background: linear-gradient(180deg, #fff7ee 0%, #f4e9da 100%);
+    }
+
+    .users-name {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    .users-self-note {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        min-height: 1.75rem;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+        background: #f6eee3;
+        color: var(--users-secondary);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .users-self-note i {
+        margin-right: 0.3rem;
+        color: var(--users-accent);
+    }
+
+    .users-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .users-badge-user {
+        background: #e8dfd3;
+        color: var(--users-primary);
+    }
+
+    .users-badge-admin {
+        background: #f3e7d7;
+        color: var(--users-primary);
+    }
+
+    .users-badge-superadmin {
+        background: linear-gradient(135deg, #f6ead7 0%, #e9cfaa 100%);
+        border: 1px solid rgba(200, 162, 122, 0.45);
+        color: #7a5939;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        gap: 0.35rem;
+    }
+
+    .users-table-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.05rem;
+        border-bottom: 1px solid var(--users-border);
+        background: linear-gradient(180deg, #fffdf9 0%, #f8f2ea 100%);
+    }
+
+    .users-tools-group {
+        display: flex;
+        flex: 1 1 38rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        align-items: center;
+    }
+
+    .users-search-wrap {
+        position: relative;
+        flex: 1 1 18rem;
+        min-width: 16rem;
+    }
+
+    .users-search-icon {
+        position: absolute;
+        top: 50%;
+        left: 0.95rem;
+        transform: translateY(-50%);
+        color: #94775a;
+        pointer-events: none;
+    }
+
+    .users-search-input,
+    .users-filter-select {
+        min-height: 2.85rem;
+        border: 1px solid var(--users-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .users-search-input {
+        width: 100%;
+        padding: 0.72rem 0.95rem 0.72rem 2.7rem;
+    }
+
+    .users-filter-select {
+        min-width: 10.5rem;
+        padding: 0.72rem 2.4rem 0.72rem 0.95rem;
+    }
+
+    .users-search-input:focus,
+    .users-filter-select:focus {
+        border-color: var(--users-accent);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+        outline: none;
+    }
+
+    .users-tools-meta {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        flex: 0 0 auto;
+    }
+
+    .users-results-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        min-height: 2.45rem;
+        padding: 0.55rem 0.9rem;
+        border: 1px solid var(--users-border);
+        border-radius: 999px;
+        background: #fffaf3;
+        color: var(--users-secondary);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .users-badge-active {
+        background: #e6f4ea;
+        color: #2e7d32;
+    }
+
+    .users-badge-inactive {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .users-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .users-action-menu {
+        display: inline-flex;
+        position: relative;
+        z-index: 3;
+        overflow: visible;
+    }
+
+    .users-menu-toggle::after {
+        margin-left: 0.55rem;
+    }
+
+    .users-action-dropdown {
+        position: absolute;
+        top: calc(100% + 0.65rem);
+        right: 0;
+        left: auto;
+        min-width: 13.75rem;
+        max-height: min(24rem, calc(100vh - 6rem));
+        overflow-y: auto;
+        padding: 0.45rem;
+        border: 1px solid var(--users-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: 0 18px 35px rgba(41, 28, 18, 0.12);
+        z-index: 9999;
+        opacity: 0;
+        transform: translateY(8px);
+        transform-origin: top right;
+        visibility: hidden;
+        display: block;
+        pointer-events: none;
+        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+    }
+
+    .users-action-dropdown.show {
+        opacity: 1;
+        transform: translateY(0);
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .users-action-item {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        width: 100%;
+        padding: 0.72rem 0.82rem;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: #4f4339;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-align: left;
+        text-decoration: none;
+        transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .users-action-item:hover,
+    .users-action-item:focus {
+        background: rgba(139, 107, 76, 0.08);
+        color: var(--users-primary);
+        text-decoration: none;
+        transform: translateX(1px);
+    }
+
+    .users-action-item + .users-action-item {
+        margin-top: 0.2rem;
+    }
+
+    .users-action-item-danger {
+        color: #842029;
+    }
+
+    .users-action-item-danger:hover,
+    .users-action-item-danger:focus {
+        background: rgba(214, 106, 106, 0.12);
+        color: #842029;
+    }
+
+    .users-action-divider {
+        margin: 0.35rem 0;
+        border-top: 1px solid var(--users-border);
+    }
+
+    .users-btn,
+    .users-btn-secondary,
+    .users-btn-danger,
+    .users-btn-success,
+    .users-btn-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.45rem;
+        padding: 0.62rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .users-btn-secondary,
+    .users-btn-icon {
+        background: #e8dfd3;
+        border-color: var(--users-border);
+        color: var(--users-primary);
+    }
+
+    .users-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .users-btn-success {
+        background: #e6f4ea;
+        border-color: rgba(111, 163, 111, 0.24);
+        color: #2e7d32;
+    }
+
+    .users-btn-danger {
+        background: #f8d7da;
+        border-color: rgba(214, 106, 106, 0.28);
+        color: #842029;
+    }
+
+    .users-btn:hover,
+    .users-btn:focus,
+    .users-btn-secondary:hover,
+    .users-btn-secondary:focus,
+    .users-btn-icon:hover,
+    .users-btn-icon:focus,
+    .users-btn-success:hover,
+    .users-btn-success:focus,
+    .users-btn-danger:hover,
+    .users-btn-danger:focus {
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--users-shadow);
+    }
+
+    .users-btn:hover,
+    .users-btn:focus {
+        color: #ffffff;
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .users-btn-secondary:hover,
+    .users-btn-secondary:focus,
+    .users-btn-icon:hover,
+    .users-btn-icon:focus {
+        color: var(--users-primary);
+    }
+
+    .users-btn-success:hover,
+    .users-btn-success:focus {
+        color: #2e7d32;
+    }
+
+    .users-btn-danger:hover,
+    .users-btn-danger:focus {
+        color: #842029;
+    }
+
+    .users-muted-note {
+        color: #7a6a5f;
+        font-size: 0.76rem;
+        line-height: 1.5;
+    }
+
+    .users-empty {
+        padding: 2rem 1.2rem;
+        text-align: center;
+        color: #77685c;
+    }
+
+    .users-empty i {
+        display: block;
+        margin-bottom: 0.75rem;
+        color: var(--users-accent);
+        font-size: 2rem;
+    }
+
+    .users-no-results-row[hidden] {
+        display: none;
+    }
+
+    .users-no-results-row td {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: #77685c;
+    }
+
+    .users-no-results-copy {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        align-items: center;
+        padding: 1.25rem 1.4rem;
+        border: 1px dashed rgba(200, 162, 122, 0.55);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fffdf9 0%, #f8f1e8 100%);
+    }
+
+    .users-no-results-copy i {
+        color: var(--users-accent);
+        font-size: 1.7rem;
+    }
+
+    .users-modal .modal-content {
+        border: 1px solid var(--users-border);
+        border-radius: 20px;
+        background: #fffdf9;
+        box-shadow: 0 18px 45px rgba(41, 28, 18, 0.16);
+    }
+
+    .users-modal .modal-header {
+        border-bottom: 1px solid var(--users-border);
+        background: linear-gradient(180deg, #fffaf3 0%, #f4ebe0 100%);
+    }
+
+    .users-modal .modal-title {
+        color: var(--users-primary);
+        font-weight: 800;
+    }
+
+    .users-modal .modal-body {
+        color: #5c4f45;
+        line-height: 1.65;
+    }
+
+    .users-modal .modal-footer {
+        border-top: 1px solid var(--users-border);
+    }
+
+    .users-submit-btn.is-loading {
+        opacity: 0.8;
+        pointer-events: none;
+    }
+
+    .users-submit-btn.is-loading .users-submit-label {
+        opacity: 0.9;
+    }
+
+    .users-submit-spinner {
+        display: none;
+        width: 1rem;
+        height: 1rem;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 999px;
+        animation: users-spin 0.8s linear infinite;
+    }
+
+    .users-submit-btn.is-loading .users-submit-spinner {
+        display: inline-flex;
+    }
+
+    .users-submit-btn.is-loading .users-submit-icon {
+        display: none;
+    }
+
+    @@keyframes users-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .users-table-tools {
+            align-items: stretch;
+        }
+
+        .users-tools-meta {
+            justify-content: flex-start;
+        }
+
+        .users-action-menu {
+            width: 100%;
+        }
+
+        .users-menu-toggle {
+            width: 100%;
+        }
+
+        .users-action-dropdown {
+            right: auto;
+            left: 0;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .users-shell {
+            padding-top: 0.8rem;
+        }
+
+        .users-table thead th,
+        .users-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+    }
+</style>
+
+<div class="users-page">
+    <div class="container users-shell">
+        <div class="users-header">
+            <h1 class="users-title"><i class="bi bi-people"></i>Gestion des Utilisateurs</h1>
+            <p class="users-subtitle">Pilotez les comptes User, Admin et SuperAdmin avec une hi&eacute;rarchie plus claire, des actions s&eacute;curis&eacute;es et une interface coh&eacute;rente avec Maison Cuir.</p>
+        </div>
+
+        <div class="row users-stats">
+            <div class="col-md-3 col-sm-6">
+                <button type="button" class="users-stat-card users-stat-filter is-active" data-users-stat-filter="all" aria-pressed="true">
+                    <div class="users-stat-top">
+                        <span class="users-stat-icon"><i class="bi bi-person-lines-fill"></i></span>
+                        <span class="users-stat-label">Total</span>
+                    </div>
+                    <p class="users-stat-value">@totalUsers</p>
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="user" aria-pressed="false">
+                    <div class="users-stat-top">
+                        <span class="users-stat-icon"><i class="bi bi-person"></i></span>
+                        <span class="users-stat-label">Users</span>
+                    </div>
+                    <p class="users-stat-value">@userCount</p>
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="admin" aria-pressed="false">
+                    <div class="users-stat-top">
+                        <span class="users-stat-icon"><i class="bi bi-shield-check"></i></span>
+                        <span class="users-stat-label">Admins</span>
+                    </div>
+                    <p class="users-stat-value">@adminCount</p>
+                </button>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="superadmin" aria-pressed="false">
+                    <div class="users-stat-top">
+                        <span class="users-stat-icon"><i class="bi bi-stars"></i></span>
+                        <span class="users-stat-label">SuperAdmins</span>
+                    </div>
+                    <p class="users-stat-value">@superAdminCount</p>
+                </button>
+            </div>
+        </div>
+
+        @if (!users.Any())
+        {
+            <div class="users-card">
+                <div class="users-empty">
+                    <i class="bi bi-inbox"></i>
+                    Aucun utilisateur enregistr&eacute;.
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="users-card mb-3">
+                <div class="users-card-header">
+                    <div>
+                        <div class="users-card-title">Liste des utilisateurs</div>
+                        <div class="users-card-subtitle">@totalUsers compte(s) affich&eacute;(s)</div>
+                    </div>
+                </div>
+
+                <div class="users-table-tools">
+                    <div class="users-tools-group">
+                        <div class="users-search-wrap">
+                            <i class="bi bi-search users-search-icon"></i>
+                            <input type="search" class="form-control users-search-input" placeholder="Rechercher par nom ou email" aria-label="Rechercher un utilisateur" data-users-search />
+                        </div>
+
+                        <select class="form-select users-filter-select" aria-label="Filtrer par role" data-users-role-filter>
+                            <option value="all">Tous les roles</option>
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">SuperAdmin</option>
+                        </select>
+
+                        <select class="form-select users-filter-select" aria-label="Filtrer par statut" data-users-status-filter>
+                            <option value="all">Tous les statuts</option>
+                            <option value="active">Actif</option>
+                            <option value="suspended">Suspendu</option>
+                        </select>
+                    </div>
+
+                    <div class="users-tools-meta">
+                        <span class="users-results-chip">
+                            <i class="bi bi-funnel"></i>
+                            <span><span data-users-visible-count>@totalUsers</span> / @totalUsers visibles</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="table-responsive users-table-scroll">
+                    <table class="table users-table">
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Email</th>
+                                <th>T&eacute;l&eacute;phone</th>
+                                <th>Ville</th>
+                                <th>R&ocirc;le</th>
+                                <th>Statut</th>
+                                <th>Inscription</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody data-users-table-body>
+                            @foreach (var user in users)
+                            {
+                                var normalizedRole = RolePermissions.NormalizeRoleForStorage(user.Role);
+                                var canEdit = CanEdit(user);
+                                var canToggleStatus = CanToggleStatus(user);
+                                var canDelete = CanDelete(user);
+                                var canPromote = CanPromote(user);
+                                var canDemote = CanDemote(user);
+                                var isSelf = string.Equals(actorId, user.Id, StringComparison.Ordinal);
+                                var hasActions = canEdit || canToggleStatus || canDelete || canPromote || canDemote;
+
+                                <tr class="@(isSelf ? "users-row-self" : string.Empty)" data-user-row data-user-role="@normalizedRole.ToLowerInvariant()" data-user-status="@(user.Actif ? "active" : "suspended")" data-user-search="@($"{user.Prenom} {user.Nom} {user.Email}".ToLowerInvariant())">
+                                    <td>
+                                        <div class="users-name">
+                                            <strong>@user.Prenom @user.Nom</strong>
+                                            @if (isSelf)
+                                            {
+                                                <span class="users-self-note"><i class="bi bi-person-check"></i>Votre compte</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td>@user.Email</td>
+                                    <td>@(user.Telephone ?? "-")</td>
+                                    <td>@(user.Ville ?? "-")</td>
+                                    <td>
+                                        <span class="users-badge @GetRoleBadgeClass(user)">
+                                            @if (normalizedRole == RolePermissions.SuperAdminRole)
+                                            {
+                                                <i class="bi bi-stars"></i>
+                                            }
+                                            @RolePermissions.GetDisplayRoleLabel(normalizedRole)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        @if (user.Actif)
+                                        {
+                                            <span class="users-badge users-badge-active">Actif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="users-badge users-badge-inactive">Suspendu</span>
+                                        }
+                                    </td>
+                                    <td>@user.DateCreation.ToString("dd/MM/yyyy")</td>
+                                    <td>
+                                        @if (hasActions)
+                                        {
+                                            <div class="dropdown users-action-menu">
+                                                <button type="button" class="users-btn-secondary users-menu-toggle dropdown-toggle" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+                                                    <i class="bi bi-three-dots"></i> Actions
+                                                </button>
+                                                <div class="dropdown-menu dropdown-menu-end users-action-dropdown">
+                                                @if (canEdit)
+                                                {
+                                                    <a asp-action="Edit" asp-route-id="@user.Id" class="users-action-item" title="Modifier">
+                                                        <i class="bi bi-pencil"></i> Modifier
+                                                    </a>
+                                                }
+
+                                                @if (canPromote)
+                                                {
+                                                    <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#promote-modal-@user.Id">
+                                                        <i class="bi bi-shield-plus"></i> Promouvoir en Admin
+                                                    </button>
+                                                }
+
+                                                @if (canDemote)
+                                                {
+                                                    <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#demote-modal-@user.Id">
+                                                        <i class="bi bi-arrow-down-circle"></i> R&eacute;trograder en User
+                                                    </button>
+                                                }
+
+                                                @if (canToggleStatus)
+                                                {
+                                                    <button type="button" class="users-action-item @(user.Actif ? "users-action-item-danger" : string.Empty)" data-bs-toggle="modal" data-bs-target="#status-modal-@user.Id">
+                                                        <i class="bi @(user.Actif ? "bi-slash-circle" : "bi-check-circle")"></i>
+                                                        @(user.Actif ? "Suspendre le compte" : "R&eacute;activer le compte")
+                                                    </button>
+                                                }
+
+                                                @if (canDelete)
+                                                {
+                                                    <div class="users-action-divider"></div>
+                                                    <button type="button" class="users-action-item users-action-item-danger" data-bs-toggle="modal" data-bs-target="#delete-modal-@user.Id">
+                                                        <i class="bi bi-trash"></i> Supprimer le compte
+                                                    </button>
+                                                }
+                                            </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <span class="users-muted-note">
+                                                @(isSelf ? "Gerez ce compte depuis votre profil." : "Aucune action autorisee sur ce compte.")
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            <tr class="users-no-results-row" data-users-empty-row hidden>
+                                <td colspan="8">
+                                    <span class="users-no-results-copy">
+                                        <i class="bi bi-search"></i>
+                                        <strong>Aucun utilisateur ne correspond &agrave; vos filtres.</strong>
+                                        <span>Ajustez la recherche, le r&ocirc;le ou le statut pour voir plus de r&eacute;sultats.</span>
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <a href="/Admin" class="users-btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour au Dashboard
+        </a>
+    </div>
 </div>
+
+@foreach (var user in users)
+{
+    var canDelete = CanDelete(user);
+    var canToggleStatus = CanToggleStatus(user);
+    var canPromote = CanPromote(user);
+    var canDemote = CanDemote(user);
+
+    if (canPromote)
+    {
+        <div class="modal fade users-modal" id="promote-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-shield-plus"></i> Promouvoir cet utilisateur</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Confirmez-vous la promotion de <strong>@user.Prenom @user.Nom</strong> au r&ocirc;le <strong>Admin</strong> ?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="ChangeRole" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <input type="hidden" name="role" value="@RolePermissions.AdminRole" />
+                            <button type="submit" class="users-btn users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-shield-plus users-submit-icon"></i>
+                                <span class="users-submit-label">Confirmer</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    if (canDemote)
+    {
+        <div class="modal fade users-modal" id="demote-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-arrow-down-circle"></i> R&eacute;trograder cet admin</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Confirmez-vous la r&eacute;trogradation de <strong>@user.Prenom @user.Nom</strong> vers le r&ocirc;le <strong>User</strong> ?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="ChangeRole" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <input type="hidden" name="role" value="@RolePermissions.UserRole" />
+                            <button type="submit" class="users-btn-secondary users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-arrow-down-circle users-submit-icon"></i>
+                                <span class="users-submit-label">Confirmer</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    if (canToggleStatus)
+    {
+        <div class="modal fade users-modal" id="status-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">
+                            <i class="bi @(user.Actif ? "bi-slash-circle" : "bi-check-circle")"></i>
+                            @(user.Actif ? "Suspendre ce compte" : "R&eacute;activer ce compte")
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        @(user.Actif
+                            ? Html.Raw($"Confirmez-vous la suspension de <strong>{user.Prenom} {user.Nom}</strong> ? L'utilisateur ne pourra plus se connecter.")
+                            : Html.Raw($"Confirmez-vous la reactivation de <strong>{user.Prenom} {user.Nom}</strong> ?"))
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="UpdateStatus" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <input type="hidden" name="makeActive" value="@(!user.Actif).ToString().ToLowerInvariant()" />
+                            <button type="submit" class="@(user.Actif ? "users-btn-danger" : "users-btn-success") users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi @(user.Actif ? "bi-slash-circle" : "bi-check-circle") users-submit-icon"></i>
+                                <span class="users-submit-label">@(user.Actif ? "Confirmer la suspension" : "Confirmer la reactivation")</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    if (canDelete)
+    {
+        <div class="modal fade users-modal" id="delete-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-trash"></i> Supprimer ce compte</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Confirmez-vous la suppression d&eacute;finitive de <strong>@user.Prenom @user.Nom</strong> ?
+                        <div class="users-muted-note mt-2">Cette action supprime le compte et est enregistr&eacute;e dans l'historique des activit&eacute;s.</div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="Delete" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <button type="submit" class="users-btn-danger users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-trash users-submit-icon"></i>
+                                <span class="users-submit-label">Confirmer la suppression</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<script>
+    (() => {
+        const searchInput = document.querySelector('[data-users-search]');
+        const roleFilter = document.querySelector('[data-users-role-filter]');
+        const statusFilter = document.querySelector('[data-users-status-filter]');
+        const rows = Array.from(document.querySelectorAll('[data-user-row]'));
+        const visibleCount = document.querySelector('[data-users-visible-count]');
+        const emptyRow = document.querySelector('[data-users-empty-row]');
+        const statFilters = Array.from(document.querySelectorAll('[data-users-stat-filter]'));
+        const loadingForms = Array.from(document.querySelectorAll('[data-loading-form]'));
+
+        if (!searchInput || !roleFilter || !statusFilter || rows.length === 0 || !visibleCount) {
+            return;
+        }
+
+        const normalize = (value) => (value || '').toString().trim().toLowerCase();
+
+        const syncStatCards = () => {
+            const selectedRole = normalize(roleFilter.value);
+
+            statFilters.forEach((card) => {
+                const cardRole = normalize(card.getAttribute('data-users-stat-filter'));
+                const isActive = cardRole === selectedRole || (cardRole === 'all' && selectedRole === 'all');
+                card.classList.toggle('is-active', isActive);
+                card.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            });
+        };
+
+        const applyFilters = () => {
+            const searchValue = normalize(searchInput.value);
+            const selectedRole = normalize(roleFilter.value);
+            const selectedStatus = normalize(statusFilter.value);
+
+            let shownCount = 0;
+
+            rows.forEach((row) => {
+                const rowSearch = normalize(row.getAttribute('data-user-search'));
+                const rowRole = normalize(row.getAttribute('data-user-role'));
+                const rowStatus = normalize(row.getAttribute('data-user-status'));
+
+                const matchesSearch = !searchValue || rowSearch.includes(searchValue);
+                const matchesRole = selectedRole === 'all' || rowRole === selectedRole;
+                const matchesStatus = selectedStatus === 'all' || rowStatus === selectedStatus;
+                const isVisible = matchesSearch && matchesRole && matchesStatus;
+
+                row.hidden = !isVisible;
+                if (isVisible) {
+                    shownCount += 1;
+                }
+            });
+
+            visibleCount.textContent = shownCount.toString();
+
+            if (emptyRow) {
+                emptyRow.hidden = shownCount !== 0;
+            }
+
+            syncStatCards();
+        };
+
+        searchInput.addEventListener('input', applyFilters);
+        roleFilter.addEventListener('change', applyFilters);
+        statusFilter.addEventListener('change', applyFilters);
+
+        statFilters.forEach((card) => {
+            card.addEventListener('click', () => {
+                const requestedRole = normalize(card.getAttribute('data-users-stat-filter')) || 'all';
+                roleFilter.value = requestedRole;
+                applyFilters();
+            });
+        });
+
+        loadingForms.forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (form.dataset.submitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+
+                form.dataset.submitting = 'true';
+
+                const submitButton = form.querySelector('[data-loading-button]');
+                if (submitButton instanceof HTMLButtonElement) {
+                    submitButton.disabled = true;
+                    submitButton.classList.add('is-loading');
+                }
+            });
+        });
+
+        applyFilters();
+    })();
+</script>

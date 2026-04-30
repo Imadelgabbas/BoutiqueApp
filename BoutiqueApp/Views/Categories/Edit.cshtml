@@ -1,14 +1,14 @@
 @model BoutiqueApp.Models.Categorie
 
 @{
-    ViewData["Title"] = "Modifier la Catégorie";
+    ViewData["Title"] = "Modifier la CatÃ©gorie";
 }
 
 <div class="container mt-4">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="/Categories">Catégories</a></li>
+            <li class="breadcrumb-item"><a href="/Categories">CatÃ©gories</a></li>
             <li class="breadcrumb-item active">Modifier</li>
         </ol>
     </nav>
@@ -17,14 +17,15 @@
         <div class="col-md-8">
             <div class="card shadow-sm">
                 <div class="card-header bg-primary text-white">
-                    <h5 class="mb-0"><i class="bi bi-pencil"></i> Modifier la Catégorie</h5>
+                    <h5 class="mb-0"><i class="bi bi-pencil"></i> Modifier la CatÃ©gorie</h5>
                 </div>
                 <div class="card-body">
                     <form asp-action="Edit" method="post">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" asp-for="Id" />
 
                         <div class="mb-3">
-                            <label for="Nom" class="form-label">Nom de la catégorie <span class="text-danger">*</span></label>
+                            <label for="Nom" class="form-label">Nom de la catÃ©gorie <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" id="Nom" asp-for="Nom" required>
                             <span asp-validation-for="Nom" class="text-danger small"></span>
                         </div>
@@ -35,9 +36,9 @@
                         </div>
 
                         <div class="mb-3">
-                            <label for="ParentId" class="form-label">Catégorie Parent</label>
+                            <label for="ParentId" class="form-label">CatÃ©gorie Parent</label>
                             <select class="form-select" id="ParentId" asp-for="ParentId">
-                                <option value="">-- Catégorie Principale --</option>
+                                <option value="">-- CatÃ©gorie Principale --</option>
                                 @if (ViewBag.MainCategories != null)
                                 {
                                     @foreach (var category in ViewBag.MainCategories)
@@ -49,19 +50,19 @@
                                     }
                                 }
                             </select>
-                            <small class="text-muted">Laissez vide si c'est une catégorie principale</small>
+                            <small class="text-muted">Laissez vide si c'est une catÃ©gorie principale</small>
                         </div>
 
                         <div class="mb-3">
                             <label for="Ordre" class="form-label">Ordre d'affichage</label>
                             <input type="number" class="form-control" id="Ordre" asp-for="Ordre">
-                            <small class="text-muted">Les catégories sont triées par ordre croissant</small>
+                            <small class="text-muted">Les catÃ©gories sont triÃ©es par ordre croissant</small>
                         </div>
 
                         <div class="mb-3 form-check">
                             <input type="checkbox" class="form-check-input" id="Actif" asp-for="Actif">
                             <label class="form-check-label" for="Actif">
-                                Catégorie active
+                                CatÃ©gorie active
                             </label>
                         </div>
 
@@ -85,10 +86,10 @@
                 </div>
                 <div class="card-body">
                     <p class="small">
-                        Assurez-vous que les modifications ne vont pas affecter les produits associés à cette catégorie.
+                        Assurez-vous que les modifications ne vont pas affecter les produits associÃ©s Ã  cette catÃ©gorie.
                     </p>
                     <p class="small">
-                        Les produits utilisant cette catégorie continueront à fonctionner normalement après modification.
+                        Les produits utilisant cette catÃ©gorie continueront Ã  fonctionner normalement aprÃ¨s modification.
                     </p>
                 </div>
             </div>

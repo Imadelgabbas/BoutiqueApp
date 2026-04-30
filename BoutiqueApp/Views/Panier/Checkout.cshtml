@@ -4,6 +4,7 @@
 <div class="row">
     <div class="col-md-8">
         <form asp-controller="Commandes" asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
             <h5>Adresse de livraison</h5>
             <div class="mb-3"><label class="form-label">Adresse</label><input type="text" name="adresseLivraison" class="form-control" required /></div>
             <div class="row">

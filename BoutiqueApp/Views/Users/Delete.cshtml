@@ -1,49 +1,252 @@
 @model BoutiqueApp.Models.User
+@using BoutiqueApp.Utilities
 @{
     ViewData["Title"] = "Supprimer Utilisateur";
+    var normalizedRole = RolePermissions.NormalizeRoleForStorage(Model.Role);
 }
 
-<div class="container">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="/Users">Clients</a></li>
-            <li class="breadcrumb-item active">Supprimer</li>
-        </ol>
-    </nav>
+<style>
+    .user-delete-page {
+        --ud-primary: #6b4a2f;
+        --ud-secondary: #8b6b4c;
+        --ud-bg: #f5f1ea;
+        --ud-accent: #c8a27a;
+        --ud-border: #e0d6c8;
+        --ud-danger: #d66a6a;
+        --ud-soft: #e8dfd3;
+        --ud-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--ud-bg);
+        color: var(--ud-primary);
+    }
 
-    <div class="row justify-content-center">
-        <div class="col-lg-6">
-            <div class="card border-danger">
-                <div class="card-header bg-danger text-white">
-                    <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Confirmer la suppression</h4>
-                </div>
-                <div class="card-body">
-                    <div class="alert alert-warning">
-                        <i class="bi bi-exclamation-circle"></i> Attention! Cette action est irréversible.
+    .user-delete-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .user-delete-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--ud-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--ud-shadow);
+    }
+
+    .user-delete-breadcrumb .breadcrumb {
+        margin: 0;
+    }
+
+    .user-delete-breadcrumb a {
+        color: var(--ud-primary);
+        text-decoration: none;
+    }
+
+    .user-delete-card {
+        border: 1px solid rgba(214, 106, 106, 0.24);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: var(--ud-shadow);
+        overflow: hidden;
+    }
+
+    .user-delete-header {
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #e9d2d2, #d66a6a);
+        color: #fffaf8;
+    }
+
+    .user-delete-header h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .user-delete-body {
+        padding: 1.15rem;
+    }
+
+    .user-delete-alert {
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(214, 106, 106, 0.22);
+        border-radius: 16px;
+        background: rgba(214, 106, 106, 0.08);
+        color: #8f4747;
+        line-height: 1.6;
+    }
+
+    .user-delete-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--ud-border);
+        border-radius: 18px;
+        overflow: hidden;
+    }
+
+    .user-delete-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.92rem 1rem;
+        border-bottom: 1px solid var(--ud-border);
+        background: #fffdf9;
+    }
+
+    .user-delete-list li:last-child {
+        border-bottom: 0;
+    }
+
+    .user-delete-label {
+        color: var(--ud-secondary);
+        font-weight: 700;
+    }
+
+    .user-delete-value {
+        color: #4f4339;
+        text-align: right;
+    }
+
+    .user-delete-badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        background: #f3e7d7;
+        color: var(--ud-primary);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .user-delete-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .user-delete-btn,
+    .user-delete-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        padding: 0.72rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .user-delete-btn {
+        background: #f8d7da;
+        border-color: rgba(214, 106, 106, 0.28);
+        color: #842029;
+    }
+
+    .user-delete-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--ud-border);
+        color: var(--ud-primary);
+    }
+
+    .user-delete-btn:hover,
+    .user-delete-btn:focus,
+    .user-delete-btn-secondary:hover,
+    .user-delete-btn-secondary:focus {
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--ud-shadow);
+    }
+
+    .user-delete-btn:hover,
+    .user-delete-btn:focus {
+        color: #842029;
+    }
+
+    .user-delete-btn-secondary:hover,
+    .user-delete-btn-secondary:focus {
+        color: var(--ud-primary);
+    }
+
+    @@media (max-width: 575px) {
+        .user-delete-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .user-delete-list li {
+            flex-direction: column;
+        }
+
+        .user-delete-value {
+            text-align: left;
+        }
+    }
+</style>
+
+<div class="user-delete-page">
+    <div class="container user-delete-shell">
+        <nav class="user-delete-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Users">Utilisateurs</a></li>
+                <li class="breadcrumb-item active">Supprimer</li>
+            </ol>
+        </nav>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div class="user-delete-card">
+                    <div class="user-delete-header">
+                        <h4><i class="bi bi-exclamation-triangle"></i> Confirmer la suppression</h4>
                     </div>
+                    <div class="user-delete-body">
+                        <div class="user-delete-alert">
+                            Cette action est d&eacute;finitive. Le compte sera supprim&eacute; et l'op&eacute;ration sera journalis&eacute;e dans l'historique d'administration.
+                        </div>
 
-                    <div class="mb-4">
-                        <h5>Utilisateur à supprimer:</h5>
-                        <ul class="list-group">
-                            <li class="list-group-item"><strong>Nom:</strong> @Model.Prenom @Model.Nom</li>
-                            <li class="list-group-item"><strong>Email:</strong> @Model.Email</li>
-                            <li class="list-group-item"><strong>Rôle:</strong> @Model.Role</li>
-                            <li class="list-group-item"><strong>Inscrit le:</strong> @Model.DateCreation.ToString("dd/MM/yyyy")</li>
-                        </ul>
-                    </div>
+                        <div class="mt-4">
+                            <ul class="user-delete-list">
+                                <li>
+                                    <span class="user-delete-label">Utilisateur</span>
+                                    <span class="user-delete-value">@Model.Prenom @Model.Nom</span>
+                                </li>
+                                <li>
+                                    <span class="user-delete-label">Email</span>
+                                    <span class="user-delete-value">@Model.Email</span>
+                                </li>
+                                <li>
+                                    <span class="user-delete-label">R&ocirc;le</span>
+                                    <span class="user-delete-value">
+                                        <span class="user-delete-badge">@RolePermissions.GetDisplayRoleLabel(normalizedRole)</span>
+                                    </span>
+                                </li>
+                                <li>
+                                    <span class="user-delete-label">Inscrit le</span>
+                                    <span class="user-delete-value">@Model.DateCreation.ToString("dd/MM/yyyy")</span>
+                                </li>
+                            </ul>
+                        </div>
 
-                    <form asp-action="Delete" method="post">
-                        @Html.AntiForgeryToken()
-                        <div class="d-flex justify-content-between">
-                            <a href="/Users" class="btn btn-outline-secondary">
+                        <form asp-action="Delete" method="post" class="user-delete-actions">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <a href="/Users" class="user-delete-btn-secondary">
                                 <i class="bi bi-arrow-left"></i> Annuler
                             </a>
-                            <button type="submit" class="btn btn-danger">
+                            <button type="submit" class="user-delete-btn">
                                 <i class="bi bi-trash"></i> Confirmer la suppression
                             </button>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

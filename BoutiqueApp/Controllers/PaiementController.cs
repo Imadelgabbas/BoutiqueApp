@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -36,7 +37,7 @@ namespace BoutiqueApp.Controllers
         // GET: Paiement/All (Admin only)
         public async Task<IActionResult> All()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -48,7 +49,7 @@ namespace BoutiqueApp.Controllers
         // GET: Paiement/PendingSurPlace (Admin - paiements sur place en attente)
         public async Task<IActionResult> PendingSurPlace()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -74,7 +75,7 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            if (userRole != "Admin" && paiement.UserId != userId)
+            if (!RolePermissions.CanAccessAdmin(userRole) && paiement.UserId != userId)
             {
                 return Forbid();
             }
@@ -155,12 +156,12 @@ namespace BoutiqueApp.Controllers
                 UserId = userId,
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Paiement en ligne",
-                Description = $"Paiement en ligne effectué pour commande {commande.NumeroCommande}",
+                Description = $"Paiement en ligne effectuÃ© pour commande {commande.NumeroCommande}",
                 Entite = "Paiement",
                 EntiteId = paiement.Id
             });
 
-            TempData["Success"] = "Paiement effectué avec succès!";
+            TempData["Success"] = "Paiement effectuÃ© avec succÃ¨s!";
             return RedirectToAction("Details", new { id = paiement.Id });
         }
 
@@ -198,13 +199,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = userId,
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "Paiement sur place demandé",
-                Description = $"Paiement sur place demandé pour commande {commande.NumeroCommande}",
+                Action = "Paiement sur place demandÃ©",
+                Description = $"Paiement sur place demandÃ© pour commande {commande.NumeroCommande}",
                 Entite = "Paiement",
                 EntiteId = paiement.Id
             });
 
-            TempData["Success"] = "Votre commande est en attente de paiement sur place. Vous recevrez une confirmation après le paiement.";
+            TempData["Success"] = "Votre commande est en attente de paiement sur place. Vous recevrez une confirmation aprÃ¨s le paiement.";
             return RedirectToAction("Details", new { id = paiement.Id });
         }
 
@@ -213,7 +214,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ConfirmSurPlace(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -233,12 +234,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Confirmation paiement sur place",
-                Description = $"Paiement sur place confirmé: {paiement.Reference}",
+                Description = $"Paiement sur place confirmÃ©: {paiement.Reference}",
                 Entite = "Paiement",
                 EntiteId = id
             });
 
-            TempData["Success"] = "Paiement confirmé!";
+            TempData["Success"] = "Paiement confirmÃ©!";
             return RedirectToAction("PendingSurPlace");
         }
     }

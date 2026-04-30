@@ -1,90 +1,402 @@
 @model BoutiqueApp.Models.User
+@using BoutiqueApp.Utilities
 @{
     ViewData["Title"] = "Modifier Utilisateur";
+    var normalizedRole = RolePermissions.NormalizeRoleForStorage(Model.Role);
+    var displayRole = RolePermissions.GetDisplayRoleLabel(normalizedRole);
+    var canPromoteToAdmin = ViewBag.CanPromoteToAdmin is bool promoteFlag && promoteFlag;
+    var canDemoteToUser = ViewBag.CanDemoteToUser is bool demoteFlag && demoteFlag;
+    var canToggleStatus = ViewBag.CanToggleStatus is bool statusFlag && statusFlag;
 }
 
-<div class="container">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="/Users">Clients</a></li>
-            <li class="breadcrumb-item active">Modifier</li>
-        </ol>
-    </nav>
+<style>
+    .user-edit-page {
+        --ue-primary: #6b4a2f;
+        --ue-secondary: #8b6b4c;
+        --ue-bg: #f5f1ea;
+        --ue-accent: #c8a27a;
+        --ue-border: #e0d6c8;
+        --ue-soft: #e8dfd3;
+        --ue-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--ue-bg);
+        color: var(--ue-primary);
+    }
 
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0"><i class="bi bi-person-gear"></i> Modifier Utilisateur</h4>
-                </div>
-                <div class="card-body">
-                    <form asp-action="Edit" method="post">
-                        @Html.AntiForgeryToken()
-                        
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Prénom</label>
-                                <input asp-for="Prenom" class="form-control" required />
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Nom</label>
-                                <input asp-for="Nom" class="form-control" required />
-                            </div>
-                        </div>
+    .user-edit-shell {
+        padding: 1rem 0 1.35rem;
+    }
 
-                        <div class="mb-3">
-                            <label class="form-label">Email</label>
-                            <input asp-for="Email" class="form-control" type="email" required />
-                        </div>
+    .user-edit-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--ue-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--ue-shadow);
+    }
 
-                        <div class="mb-3">
-                            <label class="form-label">Téléphone</label>
-                            <input asp-for="Telephone" class="form-control" />
-                        </div>
+    .user-edit-breadcrumb .breadcrumb {
+        margin: 0;
+    }
 
-                        <div class="mb-3">
-                            <label class="form-label">Adresse</label>
-                            <input asp-for="Adresse" class="form-control" />
-                        </div>
+    .user-edit-breadcrumb a {
+        color: var(--ue-primary);
+        text-decoration: none;
+    }
 
-                        <div class="row">
-                            <div class="col-md-8 mb-3">
-                                <label class="form-label">Ville</label>
-                                <input asp-for="Ville" class="form-control" />
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Code Postal</label>
-                                <input asp-for="CodePostal" class="form-control" />
-                            </div>
-                        </div>
+    .user-edit-breadcrumb a:hover {
+        color: var(--ue-secondary);
+    }
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Rôle</label>
-                                <select asp-for="Role" class="form-select">
-                                    <option value="Client">Client</option>
-                                    <option value="Admin">Administrateur</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Statut</label>
-                                <div class="form-check form-switch mt-2">
-                                    <input asp-for="Actif" class="form-check-input" type="checkbox" />
-                                    <label class="form-check-label">Compte actif</label>
+    .user-edit-card {
+        border: 1px solid var(--ue-border);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: var(--ue-shadow);
+        overflow: hidden;
+    }
+
+    .user-edit-card-header {
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+    }
+
+    .user-edit-card-header h4 {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .user-edit-card-header i {
+        margin-right: 0.45rem;
+    }
+
+    .user-edit-card-body {
+        padding: 1.15rem;
+    }
+
+    .user-edit-label {
+        margin-bottom: 0.5rem;
+        color: var(--ue-primary);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+
+    .user-edit-input,
+    .user-edit-select {
+        border: 1px solid var(--ue-border);
+        border-radius: 14px;
+        background: #fffdf9;
+        color: #4f4339;
+        min-height: 2.85rem;
+        box-shadow: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .user-edit-input:focus,
+    .user-edit-select:focus {
+        border-color: var(--ue-secondary);
+        background: #ffffff;
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    .user-edit-switch-wrap {
+        min-height: 2.85rem;
+        display: flex;
+        align-items: center;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid var(--ue-border);
+        border-radius: 14px;
+        background: #fffdf9;
+    }
+
+    .user-edit-switch {
+        width: 2.8rem;
+        height: 1.4rem;
+        margin-right: 0.65rem;
+        border-color: rgba(107, 74, 47, 0.25);
+        background-color: #e8dfd3;
+        box-shadow: none;
+    }
+
+    .user-edit-switch:focus {
+        border-color: var(--ue-secondary);
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    .user-edit-switch:checked {
+        background-color: var(--ue-primary);
+        border-color: var(--ue-primary);
+    }
+
+    .user-edit-switch-label {
+        color: #5a4c41;
+        font-weight: 600;
+        margin-bottom: 0;
+    }
+
+    .user-edit-summary {
+        display: grid;
+        gap: 0.85rem;
+        margin-top: 0.15rem;
+    }
+
+    .user-edit-summary-card {
+        padding: 0.95rem 1rem;
+        border: 1px solid var(--ue-border);
+        border-radius: 16px;
+        background: #fffaf4;
+    }
+
+    .user-edit-summary-label {
+        display: inline-block;
+        margin-bottom: 0.35rem;
+        color: var(--ue-secondary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .user-edit-summary-value {
+        color: var(--ue-primary);
+        font-weight: 700;
+    }
+
+    .user-edit-summary-note {
+        margin-top: 0.45rem;
+        color: #6f6156;
+        line-height: 1.55;
+        font-size: 0.88rem;
+    }
+
+    .user-edit-badge {
+        display: inline-flex;
+        align-items: center;
+        min-height: 1.95rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .user-edit-badge-role-user {
+        background: #e8dfd3;
+        color: var(--ue-primary);
+    }
+
+    .user-edit-badge-role-admin {
+        background: #f3e7d7;
+        color: var(--ue-primary);
+    }
+
+    .user-edit-badge-role-superadmin {
+        background: #f1e1cb;
+        color: #7a5939;
+    }
+
+    .user-edit-badge-status-active {
+        background: #e6f4ea;
+        color: #2e7d32;
+    }
+
+    .user-edit-badge-status-inactive {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .user-edit-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.35rem;
+    }
+
+    .user-edit-btn,
+    .user-edit-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.7rem;
+        padding: 0.7rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .user-edit-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .user-edit-btn:hover,
+    .user-edit-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--ue-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .user-edit-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--ue-border);
+        color: var(--ue-primary);
+    }
+
+    .user-edit-btn-secondary:hover,
+    .user-edit-btn-secondary:focus {
+        color: var(--ue-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--ue-shadow);
+    }
+
+    @@media (max-width: 575px) {
+        .user-edit-shell {
+            padding-top: 0.8rem;
+        }
+
+        .user-edit-card-body,
+        .user-edit-card-header,
+        .user-edit-breadcrumb {
+            padding-left: 0.9rem;
+            padding-right: 0.9rem;
+        }
+
+        .user-edit-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+    }
+</style>
+
+<div class="user-edit-page">
+    <div class="container user-edit-shell">
+        <nav class="user-edit-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="/Users">Utilisateurs</a></li>
+                <li class="breadcrumb-item active">Modifier</li>
+            </ol>
+        </nav>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="user-edit-card">
+                    <div class="user-edit-card-header">
+                        <h4><i class="bi bi-person-gear"></i> Modifier Utilisateur</h4>
+                    </div>
+
+                    <div class="user-edit-card-body">
+                        <form asp-action="Edit" method="post">
+                            @Html.AntiForgeryToken()
+                            <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label user-edit-label">Pr&eacute;nom</label>
+                                    <input asp-for="Prenom" class="form-control user-edit-input" required />
+                                    <span asp-validation-for="Prenom" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label user-edit-label">Nom</label>
+                                    <input asp-for="Nom" class="form-control user-edit-input" required />
+                                    <span asp-validation-for="Nom" class="text-danger small"></span>
                                 </div>
                             </div>
-                        </div>
 
-                        <div class="d-flex justify-content-between">
-                            <a href="/Users" class="btn btn-outline-secondary">
-                                <i class="bi bi-arrow-left"></i> Annuler
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check-lg"></i> Enregistrer
-                            </button>
-                        </div>
-                    </form>
+                            <div class="mb-3">
+                                <label class="form-label user-edit-label">Email</label>
+                                <input asp-for="Email" class="form-control user-edit-input" type="email" required />
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label user-edit-label">T&eacute;l&eacute;phone</label>
+                                <input asp-for="Telephone" class="form-control user-edit-input" />
+                                <span asp-validation-for="Telephone" class="text-danger small"></span>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label user-edit-label">Adresse</label>
+                                <input asp-for="Adresse" class="form-control user-edit-input" />
+                                <span asp-validation-for="Adresse" class="text-danger small"></span>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-8 mb-3">
+                                    <label class="form-label user-edit-label">Ville</label>
+                                    <input asp-for="Ville" class="form-control user-edit-input" />
+                                    <span asp-validation-for="Ville" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label user-edit-label">Code Postal</label>
+                                    <input asp-for="CodePostal" class="form-control user-edit-input" />
+                                    <span asp-validation-for="CodePostal" class="text-danger small"></span>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label user-edit-label">R&ocirc;le et statut</label>
+                                    <div class="user-edit-summary">
+                                        <div class="user-edit-summary-card">
+                                            <span class="user-edit-summary-label">R&ocirc;le actuel</span>
+                                            <div class="user-edit-summary-value">
+                                                <span class="user-edit-badge @(normalizedRole == RolePermissions.SuperAdminRole ? "user-edit-badge-role-superadmin" : normalizedRole == RolePermissions.AdminRole ? "user-edit-badge-role-admin" : "user-edit-badge-role-user")">@displayRole</span>
+                                            </div>
+                                            <div class="user-edit-summary-note">
+                                                Les changements de r&ocirc;le sensibles se font depuis la liste utilisateurs avec confirmation.
+                                                @if (canPromoteToAdmin)
+                                                {
+                                                    <span> Ce compte peut &ecirc;tre promu en Admin.</span>
+                                                }
+                                                else if (canDemoteToUser)
+                                                {
+                                                    <span> Ce compte peut &ecirc;tre r&eacute;trograd&eacute; en User.</span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <div class="user-edit-summary-card">
+                                            <span class="user-edit-summary-label">Statut du compte</span>
+                                            <div class="user-edit-summary-value">
+                                                <span class="user-edit-badge @(Model.Actif ? "user-edit-badge-status-active" : "user-edit-badge-status-inactive")">@(Model.Actif ? "Actif" : "Suspendu")</span>
+                                            </div>
+                                            <div class="user-edit-summary-note">
+                                                @(canToggleStatus
+                                                    ? "La suspension ou la reactivation de ce compte se fait depuis la liste utilisateurs avec confirmation."
+                                                    : "Ce statut est protege et ne peut pas etre modifie depuis cet ecran.")
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="user-edit-actions">
+                                <a href="/Users" class="user-edit-btn-secondary">
+                                    <i class="bi bi-arrow-left"></i> Annuler
+                                </a>
+                                <button type="submit" class="user-edit-btn">
+                                    <i class="bi bi-check-lg"></i> Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>

@@ -3,125 +3,395 @@
     ViewData["Title"] = "Commandes en Attente";
 }
 
-<div class="container">
-    <h1 class="mb-4"><i class="bi bi-hourglass-split"></i> Commandes en Attente de Validation</h1>
-
-    @if (Model == null || !Model.Any())
-    {
-        <div class="alert alert-success">
-            <i class="bi bi-check-circle"></i> Aucune commande en attente de validation.
-        </div>
+<style>
+    .cp-page {
+        --cp-primary: #6b4a2f;
+        --cp-secondary: #8b6b4c;
+        --cp-bg: #f5f1ea;
+        --cp-accent: #c8a27a;
+        --cp-success: #6fa36f;
+        --cp-danger: #d66a6a;
+        --cp-border: #e0d6c8;
+        --cp-soft: #e8dfd3;
+        --cp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--cp-bg);
+        color: var(--cp-primary);
     }
-    else
-    {
-        <div class="alert alert-info mb-4">
-            <i class="bi bi-info-circle"></i> <strong>@Model.Count</strong> commande(s) en attente de votre validation.
-        </div>
 
-        <div class="row">
-            @foreach (var commande in Model)
-            {
-                <div class="col-lg-6 mb-4">
-                    <div class="card border-warning">
-                        <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
-                            <strong>@commande.NumeroCommande</strong>
-                            <span>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</span>
-                        </div>
-                        <div class="card-body">
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <h6>Client</h6>
-                                    <p class="mb-1">@commande.NomClient</p>
-                                    <p class="mb-1 text-muted">@commande.EmailClient</p>
-                                    @if (!string.IsNullOrEmpty(commande.TelephoneClient))
-                                    {
-                                        <p class="mb-0 text-muted"><i class="bi bi-telephone"></i> @commande.TelephoneClient</p>
-                                    }
-                                </div>
-                                <div class="col-md-6">
-                                    <h6>Livraison</h6>
-                                    <p class="mb-1">@commande.AdresseLivraison</p>
-                                    <p class="mb-0">@commande.CodePostalLivraison @commande.VilleLivraison</p>
-                                </div>
+    .cp-shell {
+        padding: 1rem 0 1.25rem;
+    }
+
+    .cp-title {
+        margin: 0 0 1rem;
+        color: var(--cp-primary);
+        font-size: clamp(1.9rem, 3vw, 2.45rem);
+        font-weight: 800;
+        letter-spacing: 0.01em;
+    }
+
+    .cp-title i {
+        margin-right: 0.45rem;
+        color: var(--cp-accent);
+    }
+
+    .cp-alert {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid var(--cp-border);
+        border-radius: 18px;
+        background: #fffdf9;
+        box-shadow: var(--cp-shadow);
+        color: #5a4b40;
+    }
+
+    .cp-alert strong,
+    .cp-alert i {
+        color: var(--cp-primary);
+    }
+
+    .cp-grid {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+    }
+
+    .cp-card {
+        height: 100%;
+        border: 1px solid var(--cp-border);
+        border-radius: 22px;
+        background: #ffffff;
+        box-shadow: var(--cp-shadow);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cp-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--cp-accent);
+    }
+
+    .cp-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.95rem 1rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+    }
+
+    .cp-card-header strong {
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+    }
+
+    .cp-card-body {
+        padding: 1rem;
+    }
+
+    .cp-card-footer {
+        padding: 0.95rem 1rem 1rem;
+        border-top: 1px solid var(--cp-border);
+        background: #fffaf4;
+    }
+
+    .cp-section-title {
+        margin: 0 0 0.55rem;
+        color: var(--cp-primary);
+        font-size: 0.83rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .cp-text-muted {
+        color: #7a6a5f;
+    }
+
+    .cp-lines p {
+        margin-bottom: 0.35rem;
+        color: #54483e;
+    }
+
+    .cp-item-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border: 1px solid var(--cp-border);
+        border-radius: 16px;
+        overflow: hidden;
+        background: #fffdf9;
+    }
+
+    .cp-item-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1px solid var(--cp-border);
+        color: #4f4339;
+    }
+
+    .cp-item-list li:last-child {
+        border-bottom: 0;
+    }
+
+    .cp-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 0.95rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--cp-border);
+    }
+
+    .cp-summary strong {
+        color: var(--cp-primary);
+    }
+
+    .cp-note {
+        margin-top: 0.95rem;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid var(--cp-border);
+        border-radius: 16px;
+        background: #f8f3eb;
+        color: #5c4d42;
+    }
+
+    .cp-btn,
+    .cp-btn-secondary,
+    .cp-btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.6rem;
+        padding: 0.66rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cp-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .cp-btn:hover,
+    .cp-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cp-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .cp-btn-secondary {
+        background: #e8dfd3;
+        border-color: #e0d6c8;
+        color: var(--cp-primary);
+    }
+
+    .cp-btn-secondary:hover,
+    .cp-btn-secondary:focus {
+        color: var(--cp-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cp-shadow);
+    }
+
+    .cp-btn-danger {
+        background: rgba(214, 106, 106, 0.14);
+        border-color: rgba(214, 106, 106, 0.3);
+        color: var(--cp-danger);
+    }
+
+    .cp-btn-danger:hover,
+    .cp-btn-danger:focus {
+        color: var(--cp-danger);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cp-shadow);
+        background: rgba(214, 106, 106, 0.18);
+    }
+
+    .cp-modal .modal-content {
+        border: 1px solid var(--cp-border);
+        border-radius: 22px;
+        background: #fffdf9;
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.1);
+    }
+
+    .cp-modal .modal-header {
+        border-bottom: 1px solid var(--cp-border);
+        background: #f8f3eb;
+        color: var(--cp-primary);
+    }
+
+    .cp-modal .modal-footer {
+        border-top: 1px solid var(--cp-border);
+        background: #fffaf4;
+    }
+
+    .cp-modal .form-label {
+        color: var(--cp-primary);
+        font-weight: 700;
+    }
+
+    .cp-modal .form-control {
+        border: 1px solid var(--cp-border);
+        border-radius: 14px;
+        background: #ffffff;
+        color: #4f4339;
+        box-shadow: none;
+    }
+
+    .cp-modal .form-control:focus {
+        border-color: var(--cp-secondary);
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    @@media (max-width: 575px) {
+        .cp-shell {
+            padding-top: 0.8rem;
+        }
+    }
+</style>
+
+<div class="cp-page">
+    <div class="container cp-shell">
+        <h1 class="cp-title"><i class="bi bi-hourglass-split"></i>Commandes en attente de validation</h1>
+
+        @if (Model == null || !Model.Any())
+        {
+            <div class="cp-alert">
+                <i class="bi bi-check-circle"></i> Aucune commande en attente de validation.
+            </div>
+        }
+        else
+        {
+            <div class="cp-alert">
+                <i class="bi bi-info-circle"></i> <strong>@Model.Count</strong> commande(s) en attente de votre validation.
+            </div>
+
+            <div class="row cp-grid">
+                @foreach (var commande in Model)
+                {
+                    <div class="col-lg-6">
+                        <div class="cp-card">
+                            <div class="cp-card-header">
+                                <strong>@commande.NumeroCommande</strong>
+                                <span>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</span>
                             </div>
 
-                            <h6>Articles (@commande.Items.Sum(i => i.Quantite))</h6>
-                            <ul class="list-group list-group-flush mb-3">
-                                @foreach (var item in commande.Items.Take(3))
-                                {
-                                    <li class="list-group-item d-flex justify-content-between align-items-center py-2">
-                                        <span>@item.NomProduit @(item.Taille != null ? $"({item.Taille})" : "") x@item.Quantite</span>
-                                        <span>@((item.Prix * item.Quantite).ToString("N2")) DH</span>
-                                    </li>
-                                }
-                                @if (commande.Items.Count > 3)
-                                {
-                                    <li class="list-group-item text-muted py-2">
-                                        ... et @(commande.Items.Count - 3) autres articles
-                                    </li>
-                                }
-                            </ul>
+                            <div class="cp-card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-6 mb-3 mb-md-0 cp-lines">
+                                        <h6 class="cp-section-title">Client</h6>
+                                        <p class="mb-1">@commande.NomClient</p>
+                                        <p class="mb-1 cp-text-muted">@commande.EmailClient</p>
+                                        @if (!string.IsNullOrEmpty(commande.TelephoneClient))
+                                        {
+                                            <p class="mb-0 cp-text-muted"><i class="bi bi-telephone"></i> @commande.TelephoneClient</p>
+                                        }
+                                    </div>
 
-                            <div class="d-flex justify-content-between align-items-center border-top pt-3">
-                                <h5 class="mb-0">Total: <strong>@commande.Total.ToString("N2") DH</strong></h5>
-                            </div>
-
-                            @if (!string.IsNullOrEmpty(commande.Notes))
-                            {
-                                <div class="alert alert-light mt-3 mb-0">
-                                    <small><i class="bi bi-chat-left-text"></i> @commande.Notes</small>
-                                </div>
-                            }
-                        </div>
-                        <div class="card-footer">
-                            <div class="row g-2">
-                                <div class="col-6">
-                                    <form asp-action="Approve" asp-route-id="@commande.Id" method="post">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-success w-100">
-                                            <i class="bi bi-check-lg"></i> Approuver
-                                        </button>
-                                    </form>
-                                </div>
-                                <div class="col-6">
-                                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal@(commande.Id)">
-                                        <i class="bi bi-x-lg"></i> Refuser
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Modal de refus -->
-                <div class="modal fade" id="rejectModal@(commande.Id)" tabindex="-1">
-                    <div class="modal-dialog">
-                        <div class="modal-content">
-                            <form asp-action="Reject" asp-route-id="@commande.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                <div class="modal-header">
-                                    <h5 class="modal-title">Refuser la commande @commande.NumeroCommande</h5>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <div class="mb-3">
-                                        <label class="form-label">Motif du refus (optionnel)</label>
-                                        <textarea name="motif" class="form-control" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande..."></textarea>
+                                    <div class="col-md-6 cp-lines">
+                                        <h6 class="cp-section-title">Livraison</h6>
+                                        <p class="mb-1">@commande.AdresseLivraison</p>
+                                        <p class="mb-0">@commande.CodePostalLivraison @commande.VilleLivraison</p>
                                     </div>
                                 </div>
-                                <div class="modal-footer">
-                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                    <button type="submit" class="btn btn-danger">Confirmer le refus</button>
+
+                                <h6 class="cp-section-title">Articles (@commande.Items.Sum(i => i.Quantite))</h6>
+                                <ul class="cp-item-list mb-0">
+                                    @foreach (var item in commande.Items.Take(3))
+                                    {
+                                        <li>
+                                            <span>@item.NomProduit @(item.Taille != null ? $"({item.Taille})" : "") x@item.Quantite</span>
+                                            <strong>@((item.Prix * item.Quantite).ToString("N2")) DH</strong>
+                                        </li>
+                                    }
+                                    @if (commande.Items.Count > 3)
+                                    {
+                                        <li class="cp-text-muted">
+                                            <span>... et @(commande.Items.Count - 3) autres articles</span>
+                                            <span></span>
+                                        </li>
+                                    }
+                                </ul>
+
+                                <div class="cp-summary">
+                                    <span>Total</span>
+                                    <strong>@commande.Total.ToString("N2") DH</strong>
                                 </div>
-                            </form>
+
+                                @if (!string.IsNullOrEmpty(commande.Notes))
+                                {
+                                    <div class="cp-note">
+                                        <small><i class="bi bi-chat-left-text"></i> @commande.Notes</small>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="cp-card-footer">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <form asp-action="Approve" asp-route-id="@commande.Id" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="cp-btn w-100">
+                                                <i class="bi bi-check-lg"></i> Approuver
+                                            </button>
+                                        </form>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button" class="cp-btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal@(commande.Id)">
+                                            <i class="bi bi-x-lg"></i> Refuser
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                </div>
-            }
-        </div>
-    }
 
-    <a href="/Commandes/All" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Toutes les commandes
-    </a>
+                    <div class="modal fade cp-modal" id="rejectModal@(commande.Id)" tabindex="-1">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form asp-action="Reject" asp-route-id="@commande.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Refuser la commande @commande.NumeroCommande</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <div class="mb-3">
+                                            <label class="form-label">Motif du refus (optionnel)</label>
+                                            <textarea name="motif" class="form-control" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande..."></textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="cp-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                                        <button type="submit" class="cp-btn-danger">Confirmer le refus</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <a href="/Commandes/All" class="cp-btn-secondary mt-3">
+            <i class="bi bi-arrow-left"></i> Toutes les commandes
+        </a>
+    </div>
 </div>

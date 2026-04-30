@@ -1,141 +1,248 @@
 @model List<BoutiqueApp.Models.Produit>
 
-@{ ViewData["Title"] = "Produits"; }
+@{
+    ViewData["Title"] = "Produits";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    var isPromotionsPage = string.Equals(currentAction, "Promotions", StringComparison.OrdinalIgnoreCase);
+
+    const string defaultProductImage = "/images/default-shoe.jpg";
+
+    string ResolveProductImage(BoutiqueApp.Models.Produit product)
+    {
+        var image = product.Images?.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i));
+        return string.IsNullOrWhiteSpace(image) ? defaultProductImage : image;
+    }
+
+    string GetProductImageFitClass(string? imagePath)
+    {
+        var lower = (imagePath ?? string.Empty).ToLowerInvariant();
+
+        if (lower.Contains("lifestyle")
+            || lower.Contains("lookbook")
+            || lower.Contains("editorial")
+            || lower.Contains("campaign")
+            || lower.Contains("model")
+            || lower.Contains("outfit"))
+        {
+            return "product-image-cover";
+        }
+
+        if (lower.Contains("postimg.")
+            || lower.Contains("default-shoe")
+            || lower.Contains("shoe.jpg")
+            || lower.EndsWith(".webp")
+            || lower.EndsWith(".png")
+            || lower.EndsWith(".jpg")
+            || lower.EndsWith(".jpeg"))
+        {
+            return "product-image-contain";
+        }
+
+        return "product-image-contain";
+    }
+}
 
 <style>
     .products-header {
-        background: #f7f1e8;
+        background:
+            radial-gradient(circle at top right, rgba(183, 149, 98, 0.2), transparent 30%),
+            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.08), transparent 28%),
+            linear-gradient(180deg, #f8f1e8 0%, #f2e7d8 100%);
         color: #1f1712;
-        padding: 34px 18px;
+        padding: 24px 18px;
         text-align: center;
         position: relative;
         overflow: hidden;
-        min-height: 214px;
+        min-height: 168px;
         display: flex;
         align-items: center;
         justify-content: center;
+        border-radius: 26px;
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        box-shadow: 0 18px 32px rgba(31, 23, 18, 0.08);
     }
 
     .products-header::before {
-        content: '';
+        content: "";
         position: absolute;
-        top: 50%;
-        right: min(9vw, 90px);
-        width: min(25vw, 250px);
-        aspect-ratio: 1 / 1.04;
-        background: #fffdf9;
-        border-radius: 24px;
-        border: 1px solid rgba(31, 23, 18, 0.08);
-        box-shadow: 0 18px 34px rgba(31, 23, 18, 0.08);
-        transform: translateY(-50%) rotate(-8deg);
-        animation: float 6s ease-in-out infinite;
+        top: -48px;
+        right: -32px;
+        width: min(22vw, 190px);
+        aspect-ratio: 1 / 1;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.08) 44%, rgba(255, 255, 255, 0) 74%);
+        border-radius: 50%;
+        transform: none;
+        animation: none;
     }
 
     .products-header::after {
-        content: '';
+        content: "";
         position: absolute;
-        bottom: 18px;
-        left: min(8vw, 70px);
-        width: min(16vw, 138px);
-        height: 8px;
-        background: rgba(111, 75, 51, 0.18);
-        border-radius: 999px;
-        filter: blur(2px);
-        animation: float 8s ease-in-out infinite;
-        animation-delay: 2s;
-    }
-
-    @@keyframes float {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(30px); }
+        bottom: -48px;
+        left: min(7vw, 52px);
+        width: min(18vw, 146px);
+        height: min(18vw, 146px);
+        background: radial-gradient(circle, rgba(183, 149, 98, 0.24) 0%, rgba(183, 149, 98, 0) 70%);
+        border-radius: 50%;
+        filter: blur(1px);
+        animation: none;
     }
 
     .products-header-content {
         position: relative;
         z-index: 1;
-        max-width: 680px;
+        max-width: 36rem;
         margin: 0 auto;
     }
 
     .products-header h1 {
-        font-size: 2.18rem;
+        font-size: clamp(1.9rem, 3vw, 2.35rem);
         font-weight: 700;
-        margin-bottom: 6px;
+        margin-bottom: 0.45rem;
+        letter-spacing: 0.02em;
         color: #1f1712;
     }
 
+    .products-header h1 i {
+        color: #b79562;
+        margin-right: 0.25rem;
+        font-size: 0.92em;
+    }
+
     .products-header p {
-        font-size: 0.98rem;
+        max-width: 32rem;
+        margin: 0 auto;
+        font-size: 0.95rem;
+        line-height: 1.65;
         margin-bottom: 0;
         color: #6f6257;
+    }
+
+    .products-shell {
+        padding: 1.15rem 0 1.55rem;
+    }
+
+    .products-layout {
+        --bs-gutter-x: 1.15rem;
+        --bs-gutter-y: 1rem;
+    }
+
+    .products-sidebar {
+        align-self: flex-start;
     }
 
     .category-toggle {
         cursor: pointer;
         user-select: none;
-        transition: all 0.3s ease;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .category-toggle:hover {
-        background-color: #f7efe3 !important;
+        background-color: #f6edde !important;
     }
-    
+
     .subcategories {
         display: none;
         max-height: 0;
         overflow: hidden;
+        padding-top: 0.4rem;
         transition: max-height 0.3s ease;
     }
-    
+
     .subcategories.show {
         display: block;
         max-height: 500px;
     }
-    
+
     .category-icon {
         transition: transform 0.2s ease;
     }
-    
+
     .category-icon.expanded {
         transform: rotate(90deg);
     }
 
     .filter-card {
-        border-radius: 16px;
+        position: sticky;
+        top: 96px;
+        border-radius: 24px;
         border: 1px solid rgba(31, 23, 18, 0.08);
-        background: #fffdf9;
-        box-shadow: 0 10px 20px rgba(31, 23, 18, 0.05);
+        background: linear-gradient(180deg, #fffdfa 0%, #f7efe4 100%);
+        box-shadow: 0 14px 28px rgba(31, 23, 18, 0.07);
+        overflow: hidden;
     }
 
     .filter-header {
         background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
         color: #fffaf3;
-        padding: 13px 15px;
-        border-radius: 16px 16px 0 0;
-        font-weight: 600;
+        padding: 14px 16px;
+        border-radius: 24px 24px 0 0;
+        font-size: 0.83rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
 
     .filter-card .p-3 {
-        padding: 0.95rem !important;
+        padding: 1rem !important;
     }
 
     .filter-card h6 {
-        font-size: 0.9rem;
+        font-size: 0.84rem;
         margin-bottom: 0.8rem !important;
-        letter-spacing: 0.02em;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #5a4433;
+    }
+
+    .filter-card hr {
+        border-color: rgba(111, 75, 51, 0.12);
+        opacity: 1;
+    }
+
+    .filter-card .list-group {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
     }
 
     .filter-card .list-group-item {
-        padding: 0.72rem 0.88rem;
-        font-size: 0.92rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-height: 2.9rem;
+        padding: 0.78rem 0.88rem;
+        font-size: 0.9rem;
+        border: 1px solid rgba(111, 75, 51, 0.1) !important;
+        border-radius: 16px !important;
+        background: rgba(255, 252, 247, 0.88);
+        color: #2a1a12;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .filter-card .list-group-item a {
+        color: inherit;
+    }
+
+    .filter-card .list-group-item i,
+    .filter-card .category-icon {
+        color: #9c7548;
+    }
+
+    .filter-card .list-group-item:hover {
+        background: #f6edde;
+        border-color: rgba(111, 75, 51, 0.18) !important;
+        box-shadow: 0 8px 18px rgba(31, 23, 18, 0.07);
+        transform: translateY(-1px);
     }
 
     .filter-card .list-group-item.active,
     .filter-card .list-group-item.active:hover,
     .filter-card .list-group-item.active:focus {
-        background: #5A3825 !important;
-        border-color: #5A3825 !important;
-        color: #ffffff !important;
+        background: linear-gradient(135deg, #2a1a12 0%, #6f4b33 100%) !important;
+        border-color: #5b3a28 !important;
+        box-shadow: 0 12px 20px rgba(31, 23, 18, 0.14);
+        color: #fffaf3 !important;
     }
 
     .filter-card .list-group-item.active a,
@@ -146,74 +253,197 @@
 
     .filter-card .list-group-item.active:hover,
     .filter-card .list-group-item.active:focus {
-        background: #3A2418 !important;
-        border-color: #3A2418 !important;
+        background: linear-gradient(135deg, #241710 0%, #5a3927 100%) !important;
+        border-color: #4f3223 !important;
     }
 
     .filter-card .list-group-item.ps-5 {
-        padding-left: 2.4rem !important;
+        padding-left: 2.55rem !important;
+    }
+
+    .subcategories .list-group-item {
+        background: #f8f1e7;
     }
 
     .product-card {
-        transition: all 0.3s ease;
-        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 390px;
+        transition: transform 0.28s ease, box-shadow 0.28s ease;
+        border-radius: 24px;
         border: 1px solid rgba(31, 23, 18, 0.08);
-        background: #fffdf9;
+        background: linear-gradient(180deg, #fffdfa 0%, #faf4ea 100%);
         overflow: hidden;
+        box-shadow: 0 14px 28px rgba(31, 23, 18, 0.075);
     }
 
     .product-card:hover {
         transform: translateY(-6px);
-        box-shadow: 0 16px 28px rgba(31, 23, 18, 0.12);
+        box-shadow: 0 24px 42px rgba(31, 23, 18, 0.15);
     }
 
     .product-img {
-        background: #f7f1e8;
-        height: 216px;
+        position: relative;
+        height: 240px;
+        padding: 0;
+        background: #f3e7d7;
+        border-bottom: 1px solid rgba(111, 75, 51, 0.08);
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
-        overflow: hidden;
+    }
+
+    .product-img.product-img-contain-mode {
+        padding: 1rem 1.1rem;
+        background: linear-gradient(180deg, #f5efe6 0%, #ede2d2 100%);
+    }
+
+    .product-img.product-img-cover-mode {
+        padding: 0;
+        background: #e8dbc9;
     }
 
     .product-img img {
-        max-width: 88%;
-        max-height: 88%;
+        position: relative;
+        z-index: 1;
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        max-width: 100%;
+        max-height: 100%;
+        margin: 0;
+        padding: 0;
+        object-position: center center;
+        transform-origin: center center;
+    }
+
+    .product-img img.product-image-cover {
+        object-fit: cover;
+        max-height: none;
+        transform: scale(1.02);
+        filter: none;
+    }
+
+    .product-img img.product-image-contain {
         object-fit: contain;
+        max-height: 188px;
+        transform: scale(1.06);
+        filter: drop-shadow(0 14px 20px rgba(84, 58, 41, 0.08));
     }
 
     .product-card .card-body {
-        padding: 0.95rem 0.95rem 0.9rem;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.5rem;
+        padding: 0.72rem 0.88rem 0.88rem;
+    }
+
+    .product-card-main {
+        display: flex;
+        flex-direction: column;
+        gap: 0.46rem;
+    }
+
+    .product-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 0.14rem;
     }
 
     .product-card .card-title {
-        font-size: 1rem;
-        margin-bottom: 0.38rem;
+        font-size: 0.99rem;
+        line-height: 1.25;
+        margin-bottom: 0;
+        min-height: calc(1.25em * 2);
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
     }
 
-    .product-card .small {
-        font-size: 0.8rem;
+    .product-brand {
+        margin: 0;
+        color: #7b6b5d;
+        font-size: 0.77rem;
+        font-weight: 600;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 1;
+        overflow: hidden;
+    }
+
+    .product-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.34rem;
+        min-height: 1.9rem;
+        align-items: flex-start;
     }
 
     .product-card .badge.bg-primary,
     .product-card .badge.text-bg-primary {
-        background: #C19A6B !important;
-        color: #2A1A12 !important;
+        background: #c19a6b !important;
+        color: #2a1a12 !important;
+        padding: 0.34rem 0.56rem;
+        border-radius: 999px;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
 
     .product-card .badge.bg-secondary,
     .product-card .badge.text-bg-secondary {
-        background: #E8DCC8 !important;
-        color: #2A1A12 !important;
+        background: #e8dcc8 !important;
+        color: #2a1a12 !important;
+        padding: 0.34rem 0.56rem;
+        border-radius: 999px;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
 
     .product-badge {
+        position: relative;
+        z-index: 2;
         background: linear-gradient(135deg, #6f4b33 0%, #c6a47a 100%);
         color: white;
         padding: 5px 10px;
         border-radius: 999px;
         font-size: 0.76rem;
         font-weight: 600;
+    }
+
+    .product-card-bottom {
+        display: flex;
+        flex-direction: column;
+        gap: 0.55rem;
+        margin-top: auto;
+        padding-top: 0.08rem;
+    }
+
+    .product-price-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.08rem;
+    }
+
+    .product-price-box del {
+        color: #9d8a79;
+        font-size: 0.8rem;
+    }
+
+    .product-current-price {
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.2;
+        color: #20150f;
     }
 
     .empty-state {
@@ -232,47 +462,82 @@
     }
 
     .filter-active-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
         background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
         color: #fffaf3;
-        padding: 0.44rem 0.86rem;
+        padding: 0.52rem 0.9rem;
         border-radius: 50px;
         font-weight: 600;
         font-size: 0.88rem;
+        box-shadow: 0 10px 18px rgba(31, 23, 18, 0.12);
     }
 
     .filter-active-badge .btn-close {
         filter: brightness(0) invert(1);
     }
 
-    .product-card .h5,
-    .product-card h5 {
-        font-size: 1.08rem;
+    .product-card .btn.btn-sm {
+        width: 100%;
+        min-height: 2.58rem;
+        padding: 0.62rem 0.88rem;
+        border-radius: 999px;
+        border: 1px solid #2a1a12;
+        background: linear-gradient(135deg, #2a1a12 0%, #6f4b33 100%);
+        color: #fffaf3 !important;
+        box-shadow: 0 12px 18px rgba(31, 23, 18, 0.12);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
     }
 
-    .product-card .btn.btn-sm {
-        padding: 0.5rem 0.78rem;
-        font-size: 0.82rem;
+    .product-card .btn.btn-sm:hover,
+    .product-card .btn.btn-sm:focus {
+        border-color: #1f130d;
+        background: linear-gradient(135deg, #1f130d 0%, #5a3927 100%);
+        color: #fffaf3 !important;
+        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.16);
+        transform: translateY(-1px);
     }
 
     @@media (max-width: 991px) {
         .products-header {
-            padding: 30px 16px;
-            min-height: 192px;
+            padding: 22px 16px;
+            min-height: 156px;
+            border-radius: 24px;
         }
 
         .products-header::before {
-            width: min(30vw, 210px);
+            width: min(24vw, 170px);
         }
 
         .products-header h1 {
-            font-size: 1.96rem;
+            font-size: 1.78rem;
+        }
+
+        .products-shell {
+            padding: 1rem 0 1.4rem;
+        }
+
+        .filter-card {
+            position: static;
+        }
+
+        .product-card {
+            min-height: 382px;
         }
     }
 
     @@media (max-width: 575px) {
         .products-header {
-            padding: 24px 14px;
-            min-height: 170px;
+            padding: 20px 14px;
+            min-height: 144px;
+            border-radius: 20px;
         }
 
         .products-header::before,
@@ -281,43 +546,57 @@
         }
 
         .products-header h1 {
-            font-size: 1.72rem;
+            font-size: 1.5rem;
+        }
+
+        .products-shell {
+            padding: 0.95rem 0 1.25rem;
         }
 
         .product-img {
-            height: 196px;
+            height: 240px;
+        }
+
+        .product-card {
+            min-height: auto;
+            border-radius: 22px;
+        }
+
+        .filter-card {
+            border-radius: 20px;
+        }
+
+        .filter-header {
+            border-radius: 20px 20px 0 0;
         }
 
         .filter-card .p-3 {
-            padding: 0.85rem !important;
+            padding: 0.82rem !important;
         }
     }
 </style>
 
-<!-- Products Header -->
 <div class="products-header">
     <div class="products-header-content">
         <h1><i class="bi bi-grid"></i> Nos Produits</h1>
-        <p>Explorez notre collection complète de vêtements et accessoires de qualité</p>
+        <p>Explorez notre collection de chaussures et sandales en cuir dans une pr&eacute;sentation plus compacte et premium.</p>
     </div>
 </div>
 
-<div class="container py-4">
-    <div class="row">
-        <!-- Sidebar Filtres -->
-        <div class="col-lg-3 mb-3">
+<div class="container products-shell">
+    <div class="row products-layout">
+        <div class="col-lg-3 mb-3 mb-lg-0 products-sidebar">
             <div class="filter-card">
                 <div class="filter-header">
                     <i class="bi bi-funnel"></i> Filtres
                 </div>
                 <div class="p-3">
-                    <!-- Filtre par Catégorie -->
-                    <h6 class="mb-3 fw-bold">Catégories</h6>
+                    <h6 class="mb-3 fw-bold">Cat&eacute;gories</h6>
                     <div class="list-group list-group-flush">
                         <a href="/Produits" class="list-group-item list-group-item-action @(string.IsNullOrEmpty(ViewBag.Categorie) ? "active" : "")">
                             <i class="bi bi-x-circle"></i> Tous les produits
                         </a>
-                        
+
                         @if (ViewBag.MainCategories != null)
                         {
                             @foreach (var mainCategory in ViewBag.MainCategories)
@@ -331,13 +610,13 @@
                                         </a>
                                         <i class="bi bi-chevron-right category-icon" id="icon-@mainCategory.Id"></i>
                                     </div>
-                                    
+
                                     @if (ViewBag.CategorySubcategories != null && ViewBag.CategorySubcategories.ContainsKey(mainCategory.Id))
                                     {
                                         <div class="subcategories" id="subcategories-@mainCategory.Id">
                                             @foreach (var subCategory in ViewBag.CategorySubcategories[mainCategory.Id])
                                             {
-                                                <a href="/Produits?categorie=@subCategory.Nom" 
+                                                <a href="/Produits?categorie=@subCategory.Nom"
                                                    class="list-group-item list-group-item-action ps-5 @(ViewBag.Categorie == subCategory.Nom ? "active" : "")">
                                                     <i class="bi bi-tag"></i> @subCategory.Nom
                                                 </a>
@@ -351,10 +630,9 @@
 
                     <hr class="my-3">
 
-                    <!-- Filtre Promotions -->
                     <h6 class="mb-3 fw-bold">Promotions</h6>
                     <div class="list-group list-group-flush">
-                        <a href="/Produits/Promotions" class="list-group-item list-group-item-action">
+                        <a href="/Produits/Promotions" class="list-group-item list-group-item-action @(isPromotionsPage ? "active" : "")">
                             <i class="bi bi-tag"></i> Articles en promotion
                         </a>
                     </div>
@@ -362,8 +640,7 @@
             </div>
         </div>
 
-        <!-- Produits -->
-        <div class="col-lg-9">
+        <div class="col-lg-9 products-content">
             @if (!string.IsNullOrEmpty(ViewBag.Categorie))
             {
                 <div class="mb-3">
@@ -380,53 +657,67 @@
             {
                 <div class="empty-state">
                     <i class="bi bi-inbox"></i>
-                    <h4>Aucun produit trouvé</h4>
-                    <p class="text-muted">Essayez de modifier votre filtre ou explorez d'autres catégories</p>
+                    <h4>Aucun produit trouv&eacute;</h4>
+                    <p class="text-muted">Essayez de modifier votre filtre ou explorez d&rsquo;autres cat&eacute;gories.</p>
                 </div>
             }
             else
             {
-                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+                <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 products-grid">
                     @foreach (var p in Model)
                     {
+                        var productImage = ResolveProductImage(p);
+                        var productImageFitClass = GetProductImageFitClass(productImage);
+                        var productImageAreaClass = productImageFitClass == "product-image-cover"
+                            ? "product-img product-img-cover-mode"
+                            : "product-img product-img-contain-mode";
+
                         <div class="col">
                             <div class="card product-card h-100">
-                                <div class="product-img position-relative">
+                                <div class="@productImageAreaClass">
                                     @if (p.EnPromotion && p.PrixPromo.HasValue)
                                     {
                                         <span class="position-absolute top-0 end-0 product-badge m-2">
                                             -@Math.Round(((p.Prix - p.PrixPromo.Value) / p.Prix * 100))%
                                         </span>
                                     }
-                                    <img src="@(p.Images.FirstOrDefault() ?? "/images/placeholder.jpg")" alt="@p.Nom">
+                                    <img src="@productImage" alt="@p.Nom" class="@productImageFitClass" loading="lazy" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
                                 </div>
-                                <div class="card-body d-flex flex-column">
-                                    <h5 class="card-title">@p.Nom</h5>
-                                    <p class="text-muted small mb-2">@p.Marque</p>
-                                    
-                                    <div class="mb-3">
-                                        <span class="badge bg-primary">@p.Categorie</span>
-                                        @if (!string.IsNullOrEmpty(p.SousCategorie))
-                                        {
-                                            <span class="badge bg-secondary">@p.SousCategorie</span>
-                                        }
+                                <div class="card-body">
+                                    <div class="product-card-main">
+                                        <div class="product-copy">
+                                            <h5 class="card-title">@p.Nom</h5>
+                                            <p class="product-brand">@(!string.IsNullOrWhiteSpace(p.Marque) ? p.Marque : "Maison Cuir")</p>
+                                        </div>
+
+                                        <div class="product-meta">
+                                            <span class="badge bg-primary">@p.Categorie</span>
+                                            @if (!string.IsNullOrEmpty(p.SousCategorie))
+                                            {
+                                                <span class="badge bg-secondary">@p.SousCategorie</span>
+                                            }
+                                        </div>
                                     </div>
 
-                                    @if (p.EnPromotion && p.PrixPromo.HasValue)
-                                    {
-                                        <p class="mb-3">
-                                            <del class="text-muted">@p.Prix.ToString("N2") DH</del>
-                                            <span class="text-danger fw-bold h5">@p.PrixPromo.Value.ToString("N2") DH</span>
-                                        </p>
-                                    }
-                                    else
-                                    {
-                                        <p class="fw-bold h5 mb-3">@p.Prix.ToString("N2") DH</p>
-                                    }
-                                    
-                                    <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm mt-auto">
-                                        <i class="bi bi-eye"></i> Voir détails
-                                    </a>
+                                    <div class="product-card-bottom">
+                                        @if (p.EnPromotion && p.PrixPromo.HasValue)
+                                        {
+                                            <div class="product-price-box">
+                                                <del>@p.Prix.ToString("N2") DH</del>
+                                                <span class="product-current-price text-danger">@p.PrixPromo.Value.ToString("N2") DH</span>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="product-price-box">
+                                                <span class="product-current-price">@p.Prix.ToString("N2") DH</span>
+                                            </div>
+                                        }
+
+                                        <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i> Voir d&eacute;tails
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -439,15 +730,13 @@
 
 <script>
     function toggleSubcategories(categoryId, event) {
-        // Only toggle if clicking on the chevron/icon area, not the text
         if (event.target.closest('.category-icon') || event.target.closest('.bi-chevron-right')) {
             event.preventDefault();
             event.stopPropagation();
-            
+
             const subcategoryDiv = document.getElementById('subcategories-' + categoryId);
             const icon = document.getElementById('icon-' + categoryId);
-            
-            // Close all other open subcategories
+
             document.querySelectorAll('.subcategories.show').forEach(openDiv => {
                 if (openDiv.id !== 'subcategories-' + categoryId) {
                     openDiv.classList.remove('show');
@@ -458,17 +747,15 @@
                     }
                 }
             });
-            
-            // Toggle current category
+
             if (subcategoryDiv) {
                 subcategoryDiv.classList.toggle('show');
                 icon.classList.toggle('expanded');
             }
         }
     }
-    
+
     document.addEventListener('DOMContentLoaded', function() {
-        // Auto-expand parent if a subcategory is currently active
         const activeSubcategory = document.querySelector('.subcategories .active');
         if (activeSubcategory) {
             const subcategoryDiv = activeSubcategory.closest('.subcategories');
@@ -481,35 +768,29 @@
                 }
             }
         }
-        
-        // Add click handlers to chevron icons
+
         document.querySelectorAll('.category-icon').forEach(icon => {
             icon.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
-                
-                const categoryToggle = this.closest('.category-toggle');
-                if (categoryToggle) {
-                    const categoryId = this.id.replace('icon-', '');
-                    const subcategoryDiv = document.getElementById('subcategories-' + categoryId);
-                    
-                    if (subcategoryDiv) {
-                        // Close all other open subcategories
-                        document.querySelectorAll('.subcategories.show').forEach(openDiv => {
-                            if (openDiv.id !== 'subcategories-' + categoryId) {
-                                openDiv.classList.remove('show');
-                                const otherIconId = openDiv.id.replace('subcategories-', 'icon-');
-                                const otherIcon = document.getElementById(otherIconId);
-                                if (otherIcon) {
-                                    otherIcon.classList.remove('expanded');
-                                }
+
+                const categoryId = this.id.replace('icon-', '');
+                const subcategoryDiv = document.getElementById('subcategories-' + categoryId);
+
+                if (subcategoryDiv) {
+                    document.querySelectorAll('.subcategories.show').forEach(openDiv => {
+                        if (openDiv.id !== 'subcategories-' + categoryId) {
+                            openDiv.classList.remove('show');
+                            const otherIconId = openDiv.id.replace('subcategories-', 'icon-');
+                            const otherIcon = document.getElementById(otherIconId);
+                            if (otherIcon) {
+                                otherIcon.classList.remove('expanded');
                             }
-                        });
-                        
-                        // Toggle current category
-                        subcategoryDiv.classList.toggle('show');
-                        this.classList.toggle('expanded');
-                    }
+                        }
+                    });
+
+                    subcategoryDiv.classList.toggle('show');
+                    this.classList.toggle('expanded');
                 }
             });
         });

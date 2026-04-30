@@ -1,233 +1,546 @@
 @model BoutiqueApp.Models.Commande
 @{
-    ViewData["Title"] = "Détails Commande";
+    ViewData["Title"] = "Details Commande";
+
+    string GetOrderStatusLabel(string status) => status switch
+    {
+        "EnAttente" => "En attente de validation",
+        "Approuvee" => "Approuvee - En attente de paiement",
+        "Payee" => "Payee",
+        "EnPreparation" => "En preparation",
+        "Expediee" => "Expediee",
+        "Livree" => "Livree",
+        "Refusee" => "Refusee",
+        "Annulee" => "Annulee",
+        _ => status
+    };
+
+    string GetOrderStatusClass(string status) => status switch
+    {
+        "EnAttente" => "cd-status-warm",
+        "Livree" => "cd-status-success",
+        "Refusee" or "Annulee" => "cd-status-danger",
+        _ => "cd-status-muted"
+    };
+
+    string GetPaymentStatusLabel(string status) => status switch
+    {
+        "NonPaye" => "Non paye",
+        "EnAttente" => "En attente",
+        "Paye" => "Paye",
+        "Rembourse" => "Rembourse",
+        _ => status
+    };
+
+    string GetPaymentStatusClass(string status) => status switch
+    {
+        "Paye" => "cd-status-success",
+        "NonPaye" => "cd-status-danger",
+        "EnAttente" => "cd-status-warm",
+        _ => "cd-status-muted"
+    };
 }
 
-<div class="container">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/Commandes">Mes Commandes</a></li>
-            <li class="breadcrumb-item active">@Model.NumeroCommande</li>
-        </ol>
-    </nav>
+<style>
+    .cd-page {
+        --cd-primary: #6b4a2f;
+        --cd-secondary: #8b6b4c;
+        --cd-bg: #f5f1ea;
+        --cd-accent: #c8a27a;
+        --cd-success: #6fa36f;
+        --cd-danger: #d66a6a;
+        --cd-border: #e0d6c8;
+        --cd-soft: #e8dfd3;
+        --cd-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--cd-bg);
+        color: var(--cd-primary);
+    }
 
-    <div class="row">
-        <div class="col-lg-8">
-            <div class="card mb-4">
-                <div class="card-header bg-dark text-white">
-                    <h5 class="mb-0"><i class="bi bi-box-seam"></i> Commande @Model.NumeroCommande</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row mb-3">
-                        <div class="col-md-6">
-                            <p><strong>Date:</strong> @Model.DateCommande.ToString("dd/MM/yyyy à HH:mm")</p>
-                            <p>
-                                <strong>Statut:</strong>
-                                @switch (Model.Statut)
+    .cd-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .cd-breadcrumb {
+        margin-bottom: 1rem;
+        padding: 0.8rem 1rem;
+        border: 1px solid var(--cd-border);
+        border-radius: 16px;
+        background: #fffdf9;
+        box-shadow: var(--cd-shadow);
+    }
+
+    .cd-breadcrumb .breadcrumb {
+        margin: 0;
+    }
+
+    .cd-breadcrumb a {
+        color: var(--cd-primary);
+        text-decoration: none;
+    }
+
+    .cd-breadcrumb a:hover {
+        color: var(--cd-secondary);
+    }
+
+    .cd-card {
+        border: 1px solid var(--cd-border);
+        border-radius: 24px;
+        background: #ffffff;
+        box-shadow: var(--cd-shadow);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .cd-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--cd-accent);
+    }
+
+    .cd-card-header {
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+    }
+
+    .cd-card-header h5 {
+        margin: 0;
+        font-size: 0.98rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+    }
+
+    .cd-soft-header {
+        padding: 0.95rem 1.05rem;
+        border-bottom: 1px solid var(--cd-border);
+        background: #f8f3eb;
+        color: var(--cd-primary);
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .cd-card-body {
+        padding: 1.05rem;
+    }
+
+    .cd-meta p {
+        margin-bottom: 0.65rem;
+        color: #53473d;
+    }
+
+    .cd-label {
+        color: var(--cd-primary);
+        font-weight: 800;
+    }
+
+    .cd-section-title {
+        margin: 0 0 0.9rem;
+        padding-bottom: 0.65rem;
+        border-bottom: 1px solid var(--cd-border);
+        color: var(--cd-primary);
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .cd-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .cd-table thead th {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--cd-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .cd-table tbody td,
+    .cd-table tfoot td {
+        padding: 0.86rem 1rem;
+        border-color: var(--cd-border);
+        color: #4f4339;
+        background: #fffdf9;
+        vertical-align: middle;
+    }
+
+    .cd-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .cd-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .cd-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .cd-total-row td {
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        border-color: transparent;
+    }
+
+    .cd-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .cd-status-success {
+        background: rgba(111, 163, 111, 0.14);
+        color: var(--cd-success);
+    }
+
+    .cd-status-danger {
+        background: rgba(214, 106, 106, 0.14);
+        color: var(--cd-danger);
+    }
+
+    .cd-status-warm {
+        background: rgba(200, 162, 122, 0.2);
+        color: var(--cd-secondary);
+    }
+
+    .cd-status-muted {
+        background: var(--cd-soft);
+        color: var(--cd-primary);
+    }
+
+    .cd-note-card,
+    .cd-soft-card {
+        border: 1px solid var(--cd-border);
+        border-radius: 20px;
+        background: #f8f3eb;
+        box-shadow: var(--cd-shadow);
+    }
+
+    .cd-note-card .cd-card-body,
+    .cd-soft-card .cd-card-body {
+        color: #54483e;
+    }
+
+    .cd-state {
+        text-align: center;
+    }
+
+    .cd-state i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin-bottom: 0.85rem;
+        border-radius: 20px;
+        background: rgba(200, 162, 122, 0.18);
+        color: var(--cd-secondary);
+        font-size: 1.9rem;
+    }
+
+    .cd-form-label {
+        color: var(--cd-primary);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .cd-form-control,
+    .cd-form-select {
+        border: 1px solid var(--cd-border);
+        border-radius: 14px;
+        background: #ffffff;
+        color: #4f4339;
+        box-shadow: none;
+    }
+
+    .cd-form-control:focus,
+    .cd-form-select:focus {
+        border-color: var(--cd-secondary);
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    .cd-btn,
+    .cd-btn-secondary,
+    .cd-btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.65rem;
+        padding: 0.68rem 0.98rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .cd-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .cd-btn:hover,
+    .cd-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cd-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .cd-btn-secondary {
+        background: #e8dfd3;
+        border-color: #e0d6c8;
+        color: var(--cd-primary);
+    }
+
+    .cd-btn-secondary:hover,
+    .cd-btn-secondary:focus {
+        color: var(--cd-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cd-shadow);
+    }
+
+    .cd-btn-danger {
+        background: rgba(214, 106, 106, 0.14);
+        border-color: rgba(214, 106, 106, 0.3);
+        color: var(--cd-danger);
+    }
+
+    .cd-btn-danger:hover,
+    .cd-btn-danger:focus {
+        color: var(--cd-danger);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--cd-shadow);
+        background: rgba(214, 106, 106, 0.18);
+    }
+
+    @@media (max-width: 575px) {
+        .cd-shell {
+            padding-top: 0.8rem;
+        }
+
+        .cd-card-body,
+        .cd-card-header,
+        .cd-soft-header {
+            padding-left: 0.9rem;
+            padding-right: 0.9rem;
+        }
+
+        .cd-table thead th,
+        .cd-table tbody td,
+        .cd-table tfoot td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+    }
+</style>
+
+<div class="cd-page">
+    <div class="container cd-shell">
+        <nav class="cd-breadcrumb" aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="/Commandes">Mes Commandes</a></li>
+                <li class="breadcrumb-item active">@Model.NumeroCommande</li>
+            </ol>
+        </nav>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="cd-card mb-4">
+                    <div class="cd-card-header">
+                        <h5><i class="bi bi-box-seam"></i> Commande @Model.NumeroCommande</h5>
+                    </div>
+
+                    <div class="cd-card-body">
+                        <div class="row mb-3 cd-meta">
+                            <div class="col-md-6">
+                                <p><span class="cd-label">Date :</span> @Model.DateCommande.ToString("dd/MM/yyyy HH:mm")</p>
+                                <p>
+                                    <span class="cd-label">Statut :</span>
+                                    <span class="cd-status @GetOrderStatusClass(Model.Statut)">
+                                        @GetOrderStatusLabel(Model.Statut)
+                                    </span>
+                                </p>
+                            </div>
+
+                            <div class="col-md-6">
+                                <p>
+                                    <span class="cd-label">Paiement :</span>
+                                    <span class="cd-status @GetPaymentStatusClass(Model.StatutPaiement)">
+                                        @GetPaymentStatusLabel(Model.StatutPaiement)
+                                    </span>
+                                </p>
+                                @if (!string.IsNullOrEmpty(Model.MethodePaiement))
                                 {
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark">En attente de validation</span>
-                                        break;
-                                    case "Approuvee":
-                                        <span class="badge bg-info">Approuvée - En attente de paiement</span>
-                                        break;
-                                    case "Payee":
-                                        <span class="badge bg-primary">Payée</span>
-                                        break;
-                                    case "EnPreparation":
-                                        <span class="badge bg-secondary">En préparation</span>
-                                        break;
-                                    case "Expediee":
-                                        <span class="badge bg-info">Expédiée</span>
-                                        break;
-                                    case "Livree":
-                                        <span class="badge bg-success">Livrée</span>
-                                        break;
-                                    case "Refusee":
-                                        <span class="badge bg-danger">Refusée</span>
-                                        break;
-                                    case "Annulee":
-                                        <span class="badge bg-dark">Annulée</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@Model.Statut</span>
-                                        break;
+                                    <p><span class="cd-label">Methode :</span> @Model.MethodePaiement</p>
                                 }
-                            </p>
+                            </div>
                         </div>
-                        <div class="col-md-6">
-                            <p>
-                                <strong>Paiement:</strong>
-                                @switch (Model.StatutPaiement)
-                                {
-                                    case "NonPaye":
-                                        <span class="badge bg-danger">Non payé</span>
-                                        break;
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark">En attente</span>
-                                        break;
-                                    case "Paye":
-                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
-                                        break;
-                                    case "Rembourse":
-                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@Model.StatutPaiement</span>
-                                        break;
-                                }
-                            </p>
-                            @if (!string.IsNullOrEmpty(Model.MethodePaiement))
+
+                        <h6 class="cd-section-title">Articles commandes</h6>
+                        <div class="table-responsive">
+                            <table class="table cd-table">
+                                <thead>
+                                    <tr>
+                                        <th>Produit</th>
+                                        <th>Taille</th>
+                                        <th>Couleur</th>
+                                        <th class="text-center">Qte</th>
+                                        <th class="text-end">Prix</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <tr>
+                                            <td>@item.NomProduit</td>
+                                            <td>@(item.Taille ?? "-")</td>
+                                            <td>@(item.Couleur ?? "-")</td>
+                                            <td class="text-center">@item.Quantite</td>
+                                            <td class="text-end">@item.Prix.ToString("N2") DH</td>
+                                            <td class="text-end">@((item.Prix * item.Quantite).ToString("N2")) DH</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colspan="5" class="text-end"><strong>Sous-total :</strong></td>
+                                        <td class="text-end">@Model.SousTotal.ToString("N2") DH</td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="5" class="text-end"><strong>Frais de livraison :</strong></td>
+                                        <td class="text-end">@Model.FraisLivraison.ToString("N2") DH</td>
+                                    </tr>
+                                    <tr class="cd-total-row">
+                                        <td colspan="5" class="text-end"><strong>Total :</strong></td>
+                                        <td class="text-end"><strong>@Model.Total.ToString("N2") DH</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <div class="cd-note-card mb-4">
+                        <div class="cd-soft-header"><i class="bi bi-chat-left-text"></i> Notes</div>
+                        <div class="cd-card-body">@Model.Notes</div>
+                    </div>
+                }
+            </div>
+
+            <div class="col-lg-4">
+                <div class="cd-card mb-4">
+                    <div class="cd-soft-header"><i class="bi bi-geo-alt"></i> Adresse de livraison</div>
+                    <div class="cd-card-body cd-meta">
+                        <p class="mb-1"><strong>@Model.NomClient</strong></p>
+                        <p class="mb-1">@Model.AdresseLivraison</p>
+                        <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                        @if (!string.IsNullOrEmpty(Model.TelephoneClient))
+                        {
+                            <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
+                        }
+                    </div>
+                </div>
+
+                @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
+                {
+                    <div class="cd-soft-card mb-4">
+                        <div class="cd-soft-header"><i class="bi bi-credit-card"></i> Paiement requis</div>
+                        <div class="cd-card-body">
+                            <p>Votre commande a ete approuvee. Veuillez proceder au paiement.</p>
+                            <a href="/Commandes/ChoosePayment/@Model.Id" class="cd-btn w-100">
+                                <i class="bi bi-credit-card-2-front"></i> Payer maintenant
+                            </a>
+                        </div>
+                    </div>
+                }
+
+                @if (Model.Statut == "EnAttente")
+                {
+                    <div class="cd-soft-card mb-4">
+                        <div class="cd-card-body cd-state">
+                            <i class="bi bi-hourglass-split"></i>
+                            <p class="mb-0">Votre commande est en attente de validation par notre equipe.</p>
+                        </div>
+                    </div>
+                }
+
+                @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
+                {
+                    <div class="cd-soft-card mb-4">
+                        <div class="cd-soft-header"><i class="bi bi-gear"></i> Actions Admin</div>
+                        <div class="cd-card-body">
+                            @if (Model.Statut == "EnAttente")
                             {
-                                <p><strong>Méthode:</strong> @Model.MethodePaiement</p>
+                                <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-2">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="cd-btn w-100">
+                                        <i class="bi bi-check-lg"></i> Approuver
+                                    </button>
+                                </form>
+                                <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="text" name="motif" class="form-control cd-form-control mb-2" placeholder="Motif du refus">
+                                    <button type="submit" class="cd-btn-danger w-100">
+                                        <i class="bi bi-x-lg"></i> Refuser
+                                    </button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <label class="form-label cd-form-label">Changer le statut</label>
+                                    <select name="statut" class="form-select cd-form-select mb-2">
+                                        <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation" ? "selected" : null)">En preparation</option>
+                                        <option value="Expediee" selected="@(Model.Statut == "Expediee" ? "selected" : null)">Expediee</option>
+                                        <option value="Livree" selected="@(Model.Statut == "Livree" ? "selected" : null)">Livree</option>
+                                        <option value="Annulee" selected="@(Model.Statut == "Annulee" ? "selected" : null)">Annulee</option>
+                                    </select>
+                                    <button type="submit" class="cd-btn w-100">
+                                        <i class="bi bi-arrow-repeat"></i> Mettre a jour
+                                    </button>
+                                </form>
+                                <a href="/Commandes/ManageLivraison/@Model.Id" class="cd-btn-secondary w-100 mt-2">
+                                    <i class="bi bi-truck"></i> Gerer la livraison
+                                </a>
                             }
                         </div>
                     </div>
+                }
 
-                    <h6 class="border-bottom pb-2 mb-3">Articles commandés</h6>
-                    <div class="table-responsive">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Produit</th>
-                                    <th>Taille</th>
-                                    <th>Couleur</th>
-                                    <th class="text-center">Qté</th>
-                                    <th class="text-end">Prix</th>
-                                    <th class="text-end">Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var item in Model.Items)
-                                {
-                                    <tr>
-                                        <td>@item.NomProduit</td>
-                                        <td>@(item.Taille ?? "-")</td>
-                                        <td>@(item.Couleur ?? "-")</td>
-                                        <td class="text-center">@item.Quantite</td>
-                                        <td class="text-end">@item.Prix.ToString("N2") DH</td>
-                                        <td class="text-end">@((item.Prix * item.Quantite).ToString("N2")) DH</td>
-                                    </tr>
-                                }
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <td colspan="5" class="text-end"><strong>Sous-total:</strong></td>
-                                    <td class="text-end">@Model.SousTotal.ToString("N2") DH</td>
-                                </tr>
-                                <tr>
-                                    <td colspan="5" class="text-end"><strong>Frais de livraison:</strong></td>
-                                    <td class="text-end">@Model.FraisLivraison.ToString("N2") DH</td>
-                                </tr>
-                                <tr class="table-dark">
-                                    <td colspan="5" class="text-end"><strong>Total:</strong></td>
-                                    <td class="text-end"><strong>@Model.Total.ToString("N2") DH</strong></td>
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
+                <a href="/Commandes" class="cd-btn-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Retour aux commandes
+                </a>
             </div>
-
-            @if (!string.IsNullOrEmpty(Model.Notes))
-            {
-                <div class="card mb-4">
-                    <div class="card-header"><i class="bi bi-chat-left-text"></i> Notes</div>
-                    <div class="card-body">@Model.Notes</div>
-                </div>
-            }
-        </div>
-
-        <div class="col-lg-4">
-            <div class="card mb-4">
-                <div class="card-header bg-secondary text-white">
-                    <i class="bi bi-geo-alt"></i> Adresse de livraison
-                </div>
-                <div class="card-body">
-                    <p class="mb-1"><strong>@Model.NomClient</strong></p>
-                    <p class="mb-1">@Model.AdresseLivraison</p>
-                    <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
-                    @if (!string.IsNullOrEmpty(Model.TelephoneClient))
-                    {
-                        <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
-                    }
-                </div>
-            </div>
-
-            @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
-            {
-                <div class="card border-success mb-4">
-                    <div class="card-header bg-success text-white">
-                        <i class="bi bi-credit-card"></i> Paiement requis
-                    </div>
-                    <div class="card-body">
-                        <p>Votre commande a été approuvée. Veuillez procéder au paiement.</p>
-                        <a href="/Commandes/ChoosePayment/@Model.Id" class="btn btn-success w-100">
-                            <i class="bi bi-credit-card-2-front"></i> Payer maintenant
-                        </a>
-                    </div>
-                </div>
-            }
-
-            @if (Model.Statut == "EnAttente")
-            {
-                <div class="card border-warning mb-4">
-                    <div class="card-body text-center">
-                        <i class="bi bi-hourglass-split display-4 text-warning"></i>
-                        <p class="mt-2">Votre commande est en attente de validation par notre équipe.</p>
-                    </div>
-                </div>
-            }
-
-            @if (Context.Session.GetString("UserRole") == "Admin")
-            {
-                <div class="card border-primary mb-4">
-                    <div class="card-header bg-primary text-white">
-                        <i class="bi bi-gear"></i> Actions Admin
-                    </div>
-                    <div class="card-body">
-                        @if (Model.Statut == "EnAttente")
-                        {
-                            <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-2">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-success w-100">
-                                    <i class="bi bi-check-lg"></i> Approuver
-                                </button>
-                            </form>
-                            <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="text" name="motif" class="form-control mb-2" placeholder="Motif du refus">
-                                <button type="submit" class="btn btn-danger w-100">
-                                    <i class="bi bi-x-lg"></i> Refuser
-                                </button>
-                            </form>
-                        }
-                        else
-                        {
-                            <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
-                                @Html.AntiForgeryToken()
-                                <label class="form-label">Changer le statut:</label>
-                                <select name="statut" class="form-select mb-2">
-                                    <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation")">En préparation</option>
-                                    <option value="Expediee" selected="@(Model.Statut == "Expediee")">Expédiée</option>
-                                    <option value="Livree" selected="@(Model.Statut == "Livree")">Livrée</option>
-                                    <option value="Annulee" selected="@(Model.Statut == "Annulee")">Annulée</option>
-                                </select>
-                                <button type="submit" class="btn btn-primary w-100">
-                                    <i class="bi bi-arrow-repeat"></i> Mettre à jour
-                                </button>
-                            </form>
-                            <a href="/Commandes/ManageLivraison/@Model.Id" class="btn btn-info w-100 mt-2">
-                                <i class="bi bi-truck"></i> Gérer la livraison
-                            </a>
-                        }
-                    </div>
-                </div>
-            }
-
-            <a href="/Commandes" class="btn btn-outline-secondary w-100">
-                <i class="bi bi-arrow-left"></i> Retour aux commandes
-            </a>
         </div>
     </div>
 </div>

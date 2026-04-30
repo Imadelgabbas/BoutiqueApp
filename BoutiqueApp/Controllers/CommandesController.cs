@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -48,7 +49,7 @@ namespace BoutiqueApp.Controllers
         // GET: Commandes/All (Admin only)
         public async Task<IActionResult> All()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -60,7 +61,7 @@ namespace BoutiqueApp.Controllers
         // GET: Commandes/Pending (Admin - commandes en attente)
         public async Task<IActionResult> Pending()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -86,8 +87,8 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            // Vérifier que l'utilisateur peut voir cette commande
-            if (userRole != "Admin" && commande.UserId != userId)
+            // VÃ©rifier que l'utilisateur peut voir cette commande
+            if (!RolePermissions.CanAccessAdmin(userRole) && commande.UserId != userId)
             {
                 return Forbid();
             }
@@ -153,13 +154,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = userId,
                 UserName = user?.Email,
-                Action = "Création commande",
-                Description = $"Commande créée: {commande.NumeroCommande}",
+                Action = "CrÃ©ation commande",
+                Description = $"Commande crÃ©Ã©e: {commande.NumeroCommande}",
                 Entite = "Commande",
                 EntiteId = commande.Id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} créée avec succès! En attente de validation.";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} crÃ©Ã©e avec succÃ¨s! En attente de validation.";
             return RedirectToAction("Details", new { id = commande.Id });
         }
 
@@ -168,7 +169,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Approve(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -186,12 +187,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Approbation commande",
-                Description = $"Commande approuvée: {commande.NumeroCommande}",
+                Description = $"Commande approuvÃ©e: {commande.NumeroCommande}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} approuvée!";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} approuvÃ©e!";
             return RedirectToAction("Pending");
         }
 
@@ -200,7 +201,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Reject(string id, string? motif)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -212,7 +213,7 @@ namespace BoutiqueApp.Controllers
             }
 
             commande.Statut = "Refusee";
-            commande.Notes = motif ?? "Commande refusée par l'administrateur";
+            commande.Notes = motif ?? "Commande refusÃ©e par l'administrateur";
             await _commandeService.UpdateAsync(id, commande);
 
             await _logService.CreateAsync(new Log
@@ -220,12 +221,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Refus commande",
-                Description = $"Commande refusée: {commande.NumeroCommande}. Motif: {motif}",
+                Description = $"Commande refusÃ©e: {commande.NumeroCommande}. Motif: {motif}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} refusée!";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} refusÃ©e!";
             return RedirectToAction("Pending");
         }
 
@@ -234,7 +235,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateStatus(string id, string statut)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -245,26 +246,26 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            // Mettre à jour le statut de la commande
+            // Mettre Ã  jour le statut de la commande
             await _commandeService.UpdateStatutAsync(id, statut);
 
-            // Si livré, réduire le stock et confirmer le paiement
+            // Si livrÃ©, rÃ©duire le stock et confirmer le paiement
             if (statut == "Livree")
             {
-                // Réduire le stock
+                // RÃ©duire le stock
                 foreach (var item in commande.Items)
                 {
                     await _produitService.UpdateStockAsync(item.ProduitId, -item.Quantite);
                 }
 
-                // Toujours mettre à jour le statut de paiement de la commande à "Paye"
-                // Car si c'est livré, c'est que le paiement a été confirmé (soit en ligne, soit sur place à la livraison)
+                // Toujours mettre Ã  jour le statut de paiement de la commande Ã  "Paye"
+                // Car si c'est livrÃ©, c'est que le paiement a Ã©tÃ© confirmÃ© (soit en ligne, soit sur place Ã  la livraison)
                 if (commande.StatutPaiement != "Paye")
                 {
                     await _commandeService.UpdateStatutPaiementAsync(id, "Paye");
                 }
 
-                // Mettre à jour le paiement s'il existe
+                // Mettre Ã  jour le paiement s'il existe
                 var paiement = await _paiementService.GetByCommandeIdAsync(id);
                 if (paiement != null && !string.IsNullOrEmpty(paiement.Id))
                 {
@@ -273,7 +274,7 @@ namespace BoutiqueApp.Controllers
                         await _paiementService.UpdateStatutAsync(paiement.Id, "Complete");
                     }
                     
-                    // Mettre à jour la date de confirmation du paiement
+                    // Mettre Ã  jour la date de confirmation du paiement
                     if (paiement.DateConfirmation == null)
                     {
                         paiement.DateConfirmation = DateTime.Now;
@@ -286,13 +287,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "Mise à jour statut commande",
+                Action = "Mise Ã  jour statut commande",
                 Description = $"Commande {commande.NumeroCommande} - Nouveau statut: {statut}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Statut de la commande mis à jour!";
+            TempData["Success"] = $"Statut de la commande mis Ã  jour!";
             return RedirectToAction("All");
         }
 
@@ -318,7 +319,7 @@ namespace BoutiqueApp.Controllers
 
             if (commande.Statut != "Approuvee")
             {
-                TempData["Error"] = "Cette commande n'est pas encore approuvée.";
+                TempData["Error"] = "Cette commande n'est pas encore approuvÃ©e.";
                 return RedirectToAction("Details", new { id });
             }
 
@@ -328,7 +329,7 @@ namespace BoutiqueApp.Controllers
         // GET: Commandes/ManageLivraison/5 (Admin only)
         public async Task<IActionResult> ManageLivraison(string id)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -347,7 +348,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> UpdateDeliveryPrice(string id, decimal nouveauPrix)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -360,7 +361,7 @@ namespace BoutiqueApp.Controllers
 
             if (nouveauPrix < 0)
             {
-                TempData["Error"] = "Le prix de livraison ne peut pas être négatif!";
+                TempData["Error"] = "Le prix de livraison ne peut pas Ãªtre nÃ©gatif!";
                 return RedirectToAction("ManageLivraison", new { id });
             }
 
@@ -375,12 +376,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Modification prix livraison",
-                Description = $"Commande {commande.NumeroCommande} - Frais de livraison: {ancienPrix} DH → {nouveauPrix} DH (Total: {commande.Total} DH)",
+                Description = $"Commande {commande.NumeroCommande} - Frais de livraison: {ancienPrix} DH â†’ {nouveauPrix} DH (Total: {commande.Total} DH)",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Prix de livraison modifié: {ancienPrix} DH → {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
+            TempData["Success"] = $"Prix de livraison modifiÃ©: {ancienPrix} DH â†’ {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
             return RedirectToAction("ManageLivraison", new { id });
         }
     }

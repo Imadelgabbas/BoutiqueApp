@@ -33,6 +33,7 @@
                             puis initialise les categories et les sous-categories.
                         </p>
                         <form asp-action="SeedStoreData" method="post" style="display: inline;">
+                            @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-dark">
                                 <i class="bi bi-lightning-charge"></i> Initialiser la Boutique
                             </button>
@@ -48,6 +49,7 @@
                             <strong>Femmes, Hommes, Chaussures</strong>
                         </p>
                         <form asp-action="SeedCategories" method="post" style="display: inline;">
+                            @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-primary">
                                 <i class="bi bi-plus-circle"></i> Creer les Categories
                             </button>
@@ -67,6 +69,7 @@
                             <li><strong>Chaussures:</strong> Baskets, Talons, Plates-formes, Sandales</li>
                         </ul>
                         <form asp-action="InitializeSubcategories" method="post" style="display: inline;">
+                            @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-success">
                                 <i class="bi bi-plus-circle"></i> Creer les Sous-Categories
                             </button>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -15,7 +16,7 @@ namespace BoutiqueApp.Controllers
         // GET: Log (Admin only)
         public async Task<IActionResult> Index(string? entite, DateTime? dateDebut, DateTime? dateFin)
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }

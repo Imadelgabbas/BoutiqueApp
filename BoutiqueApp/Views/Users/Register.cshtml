@@ -1,17 +1,76 @@
-@{ ViewData["Title"] = "Inscription"; }
-<div class="row justify-content-center"><div class="col-md-6">
-    <div class="card"><div class="card-body">
-        <h3 class="text-center mb-4">Inscription</h3>
-        <form asp-action="Register" method="post">
-            <div class="row">
-                <div class="col-md-6 mb-3"><label class="form-label">Prénom</label><input type="text" name="Prenom" class="form-control" required /></div>
-                <div class="col-md-6 mb-3"><label class="form-label">Nom</label><input type="text" name="Nom" class="form-control" required /></div>
+@model BoutiqueApp.Models.User
+@{
+    ViewData["Title"] = "Inscription";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h3 class="text-center mb-4">Inscription</h3>
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="bi bi-check-circle"></i> @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-circle"></i>
+                        @foreach (var modelState in ViewData.ModelState.Values)
+                        {
+                            foreach (var error in modelState.Errors)
+                            {
+                                <div>@error.ErrorMessage</div>
+                            }
+                        }
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Prenom</label>
+                            <input asp-for="Prenom" class="form-control" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Nom</label>
+                            <input asp-for="Nom" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input asp-for="Email" type="email" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Telephone</label>
+                        <input asp-for="Telephone" type="tel" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mot de passe</label>
+                        <input asp-for="MotDePasse" type="password" class="form-control" required />
+                        <small class="text-muted d-block mt-1">Minimum 8 caracteres avec une majuscule, une minuscule et un chiffre.</small>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">S'inscrire</button>
+                </form>
+
+                <p class="text-center mt-3">Deja un compte ? <a asp-action="Login">Se connecter</a></p>
             </div>
-            <div class="mb-3"><label class="form-label">Email</label><input type="email" name="Email" class="form-control" required /></div>
-            <div class="mb-3"><label class="form-label">Téléphone</label><input type="tel" name="Telephone" class="form-control" /></div>
-            <div class="mb-3"><label class="form-label">Mot de passe</label><input type="password" name="MotDePasse" class="form-control" required /></div>
-            <button type="submit" class="btn btn-success w-100">S'inscrire</button>
-        </form>
-        <p class="text-center mt-3">Déjà un compte? <a asp-action="Login">Se connecter</a></p>
-    </div></div>
-</div></div>
+        </div>
+    </div>
+</div>

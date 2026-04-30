@@ -4,85 +4,202 @@
     ViewData["Title"] = "Supprimer le Produit";
 }
 
-<div class="container-fluid mt-4">
-    <div class="row mb-4">
-        <div class="col-md-8">
-            <h1><i class="bi bi-trash"></i> Supprimer le Produit</h1>
-        </div>
-        <div class="col-md-4 text-end">
-            <a href="@Url.Action("ListProducts", "Admin")" class="btn btn-secondary">
-                <i class="bi bi-arrow-left"></i> Retour à la liste
-            </a>
-        </div>
-    </div>
+<style>
+    .dp-page {
+        --dp-primary: #6b4a2f;
+        --dp-secondary: #8b6b4c;
+        --dp-bg: #f5f1ea;
+        --dp-accent: #c8a27a;
+        --dp-danger: #d66a6a;
+        --dp-border: #e0d6c8;
+        --dp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--dp-bg);
+        color: var(--dp-primary);
+    }
 
-    <div class="card shadow border-danger">
-        <div class="card-header bg-danger text-white">
-            <i class="bi bi-exclamation-triangle"></i> Confirmation de Suppression
-        </div>
-        <div class="card-body">
-            <div class="alert alert-danger">
-                <i class="bi bi-exclamation-circle"></i> 
-                <strong>Attention!</strong> Cette action est irréversible. Êtes-vous sûr de vouloir supprimer ce produit?
+    .dp-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .dp-title {
+        margin: 0;
+        color: var(--dp-primary);
+        font-size: clamp(1.9rem, 3vw, 2.45rem);
+        font-weight: 800;
+    }
+
+    .dp-title i {
+        margin-right: 0.45rem;
+        color: var(--dp-accent);
+    }
+
+    .dp-card,
+    .dp-inner-card {
+        border: 1px solid var(--dp-border);
+        border-radius: 24px;
+        background: #ffffff;
+        box-shadow: var(--dp-shadow);
+    }
+
+    .dp-card-header {
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .dp-card-body,
+    .dp-inner-card .card-body {
+        padding: 1.15rem;
+    }
+
+    .dp-warning {
+        margin-bottom: 1rem;
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(214, 106, 106, 0.28);
+        border-radius: 18px;
+        background: rgba(214, 106, 106, 0.12);
+        color: #9f4f4f;
+    }
+
+    .dp-label {
+        color: #7a6a5f;
+        font-weight: 700;
+    }
+
+    .dp-btn-danger,
+    .dp-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.7rem;
+        padding: 0.7rem 1rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dp-btn-danger {
+        background: rgba(214, 106, 106, 0.14);
+        border-color: rgba(214, 106, 106, 0.3);
+        color: var(--dp-danger);
+    }
+
+    .dp-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--dp-border);
+        color: var(--dp-primary);
+    }
+
+    .dp-btn-danger:hover,
+    .dp-btn-danger:focus,
+    .dp-btn-secondary:hover,
+    .dp-btn-secondary:focus {
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--dp-shadow);
+    }
+
+    .dp-btn-danger:hover,
+    .dp-btn-danger:focus {
+        color: var(--dp-danger);
+    }
+
+    .dp-btn-secondary:hover,
+    .dp-btn-secondary:focus {
+        color: var(--dp-primary);
+    }
+</style>
+
+<div class="dp-page">
+    <div class="container-fluid dp-shell">
+        <div class="row align-items-center mb-4">
+            <div class="col-md-8">
+                <h1 class="dp-title"><i class="bi bi-trash"></i>Supprimer le Produit</h1>
             </div>
+            <div class="col-md-4 text-end">
+                <a href="@Url.Action("ListProducts", "Admin")" class="dp-btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour a la liste
+                </a>
+            </div>
+        </div>
 
-            <div class="card mb-4">
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label text-muted">Nom du Produit</label>
-                            <p class="h5">@Model?.Nom</p>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label text-muted">Catégorie</label>
-                            <p class="h5">@Model?.Categorie</p>
-                        </div>
-                    </div>
+        <div class="dp-card">
+            <div class="dp-card-header">
+                <i class="bi bi-exclamation-triangle"></i> Confirmation de Suppression
+            </div>
+            <div class="dp-card-body">
+                <div class="dp-warning">
+                    <i class="bi bi-exclamation-circle"></i>
+                    <strong>Attention !</strong> Cette action est irreversible. Etes-vous sur de vouloir supprimer ce produit ?
+                </div>
 
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label text-muted">Prix</label>
-                            <p class="h5">@Model?.Prix.ToString("N2") DH</p>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label text-muted">Stock</label>
-                            <p class="h5">@Model?.Stock unités</p>
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(Model?.Description))
-                    {
+                <div class="dp-inner-card mb-4">
+                    <div class="card-body">
                         <div class="row">
-                            <div class="col-12 mb-3">
-                                <label class="form-label text-muted">Description</label>
-                                <p>@Model?.Description</p>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label dp-label">Nom du Produit</label>
+                                <p class="h5">@Model?.Nom</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label dp-label">Categorie</label>
+                                <p class="h5">@Model?.Categorie</p>
                             </div>
                         </div>
-                    }
 
-                    <div class="row mt-3">
-                        <div class="col-12">
-                            <small class="text-muted">
-                                <i class="bi bi-calendar"></i> 
-                                Créé le: @Model?.DateAjout.ToString("dd/MM/yyyy HH:mm")
-                            </small>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label dp-label">Prix</label>
+                                <p class="h5">@Model?.Prix.ToString("N2") DH</p>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label dp-label">Stock</label>
+                                <p class="h5">@Model?.Stock unites</p>
+                            </div>
+                        </div>
+
+                        @if (!string.IsNullOrEmpty(Model?.Description))
+                        {
+                            <div class="row">
+                                <div class="col-12 mb-3">
+                                    <label class="form-label dp-label">Description</label>
+                                    <p>@Model?.Description</p>
+                                </div>
+                            </div>
+                        }
+
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <small class="text-muted">
+                                    <i class="bi bi-calendar"></i>
+                                    Cree le : @Model?.DateAjout.ToString("dd/MM/yyyy HH:mm")
+                                </small>
+                            </div>
                         </div>
                     </div>
                 </div>
+
+                <form method="post" action="@Url.Action("DeleteProduct", "Admin", new { id = Model?.Id })">
+                    @Html.AntiForgeryToken()
+
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="submit" class="dp-btn-danger">
+                            <i class="bi bi-trash"></i> Oui, supprimer ce produit
+                        </button>
+                        <a href="@Url.Action("ListProducts", "Admin")" class="dp-btn-secondary">
+                            <i class="bi bi-x-lg"></i> Non, annuler
+                        </a>
+                    </div>
+                </form>
             </div>
-
-            <form method="post" action="@Url.Action("DeleteProduct", "Admin", new { id = Model?.Id })">
-                @Html.AntiForgeryToken()
-
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-danger btn-lg">
-                        <i class="bi bi-trash"></i> Oui, supprimer ce produit
-                    </button>
-                    <a href="@Url.Action("ListProducts", "Admin")" class="btn btn-secondary btn-lg">
-                        <i class="bi bi-x-lg"></i> Non, annuler
-                    </a>
-                </div>
-            </form>
         </div>
     </div>
 </div>

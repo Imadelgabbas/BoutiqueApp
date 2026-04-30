@@ -1,154 +1,401 @@
 @model List<BoutiqueApp.Models.Commande>
 @{
     ViewData["Title"] = "Toutes les Commandes";
+
+    var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+
+    string GetOrderStatusLabel(string status) => status switch
+    {
+        "EnAttente" => "En attente",
+        "Approuvee" => "Approuvee",
+        "Payee" => "Payee",
+        "EnPreparation" => "En preparation",
+        "Expediee" => "Expediee",
+        "Livree" => "Livree",
+        "Refusee" => "Refusee",
+        "Annulee" => "Annulee",
+        _ => status
+    };
+
+    string GetOrderStatusClass(string status) => status switch
+    {
+        "EnAttente" => "ca-status-warm",
+        "Payee" or "Livree" => "ca-status-success",
+        "Refusee" or "Annulee" => "ca-status-danger",
+        _ => "ca-status-muted"
+    };
+
+    string GetPaymentStatusLabel(string status) => status switch
+    {
+        "NonPaye" => "Non paye",
+        "EnAttente" => "En attente",
+        "Paye" => "Paye",
+        "Rembourse" => "Rembourse",
+        _ => status
+    };
+
+    string GetPaymentStatusClass(string status) => status switch
+    {
+        "Paye" => "ca-status-success",
+        "NonPaye" => "ca-status-danger",
+        "EnAttente" => "ca-status-warm",
+        _ => "ca-status-muted"
+    };
 }
 
-<div class="container">
-    <h1 class="mb-4"><i class="bi bi-box-seam"></i> Gestion des Commandes</h1>
+<style>
+    .ca-page {
+        --ca-primary: #6b4a2f;
+        --ca-secondary: #8b6b4c;
+        --ca-bg: #f5f1ea;
+        --ca-accent: #c8a27a;
+        --ca-success: #6fa36f;
+        --ca-danger: #d66a6a;
+        --ca-border: #e0d6c8;
+        --ca-soft: #e8dfd3;
+        --ca-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --ca-text: #6b4a2f;
+        background: var(--ca-bg);
+        color: var(--ca-text);
+    }
 
-    <div class="row mb-4">
-        <div class="col-md-3">
-            <div class="card text-white bg-warning">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(c => c.Statut == "EnAttente")</h3>
-                    <p class="mb-0">En attente</p>
+    .ca-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .ca-title {
+        margin: 0 0 1rem;
+        color: var(--ca-primary);
+        font-size: clamp(1.95rem, 3vw, 2.5rem);
+        font-weight: 800;
+        letter-spacing: 0.01em;
+    }
+
+    .ca-title i {
+        color: var(--ca-accent);
+        margin-right: 0.45rem;
+    }
+
+    .ca-stats {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+        margin-bottom: 1.05rem;
+    }
+
+    .ca-stat-card {
+        height: 100%;
+        padding: 1rem;
+        border-radius: 18px;
+        border: 1px solid var(--ca-border);
+        background: #ffffff;
+        box-shadow: var(--ca-shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .ca-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--ca-shadow);
+        border-color: var(--ca-accent);
+    }
+
+    .ca-stat-label {
+        color: var(--ca-secondary);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .ca-stat-value {
+        margin: 0.35rem 0 0;
+        color: var(--ca-primary);
+        font-size: 1.5rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .ca-card,
+    .ca-alert {
+        border: 1px solid var(--ca-border);
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: var(--ca-shadow);
+    }
+
+    .ca-alert {
+        padding: 0.95rem 1rem;
+        color: var(--ca-text);
+    }
+
+    .ca-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 0.95rem 1.05rem;
+        color: #ffffff;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+    }
+
+    .ca-card-header strong {
+        font-size: 0.9rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .ca-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .ca-table thead th {
+        padding: 0.92rem 1rem;
+        border-bottom: 1px solid var(--ca-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .ca-table tbody td {
+        padding: 0.92rem 1rem;
+        vertical-align: middle;
+        border-color: var(--ca-border);
+        color: #4f4339;
+        background: #fffdf9;
+    }
+
+    .ca-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .ca-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .ca-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .ca-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.85rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .ca-status-success {
+        background: rgba(111, 163, 111, 0.14);
+        color: var(--ca-success);
+    }
+
+    .ca-status-danger {
+        background: rgba(214, 106, 106, 0.14);
+        color: var(--ca-danger);
+    }
+
+    .ca-status-warm {
+        background: rgba(200, 162, 122, 0.22);
+        color: var(--ca-secondary);
+    }
+
+    .ca-status-muted {
+        background: var(--ca-soft);
+        color: var(--ca-primary);
+    }
+
+    .ca-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.42rem;
+    }
+
+    .ca-btn-icon,
+    .ca-btn-success {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.2rem;
+        min-height: 2.2rem;
+        padding: 0.42rem 0.62rem;
+        border-radius: 999px;
+        border: 1px solid var(--ca-border);
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .ca-btn-icon {
+        background: #ffffff;
+        color: var(--ca-primary);
+    }
+
+    .ca-btn-icon:hover,
+    .ca-btn-icon:focus {
+        color: var(--ca-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--ca-shadow);
+        border-color: var(--ca-accent);
+    }
+
+    .ca-btn-icon-secondary {
+        background: #e8dfd3;
+        color: var(--ca-primary);
+    }
+
+    .ca-btn-success {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .ca-btn-success:hover,
+    .ca-btn-success:focus {
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: var(--ca-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .ca-empty {
+        padding: 2rem 1.2rem;
+        text-align: center;
+    }
+
+    .ca-empty i {
+        display: block;
+        margin-bottom: 0.65rem;
+        color: var(--ca-accent);
+        font-size: 2rem;
+    }
+
+    @@media (max-width: 575px) {
+        .ca-shell {
+            padding-top: 0.75rem;
+        }
+
+        .ca-table thead th,
+        .ca-table tbody td {
+            padding-left: 0.85rem;
+            padding-right: 0.85rem;
+        }
+    }
+</style>
+
+<div class="ca-page">
+    <div class="container ca-shell">
+        <h1 class="ca-title"><i class="bi bi-box-seam"></i>Gestion des Commandes</h1>
+
+        <div class="row ca-stats">
+            <div class="col-md-3">
+                <div class="ca-stat-card">
+                    <div class="ca-stat-label">En attente</div>
+                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "EnAttente")</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="ca-stat-card">
+                    <div class="ca-stat-label">A traiter</div>
+                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "Approuvee" || c.Statut == "Payee")</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="ca-stat-card">
+                    <div class="ca-stat-label">En cours</div>
+                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "EnPreparation" || c.Statut == "Expediee")</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="ca-stat-card">
+                    <div class="ca-stat-label">Livrees</div>
+                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "Livree")</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card text-white bg-info">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(c => c.Statut == "Approuvee" || c.Statut == "Payee")</h3>
-                    <p class="mb-0">À traiter</p>
-                </div>
+
+        @if (!commandes.Any())
+        {
+            <div class="ca-alert ca-empty">
+                <i class="bi bi-inbox"></i>
+                Aucune commande pour le moment.
             </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card text-white bg-primary">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(c => c.Statut == "EnPreparation" || c.Statut == "Expediee")</h3>
-                    <p class="mb-0">En cours</p>
+        }
+        else
+        {
+            <section class="ca-card">
+                <div class="table-responsive">
+                    <table class="table ca-table">
+                        <thead>
+                            <tr>
+                                <th>N&deg; Commande</th>
+                                <th>Client</th>
+                                <th>Date</th>
+                                <th>Total</th>
+                                <th>Statut</th>
+                                <th>Paiement</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var commande in commandes)
+                            {
+                                <tr>
+                                    <td><strong>@commande.NumeroCommande</strong></td>
+                                    <td>
+                                        @commande.NomClient<br />
+                                        <small class="text-muted">@commande.EmailClient</small>
+                                    </td>
+                                    <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                                    <td><strong>@commande.Total.ToString("N2") DH</strong></td>
+                                    <td>
+                                        <span class="ca-status @GetOrderStatusClass(commande.Statut)">
+                                            @GetOrderStatusLabel(commande.Statut)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="ca-status @GetPaymentStatusClass(commande.StatutPaiement)">
+                                            @GetPaymentStatusLabel(commande.StatutPaiement)
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="ca-actions">
+                                            <a href="/Commandes/Details/@commande.Id" class="ca-btn-icon" title="Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            @if (!commande.Statut.Equals("EnAttente") && !commande.Statut.Equals("Refusee") && !commande.Statut.Equals("Annulee"))
+                                            {
+                                                <a href="/Commandes/ManageLivraison/@commande.Id" class="ca-btn-icon ca-btn-icon-secondary" title="Gerer livraison">
+                                                    <i class="bi bi-truck"></i>
+                                                </a>
+                                            }
+                                            @if (commande.Statut == "EnAttente")
+                                            {
+                                                <form asp-action="Approve" asp-route-id="@commande.Id" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <button type="submit" class="ca-btn-success" title="Approuver">
+                                                        <i class="bi bi-check-lg"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card text-white bg-success">
-                <div class="card-body text-center">
-                    <h3>@Model.Count(c => c.Statut == "Livree")</h3>
-                    <p class="mb-0">Livrées</p>
-                </div>
-            </div>
-        </div>
+            </section>
+        }
     </div>
-
-    @if (Model == null || !Model.Any())
-    {
-        <div class="alert alert-info">
-            <i class="bi bi-info-circle"></i> Aucune commande pour le moment.
-        </div>
-    }
-    else
-    {
-        <div class="table-responsive">
-            <table class="table table-hover">
-                <thead class="table-dark">
-                    <tr>
-                        <th>N° Commande</th>
-                        <th>Client</th>
-                        <th>Date</th>
-                        <th>Total</th>
-                        <th>Statut</th>
-                        <th>Paiement</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var commande in Model)
-                    {
-                        <tr>
-                            <td><strong>@commande.NumeroCommande</strong></td>
-                            <td>
-                                @commande.NomClient<br>
-                                <small class="text-muted">@commande.EmailClient</small>
-                            </td>
-                            <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td><strong>@commande.Total.ToString("N2") DH</strong></td>
-                            <td>
-                                @switch (commande.Statut)
-                                {
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark">En attente</span>
-                                        break;
-                                    case "Approuvee":
-                                        <span class="badge bg-info">Approuvée</span>
-                                        break;
-                                    case "Payee":
-                                        <span class="badge bg-primary">Payée</span>
-                                        break;
-                                    case "EnPreparation":
-                                        <span class="badge bg-secondary">En préparation</span>
-                                        break;
-                                    case "Expediee":
-                                        <span class="badge bg-info">Expédiée</span>
-                                        break;
-                                    case "Livree":
-                                        <span class="badge bg-success">Livrée</span>
-                                        break;
-                                    case "Refusee":
-                                        <span class="badge bg-danger">Refusée</span>
-                                        break;
-                                    case "Annulee":
-                                        <span class="badge bg-dark">Annulée</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@commande.Statut</span>
-                                        break;
-                                }
-                            </td>
-                            <td>
-                                @switch (commande.StatutPaiement)
-                                {
-                                    case "NonPaye":
-                                        <span class="badge bg-danger">Non payé</span>
-                                        break;
-                                    case "EnAttente":
-                                        <span class="badge bg-warning text-dark">En attente</span>
-                                        break;
-                                    case "Paye":
-                                        <span class="badge bg-success"><i class="bi bi-check-circle"></i> Payé</span>
-                                        break;
-                                    case "Rembourse":
-                                        <span class="badge bg-info"><i class="bi bi-arrow-counterclockwise"></i> Remboursé</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">@commande.StatutPaiement</span>
-                                        break;
-                                }
-                            </td>
-                            <td>
-                                <a href="/Commandes/Details/@commande.Id" class="btn btn-sm btn-outline-primary" title="Détails">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                @if (!commande.Statut.Equals("EnAttente") && !commande.Statut.Equals("Refusee") && !commande.Statut.Equals("Annulee"))
-                                {
-                                    <a href="/Commandes/ManageLivraison/@commande.Id" class="btn btn-sm btn-outline-info" title="Gérer livraison">
-                                        <i class="bi bi-truck"></i>
-                                    </a>
-                                }
-                                @if (commande.Statut == "EnAttente")
-                                {
-                                    <form asp-action="Approve" asp-route-id="@commande.Id" method="post" class="d-inline">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-sm btn-success" title="Approuver">
-                                            <i class="bi bi-check-lg"></i>
-                                        </button>
-                                    </form>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
 </div>

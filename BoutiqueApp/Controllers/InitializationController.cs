@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Services;
+using BoutiqueApp.Utilities;
 
 namespace BoutiqueApp.Controllers
 {
@@ -26,7 +27,7 @@ namespace BoutiqueApp.Controllers
         // GET: Initialization/Index (Admin only)
         public IActionResult Index()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -63,9 +64,10 @@ namespace BoutiqueApp.Controllers
 
         // POST: Initialization/SeedCategories (Admin only)
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> SeedCategories()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -90,7 +92,7 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SeedStoreData()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }
@@ -113,9 +115,10 @@ namespace BoutiqueApp.Controllers
 
         // POST: Initialization/InitializeSubcategories (Admin only)
         [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> InitializeSubcategories()
         {
-            if (HttpContext.Session.GetString("UserRole") != "Admin")
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
             {
                 return RedirectToAction("Login", "Users");
             }

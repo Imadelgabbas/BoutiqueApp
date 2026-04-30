@@ -1,9 +1,12 @@
 @model BoutiqueApp.Models.Produit
-@{ ViewData["Title"] = Model.Nom; }
+@{
+    ViewData["Title"] = Model.Nom;
+    var productImage = Model.Images?.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i)) ?? "/images/default-shoe.jpg";
+}
 <div class="row">
     <div class="col-md-6">
-        <div class="product-image-container" style="width: 100%; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px;">
-            <img src="@(Model.Images.FirstOrDefault() ?? "/images/placeholder.jpg")" class="img-fluid rounded" alt="@Model.Nom" style="max-width: 100%; max-height: 450px; object-fit: contain;">
+        <div class="product-image-container" style="width: 100%; background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%); border: 1px solid rgba(31, 23, 18, 0.08); border-radius: 24px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px; box-shadow: 0 16px 30px rgba(31, 23, 18, 0.08);">
+            <img src="@productImage" class="img-fluid rounded" alt="@Model.Nom" style="width: 100%; max-height: 450px; object-fit: cover;" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
         </div>
     </div>
     <div class="col-md-6">
@@ -20,6 +23,7 @@
         <p>@Model.Description</p>
         <p><strong>Stock:</strong> @Model.Stock</p>
         <form asp-controller="Panier" asp-action="Add" method="post">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="produitId" value="@Model.Id" />
             @if (Model.Tailles.Any())
             {
