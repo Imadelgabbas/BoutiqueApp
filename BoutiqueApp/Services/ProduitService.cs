@@ -7,6 +7,7 @@ namespace BoutiqueApp.Services
 {
     public class ProduitService : IProduitService
     {
+        private const string DefaultBrand = "Maison Cuir";
         private readonly MongoDbContext _context;
 
         public ProduitService(MongoDbContext context)
@@ -51,6 +52,7 @@ namespace BoutiqueApp.Services
 
         public async Task<Produit> CreateAsync(Produit produit)
         {
+            NormalizeProductBrand(produit);
             await _context.Produits.InsertOneAsync(produit);
             return produit;
         }
@@ -58,6 +60,7 @@ namespace BoutiqueApp.Services
         public async Task UpdateAsync(string id, Produit produit)
         {
             produit.Id = id;
+            NormalizeProductBrand(produit);
             await _context.Produits.ReplaceOneAsync(p => p.Id == id, produit);
         }
 
@@ -70,6 +73,18 @@ namespace BoutiqueApp.Services
         {
             var update = Builders<Produit>.Update.Inc(p => p.Stock, quantite);
             await _context.Produits.UpdateOneAsync(p => p.Id == id, update);
+        }
+
+        private static void NormalizeProductBrand(Produit produit)
+        {
+            if (produit == null)
+            {
+                return;
+            }
+
+            produit.Marque = string.IsNullOrWhiteSpace(produit.Marque)
+                ? DefaultBrand
+                : produit.Marque.Trim();
         }
     }
 }

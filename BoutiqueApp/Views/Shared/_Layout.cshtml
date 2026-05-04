@@ -1,3 +1,45 @@
+@inject BoutiqueApp.Services.Interfaces.IPanierService PanierService
+@inject BoutiqueApp.Services.Interfaces.IWishlistService WishlistService
+@{
+    var layoutWishlistUserId = Context.Session.GetString("UserId");
+    var layoutIsWishlistAuthenticated = !string.IsNullOrWhiteSpace(layoutWishlistUserId);
+    var layoutCartCount = 0;
+    var layoutWishlistCount = 0;
+
+    if (layoutIsWishlistAuthenticated)
+    {
+        try
+        {
+            layoutCartCount = await PanierService.GetItemCountAsync(layoutWishlistUserId!);
+        }
+        catch
+        {
+            layoutCartCount = 0;
+        }
+    }
+
+    if (layoutIsWishlistAuthenticated)
+    {
+        try
+        {
+            layoutWishlistCount = await WishlistService.Count(layoutWishlistUserId!);
+        }
+        catch
+        {
+            layoutWishlistCount = 0;
+        }
+    }
+
+    var layoutWishlistUrl = Url.Action("Index", "Wishlist") ?? "/Wishlist";
+    var layoutWishlistToggleUrl = Url.Action("Toggle", "Wishlist") ?? "/Wishlist/Toggle";
+    var layoutWishlistRemoveUrl = Url.Action("Remove", "Wishlist") ?? "/Wishlist/Remove";
+    var layoutWishlistCountUrl = Url.Action("Count", "Wishlist") ?? "/Wishlist/Count";
+    var layoutWishlistLoginUrl = Url.Action("Login", "Users") ?? "/Users/Login";
+    var layoutCartUrl = Url.Action("Index", "Panier") ?? "/Panier";
+    var layoutCartAddUrl = Url.Action("Add", "Panier") ?? "/Panier/Add";
+    var layoutWishlistCartUrl = Url.Action("Add", "Panier") ?? string.Empty;
+}
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -265,6 +307,55 @@
             padding-right: 0.84rem !important;
         }
 
+        .nav-wishlist-trigger {
+            border: 1px solid rgba(31, 23, 18, 0.15);
+            background: rgba(255, 255, 255, 0.74);
+            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+            font: inherit;
+        }
+
+        .nav-wishlist-trigger:hover,
+        .nav-wishlist-trigger:focus-visible {
+            border-color: rgba(111, 75, 51, 0.3);
+            background: rgba(255, 255, 255, 0.94);
+        }
+
+        .nav-wishlist-copy,
+        .nav-cart-copy {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.38rem;
+            min-width: 0;
+        }
+
+        .nav-cart-link {
+            gap: 0.55rem;
+        }
+
+        .wishlist-count-badge,
+        .cart-count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.55rem;
+            min-height: 1.55rem;
+            padding: 0.1rem 0.42rem;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #6f4b33 0%, #c19a6b 100%);
+            color: #fffaf3;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            box-shadow: 0 10px 18px rgba(31, 23, 18, 0.12);
+        }
+
+        .wishlist-count-badge.is-empty,
+        .cart-count-badge.is-empty {
+            background: rgba(111, 75, 51, 0.14);
+            color: var(--color-brown);
+            box-shadow: none;
+        }
+
         .nav-link-orders .nav-label-short {
             display: none;
         }
@@ -503,6 +594,551 @@
             text-transform: uppercase;
         }
 
+        body.wishlist-modal-open {
+            overflow: hidden;
+        }
+
+        .wishlist-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.16s ease;
+        }
+
+        .wishlist-modal.is-open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .wishlist-modal-backdrop {
+            position: absolute;
+            inset: 0;
+            border: 0;
+            padding: 0;
+            background: rgba(31, 23, 18, 0.12);
+            backdrop-filter: blur(3px);
+            cursor: pointer;
+        }
+
+        .wishlist-modal-dialog {
+            position: relative;
+            z-index: 1;
+            width: min(1120px, 100%);
+            max-height: min(88vh, 820px);
+            display: flex;
+            flex-direction: column;
+            border-radius: 32px;
+            border: 1px solid rgba(31, 23, 18, 0.08);
+            background:
+                radial-gradient(circle at top right, rgba(183, 149, 98, 0.16), transparent 28%),
+                linear-gradient(180deg, #fffdfa 0%, #f5ece0 100%);
+            box-shadow: 0 22px 40px rgba(31, 23, 18, 0.14);
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(10px) scale(0.985);
+            transition: opacity 0.16s ease, transform 0.16s ease;
+            will-change: opacity, transform;
+        }
+
+        .wishlist-modal.is-open .wishlist-modal-dialog {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .wishlist-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1.3rem 1.35rem 1.15rem;
+            border-bottom: 1px solid rgba(31, 23, 18, 0.08);
+            background: rgba(255, 252, 247, 0.84);
+        }
+
+        .wishlist-modal-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            min-width: 0;
+        }
+
+        .wishlist-modal-kicker {
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #9c7548;
+        }
+
+        .wishlist-modal-title {
+            margin: 0;
+            color: var(--color-brown-deep);
+            font-size: clamp(1.8rem, 2.8vw, 2.35rem);
+            line-height: 1.05;
+        }
+
+        .wishlist-modal-subtitle {
+            margin: 0;
+            color: var(--color-muted);
+            font-size: 0.9rem;
+            line-height: 1.55;
+        }
+
+        .wishlist-modal-close {
+            min-height: 2.7rem;
+            padding: 0.58rem 0.9rem;
+            border: 1px solid rgba(31, 23, 18, 0.1);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.82);
+            color: var(--color-brown-deep);
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+        }
+
+        .wishlist-modal-close:hover,
+        .wishlist-modal-close:focus-visible {
+            transform: translateY(-1px);
+            border-color: rgba(111, 75, 51, 0.22);
+            background: rgba(255, 255, 255, 0.95);
+            outline: none;
+        }
+
+        .wishlist-modal-body {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            padding: 1.2rem 1.3rem 1.35rem;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .wishlist-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1rem;
+        }
+
+        .wishlist-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-height: 100%;
+            border-radius: 28px;
+            border: 1px solid rgba(31, 23, 18, 0.07);
+            background: linear-gradient(180deg, #fffdfa 0%, #faf4ea 100%);
+            overflow: hidden;
+            box-shadow: 0 12px 22px rgba(31, 23, 18, 0.06);
+            transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+        }
+
+        .wishlist-card:hover,
+        .wishlist-card:focus-within {
+            transform: translateY(-4px);
+            border-color: rgba(111, 75, 51, 0.14);
+        }
+
+        .wishlist-card-media {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            background:
+                radial-gradient(circle at top, rgba(255, 255, 255, 0.3), transparent 46%),
+                linear-gradient(180deg, #f4e8d8 0%, #eadac7 100%);
+            overflow: hidden;
+            border-bottom: 1px solid rgba(111, 75, 51, 0.08);
+        }
+
+        .wishlist-card-media img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            object-position: center center;
+            transition: transform 0.16s ease;
+        }
+
+        .wishlist-card:hover .wishlist-card-media img,
+        .wishlist-card:focus-within .wishlist-card-media img {
+            transform: scale(1.05);
+        }
+
+        .wishlist-card-content {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            gap: 0.68rem;
+            padding: 0.95rem 1rem 1.02rem;
+        }
+
+        .wishlist-card-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .wishlist-card-title {
+            margin: 0;
+            color: var(--color-brown-deep);
+            font-size: 1.02rem;
+            font-weight: 700;
+            line-height: 1.24;
+            min-height: calc(1.24em * 2);
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+
+        .wishlist-card-brand {
+            margin: 0;
+            color: #7b6b5d;
+            font-size: 0.8rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .wishlist-card-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.42rem;
+            min-height: 1.8rem;
+        }
+
+        .wishlist-card-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.34rem 0.58rem;
+            border-radius: 999px;
+            background: rgba(193, 154, 107, 0.18);
+            color: #5a3927;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .wishlist-card-price {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.52rem;
+            flex-wrap: wrap;
+            margin-top: auto;
+        }
+
+        .wishlist-card-price del {
+            color: #9d8a79;
+            font-size: 0.82rem;
+            margin: 0;
+        }
+
+        .wishlist-card-current-price {
+            color: var(--color-brown-deep);
+            font-size: 1.12rem;
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .wishlist-card-current-price.is-promo {
+            color: #9c3b2b;
+        }
+
+        .wishlist-card-actions {
+            display: grid;
+            gap: 0.45rem;
+            margin-top: 0.1rem;
+        }
+
+        .wishlist-card-link,
+        .wishlist-card-remove {
+            width: 100%;
+            min-height: 2.65rem;
+            padding: 0.68rem 0.9rem;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.48rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            text-decoration: none;
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .wishlist-card-link {
+            border: 1px solid var(--color-brown-deep);
+            background: linear-gradient(135deg, #2a1a12 0%, #6f4b33 100%);
+            color: #fffaf3 !important;
+            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.08);
+        }
+
+        .wishlist-card-link:hover,
+        .wishlist-card-link:focus-visible {
+            color: #fffaf3 !important;
+            border-color: #1f130d;
+            background: linear-gradient(135deg, #1f130d 0%, #5a3927 100%);
+            transform: translateY(-1px);
+        }
+
+        .wishlist-card-remove {
+            border: 1px solid rgba(111, 75, 51, 0.12);
+            background: rgba(255, 250, 243, 0.96);
+            color: var(--color-brown-deep);
+            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            font: inherit;
+        }
+
+        .wishlist-card-remove:hover,
+        .wishlist-card-remove:focus-visible {
+            color: #7b2d24;
+            border-color: rgba(156, 59, 43, 0.2);
+            background: #fff5f1;
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        .wishlist-empty-state {
+            display: flex;
+            min-height: min(60vh, 470px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wishlist-empty-card {
+            width: min(100%, 30rem);
+            padding: 2.2rem 1.8rem;
+            border-radius: 28px;
+            border: 1px solid rgba(31, 23, 18, 0.08);
+            background: linear-gradient(135deg, #fffdf9 0%, #efe3d1 100%);
+            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.07);
+            text-align: center;
+            color: var(--color-brown-deep);
+        }
+
+        .wishlist-empty-card i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 4.1rem;
+            height: 4.1rem;
+            margin-bottom: 1rem;
+            border-radius: 50%;
+            background: rgba(183, 149, 98, 0.16);
+            color: #9c7548;
+            font-size: 1.5rem;
+        }
+
+        .wishlist-empty-card h3 {
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .wishlist-empty-card p {
+            margin: 0 0 1.2rem;
+            color: var(--color-muted);
+            line-height: 1.65;
+        }
+
+        .wishlist-modal .wishlist-modal-dialog {
+            width: min(1060px, calc(100vw - 2rem));
+            max-height: min(86vh, 900px);
+        }
+
+        .wishlist-modal .wishlist-modal-header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            align-items: center;
+            padding: 1.15rem 1.25rem 1rem;
+            background:
+                linear-gradient(180deg, rgba(255, 252, 247, 0.98) 0%, rgba(247, 239, 227, 0.96) 100%);
+            backdrop-filter: blur(4px);
+        }
+
+        .wishlist-modal .wishlist-modal-copy {
+            gap: 0.45rem;
+        }
+
+        .wishlist-modal-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .wishlist-modal-count-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            min-height: 2rem;
+            padding: 0.4rem 0.72rem;
+            border-radius: 999px;
+            background: rgba(183, 149, 98, 0.16);
+            color: #6f4b33;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .wishlist-modal-count-pill i {
+            color: #9c7548;
+            font-size: 0.86rem;
+        }
+
+        .wishlist-modal .wishlist-modal-subtitle {
+            max-width: 42rem;
+        }
+
+        .wishlist-modal .wishlist-modal-close {
+            flex-shrink: 0;
+        }
+
+        .wishlist-modal .wishlist-modal-body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            max-height: 70vh;
+            padding: 1.15rem 1.2rem 1.3rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            scrollbar-gutter: stable;
+        }
+
+        .wishlist-modal .wishlist-grid {
+            width: min(100%, 980px);
+            margin: 0 auto;
+            justify-content: center;
+            align-content: start;
+            gap: 1.1rem;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .wishlist-modal .wishlist-grid[data-columns="1"] {
+            max-width: 320px;
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .wishlist-modal .wishlist-grid[data-columns="2"] {
+            max-width: 660px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .wishlist-modal .wishlist-grid[data-columns="3"] {
+            max-width: 980px;
+        }
+
+        .wishlist-modal .wishlist-card {
+            min-width: 0;
+        }
+
+        .wishlist-modal .wishlist-card.is-removing {
+            opacity: 0;
+            transform: scale(0.97) translateY(6px);
+            pointer-events: none;
+        }
+
+        .wishlist-card-toolbar {
+            position: absolute;
+            top: 0.8rem;
+            right: 0.8rem;
+            left: 0.8rem;
+            z-index: 2;
+            display: flex;
+            justify-content: flex-end;
+            pointer-events: none;
+        }
+
+        .wishlist-card-dismiss {
+            width: 2.4rem;
+            height: 2.4rem;
+            border: 0;
+            border-radius: 999px;
+            background: rgba(255, 252, 247, 0.94);
+            color: #7b2d24;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 18px rgba(31, 23, 18, 0.1);
+            pointer-events: auto;
+            transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+        }
+
+        .wishlist-card-dismiss:hover,
+        .wishlist-card-dismiss:focus-visible {
+            transform: translateY(-1px) scale(1.02);
+            background: #fff6f1;
+            color: #a03d30;
+            outline: none;
+        }
+
+        .wishlist-card-dismiss.is-busy {
+            opacity: 0.7;
+            cursor: wait;
+        }
+
+        .wishlist-modal .wishlist-card-content {
+            gap: 0.78rem;
+            padding: 1rem 1rem 1.04rem;
+        }
+
+        .wishlist-modal .wishlist-card-meta {
+            min-height: 1.4rem;
+        }
+
+        .wishlist-modal .wishlist-card-actions {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+            align-items: stretch;
+        }
+
+        .wishlist-card-cart-form {
+            margin: 0;
+        }
+
+        .wishlist-card-cart {
+            width: 100%;
+            min-height: 2.65rem;
+            padding: 0.68rem 0.9rem;
+            border-radius: 999px;
+            border: 1px solid rgba(111, 75, 51, 0.14);
+            background: rgba(255, 250, 243, 0.96);
+            color: var(--color-brown-deep);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.48rem;
+            font: inherit;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+        }
+
+        .wishlist-card-cart:hover,
+        .wishlist-card-cart:focus-visible {
+            color: var(--color-brown-deep);
+            border-color: rgba(111, 75, 51, 0.22);
+            background: #fffdf8;
+            transform: translateY(-1px);
+            outline: none;
+        }
+
+        .wishlist-modal .wishlist-empty-state {
+            width: min(100%, 700px);
+            margin: 0 auto;
+            min-height: min(56vh, 460px);
+        }
+
         @@media (min-width: 1200px) and (max-width: 1330px) {
             .brand-note {
                 display: none;
@@ -584,7 +1220,8 @@
 
             .nav-link-button,
             .nav-link-outline,
-            .user-menu-toggle {
+            .user-menu-toggle,
+            .nav-wishlist-trigger {
                 justify-content: space-between;
                 width: 100%;
             }
@@ -605,6 +1242,10 @@
 
             .nav-utility {
                 padding-bottom: 0.35rem;
+            }
+
+            .wishlist-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
 
             .user-name {
@@ -632,6 +1273,39 @@
             .footer-meta {
                 text-align: center;
                 align-items: center;
+            }
+        }
+
+        @@media (max-width: 991px) {
+            .wishlist-modal {
+                padding: 0.65rem;
+            }
+
+            .wishlist-modal .wishlist-modal-dialog {
+                width: 100%;
+                max-height: calc(100vh - 1.3rem);
+                border-radius: 26px;
+            }
+
+            .wishlist-modal .wishlist-modal-header {
+                padding: 1.05rem 1rem 0.98rem;
+            }
+
+            .wishlist-modal .wishlist-modal-body {
+                padding: 0.95rem 0.95rem 1.1rem;
+                max-height: 70vh;
+            }
+
+            .wishlist-modal .wishlist-grid,
+            .wishlist-modal .wishlist-grid[data-columns="2"],
+            .wishlist-modal .wishlist-grid[data-columns="3"] {
+                max-width: 680px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .wishlist-modal .wishlist-grid[data-columns="1"] {
+                max-width: 320px;
+                grid-template-columns: minmax(0, 1fr);
             }
         }
 
@@ -666,10 +1340,64 @@
             .footer-links {
                 gap: 0.6rem;
             }
+
+            .wishlist-modal {
+                padding: 0;
+            }
+
+            .wishlist-modal .wishlist-modal-dialog {
+                max-height: 100vh;
+                min-height: 100vh;
+                border-radius: 0;
+            }
+
+            .wishlist-modal .wishlist-modal-header {
+                padding: 0.95rem 0.9rem 0.9rem;
+            }
+
+            .wishlist-modal .wishlist-modal-close {
+                min-height: 2.5rem;
+                padding-inline: 0.78rem;
+                font-size: 0.78rem;
+            }
+
+            .wishlist-modal .wishlist-modal-body {
+                padding: 0.85rem 0.85rem 1rem;
+                max-height: 70vh;
+            }
+
+            .wishlist-modal .wishlist-grid,
+            .wishlist-modal .wishlist-grid[data-columns="1"],
+            .wishlist-modal .wishlist-grid[data-columns="2"],
+            .wishlist-modal .wishlist-grid[data-columns="3"] {
+                max-width: 360px;
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .wishlist-modal .wishlist-card-actions {
+                grid-template-columns: minmax(0, 1fr);
+            }
+
+            .wishlist-modal .wishlist-empty-card {
+                padding: 1.8rem 1.2rem;
+                border-radius: 24px;
+            }
         }
     </style>
 </head>
-<body>
+<body data-wishlist-authenticated="@layoutIsWishlistAuthenticated.ToString().ToLowerInvariant()"
+      data-wishlist-count="@layoutWishlistCount"
+      data-wishlist-url="@layoutWishlistUrl"
+      data-wishlist-toggle-url="@layoutWishlistToggleUrl"
+      data-wishlist-remove-url="@layoutWishlistRemoveUrl"
+      data-wishlist-count-url="@layoutWishlistCountUrl"
+      data-wishlist-login-url="@layoutWishlistLoginUrl"
+      data-cart-authenticated="@layoutIsWishlistAuthenticated.ToString().ToLowerInvariant()"
+      data-cart-count="@layoutCartCount"
+      data-cart-url="@layoutCartUrl"
+      data-cart-add-url="@layoutCartAddUrl"
+      data-cart-login-url="@layoutWishlistLoginUrl"
+      data-wishlist-cart-url="@layoutWishlistCartUrl">
     <nav class="navbar navbar-expand-xl navbar-custom sticky-top">
         <div class="container navbar-shell">
             <a class="navbar-brand" href="/">
@@ -700,10 +1428,25 @@
                     </li>
                 </ul>
                 <ul class="navbar-nav nav-utility">
+                    <li class="nav-item">
+                        <button type="button" class="nav-link nav-wishlist-trigger" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false">
+                            <span class="nav-wishlist-copy">
+                                <i class="bi bi-heart"></i>
+                                <span>Wishlist</span>
+                            </span>
+                            <span class="wishlist-count-badge@(layoutWishlistCount == 0 ? " is-empty" : string.Empty)" id="wishlistCountBadge">@layoutWishlistCount</span>
+                        </button>
+                    </li>
                     @if (Context.Session.GetString("UserId") != null)
                     {
                         <li class="nav-item">
-                            <a class="nav-link nav-link-button" asp-controller="Panier" asp-action="Index"><i class="bi bi-cart3"></i> Panier</a>
+                            <a class="nav-link nav-link-button nav-cart-link" id="cartNavLink" asp-controller="Panier" asp-action="Index">
+                                <span class="nav-cart-copy">
+                                    <i class="bi bi-cart3"></i>
+                                    <span>Panier</span>
+                                </span>
+                                <span class="cart-count-badge@(layoutCartCount == 0 ? " is-empty" : string.Empty)" id="cartCountBadge">@layoutCartCount</span>
+                            </a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link nav-link-orders" asp-controller="Commandes" asp-action="Index">
@@ -758,6 +1501,411 @@
         </div>
     </nav>
 
+    <form id="wishlistAjaxTokenForm" class="d-none">
+        @Html.AntiForgeryToken()
+    </form>
+
+    <script>
+        (function() {
+            if (!(document.body instanceof HTMLBodyElement)) {
+                return;
+            }
+
+            const body = document.body;
+            const wishlistEventName = 'maisoncuir:wishlist-updated';
+            const defaultImage = '/images/default-shoe.jpg';
+            const guestMessage = 'Connectez-vous pour ajouter a la wishlist.';
+            const wishlistUrl = body.dataset.wishlistUrl || '/Wishlist';
+            const toggleUrl = body.dataset.wishlistToggleUrl || '/Wishlist/Toggle';
+            const removeUrl = body.dataset.wishlistRemoveUrl || '/Wishlist/Remove';
+            const countUrl = body.dataset.wishlistCountUrl || '/Wishlist/Count';
+            const loginUrl = body.dataset.wishlistLoginUrl || '/Users/Login';
+            const isAuthenticated = body.dataset.wishlistAuthenticated === 'true';
+            const initialCount = Number.parseInt(body.dataset.wishlistCount || '0', 10);
+            const tokenInput = document.querySelector('#wishlistAjaxTokenForm input[name="__RequestVerificationToken"]');
+            let itemsCache = [];
+            let itemsLoaded = !isAuthenticated;
+            let itemCount = Number.isFinite(initialCount) && initialCount > 0 ? initialCount : 0;
+            let loadingPromise = null;
+
+            const normalizeText = (value, fallback = '') => typeof value === 'string' ? value.trim() : fallback;
+
+            const getIdentity = (item) => {
+                if (typeof item === 'string') {
+                    return item.trim();
+                }
+
+                if (!item || typeof item !== 'object') {
+                    return '';
+                }
+
+                const candidates = [item.id, item.productId, item.url, item.detailsHref, item.name, item.title];
+                for (const candidate of candidates) {
+                    const normalizedCandidate = normalizeText(candidate);
+                    if (normalizedCandidate) {
+                        return normalizedCandidate;
+                    }
+                }
+
+                return '';
+            };
+
+            const normalizeItem = (item) => {
+                if (!item || typeof item !== 'object') {
+                    return null;
+                }
+
+                const identity = getIdentity(item);
+                if (!identity) {
+                    return null;
+                }
+
+                return {
+                    id: normalizeText(item.id) || identity,
+                    productId: normalizeText(item.productId) || normalizeText(item.id) || identity,
+                    url: normalizeText(item.url) || normalizeText(item.detailsHref) || '/Produits',
+                    detailsHref: normalizeText(item.detailsHref) || normalizeText(item.url) || '/Produits',
+                    name: normalizeText(item.name) || normalizeText(item.title) || 'Produit Maison Cuir',
+                    title: normalizeText(item.title) || normalizeText(item.name) || 'Produit Maison Cuir',
+                    image: normalizeText(item.image) || normalizeText(item.imageSrc) || defaultImage,
+                    imageSrc: normalizeText(item.imageSrc) || normalizeText(item.image) || defaultImage,
+                    imageAlt: normalizeText(item.imageAlt) || normalizeText(item.name) || normalizeText(item.title) || 'Produit Maison Cuir',
+                    price: normalizeText(item.price),
+                    originalPrice: normalizeText(item.originalPrice),
+                    brand: normalizeText(item.brand),
+                    category: normalizeText(item.category)
+                };
+            };
+
+            const normalizeItems = (items) => {
+                if (!Array.isArray(items)) {
+                    return [];
+                }
+
+                const itemsMap = new Map();
+
+                items.forEach(item => {
+                    const normalizedItem = normalizeItem(item);
+                    if (!normalizedItem) {
+                        return;
+                    }
+
+                    itemsMap.set(getIdentity(normalizedItem), normalizedItem);
+                });
+
+                return Array.from(itemsMap.values());
+            };
+
+            const emitUpdate = () => {
+                window.dispatchEvent(new CustomEvent(wishlistEventName, {
+                    detail: {
+                        items: itemsCache.slice(),
+                        count: itemCount
+                    }
+                }));
+            };
+
+            const setItems = (items, shouldNotify = true) => {
+                itemsCache = normalizeItems(items);
+                itemsLoaded = true;
+                itemCount = itemsCache.length;
+
+                if (shouldNotify) {
+                    emitUpdate();
+                }
+
+                return itemsCache.slice();
+            };
+
+            const setCount = (count, shouldNotify = true) => {
+                itemCount = Number.isFinite(count) && count > 0 ? count : 0;
+
+                if (shouldNotify) {
+                    emitUpdate();
+                }
+
+                return itemCount;
+            };
+
+            const readJsonSafely = async (response) => {
+                try {
+                    return await response.json();
+                } catch (error) {
+                    return null;
+                }
+            };
+
+            const buildJsonUrl = (url) => {
+                const separator = url.includes('?') ? '&' : '?';
+                return `${url}${separator}format=json`;
+            };
+
+            const ensureLoaded = async (forceRefresh = false) => {
+                if (!isAuthenticated) {
+                    itemsCache = [];
+                    itemsLoaded = true;
+                    itemCount = 0;
+                    return [];
+                }
+
+                if (!forceRefresh && itemsLoaded) {
+                    return itemsCache.slice();
+                }
+
+                if (!forceRefresh && loadingPromise) {
+                    return loadingPromise;
+                }
+
+                loadingPromise = fetch(buildJsonUrl(wishlistUrl), {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                }).then(async (response) => {
+                    const data = await readJsonSafely(response);
+
+                    if (response.status === 401) {
+                        itemsCache = [];
+                        itemsLoaded = true;
+                        itemCount = 0;
+                        emitUpdate();
+                        return [];
+                    }
+
+                    if (!response.ok || !data || data.success === false) {
+                        throw new Error('wishlist-load-failed');
+                    }
+
+                    setItems(Array.isArray(data.items) ? data.items : [], false);
+                    if (typeof data.count === 'number') {
+                        itemCount = data.count;
+                    }
+
+                    emitUpdate();
+                    return itemsCache.slice();
+                }).finally(() => {
+                    loadingPromise = null;
+                });
+
+                return loadingPromise;
+            };
+
+            const postWishlist = async (url, payload) => {
+                const formData = new URLSearchParams();
+                const requestToken = tokenInput instanceof HTMLInputElement ? tokenInput.value : '';
+
+                if (requestToken) {
+                    formData.set('__RequestVerificationToken', requestToken);
+                }
+
+                Object.entries(payload).forEach(([key, value]) => {
+                    const normalizedValue = normalizeText(value);
+                    if (normalizedValue) {
+                        formData.set(key, normalizedValue);
+                    }
+                });
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin',
+                    body: formData.toString()
+                });
+
+                const data = await readJsonSafely(response);
+
+                if (response.status === 401) {
+                    return {
+                        success: false,
+                        requiresLogin: true,
+                        message: data && typeof data.message === 'string' ? data.message : guestMessage,
+                        loginUrl: data && typeof data.loginUrl === 'string' ? data.loginUrl : loginUrl,
+                        count: 0,
+                        items: []
+                    };
+                }
+
+                if (!response.ok || !data) {
+                    throw new Error('wishlist-request-failed');
+                }
+
+                if (Array.isArray(data.items)) {
+                    setItems(data.items, false);
+                }
+
+                if (typeof data.count === 'number') {
+                    itemCount = data.count;
+                }
+                else if (Array.isArray(data.items)) {
+                    itemCount = itemsCache.length;
+                }
+
+                emitUpdate();
+                return data;
+            };
+
+            const toggleProduct = async (productId) => {
+                const identity = normalizeText(productId);
+                if (!identity) {
+                    return {
+                        success: false,
+                        message: 'Produit introuvable.',
+                        count: itemCount,
+                        items: itemsCache.slice()
+                    };
+                }
+
+                if (!isAuthenticated) {
+                    return {
+                        success: false,
+                        requiresLogin: true,
+                        message: guestMessage,
+                        loginUrl: loginUrl,
+                        count: 0,
+                        items: []
+                    };
+                }
+
+                return await postWishlist(toggleUrl, { productId: identity });
+            };
+
+            const removeProduct = async (productOrId) => {
+                const identity = getIdentity(productOrId);
+                if (!identity) {
+                    return {
+                        success: false,
+                        message: 'Produit introuvable.',
+                        count: itemCount,
+                        items: itemsCache.slice()
+                    };
+                }
+
+                if (!isAuthenticated) {
+                    return {
+                        success: false,
+                        requiresLogin: true,
+                        message: guestMessage,
+                        loginUrl: loginUrl,
+                        count: 0,
+                        items: []
+                    };
+                }
+
+                return await postWishlist(removeUrl, { productId: identity });
+            };
+
+            const hasProduct = (productOrId) => {
+                const identity = getIdentity(productOrId);
+                return !!identity && itemsCache.some(item => getIdentity(item) === identity);
+            };
+
+            const refreshCount = async () => {
+                if (!isAuthenticated) {
+                    setCount(0);
+                    return 0;
+                }
+
+                const response = await fetch(countUrl, {
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    credentials: 'same-origin'
+                });
+
+                const data = await readJsonSafely(response);
+                if (response.ok && data && typeof data.count === 'number') {
+                    setCount(data.count);
+                }
+
+                return itemCount;
+            };
+
+            window.maisonCuirWishlist = {
+                eventName: wishlistEventName,
+                defaultImage: defaultImage,
+                isAuthenticated: isAuthenticated,
+                loginUrl: loginUrl,
+                getIdentity: getIdentity,
+                isLoaded: () => itemsLoaded,
+                getItems: () => itemsCache.slice(),
+                getCount: () => itemCount,
+                ensureLoaded: ensureLoaded,
+                refresh: () => ensureLoaded(true),
+                refreshCount: refreshCount,
+                toggleProduct: toggleProduct,
+                removeProduct: removeProduct,
+                hasProduct: hasProduct
+            };
+        })();
+    </script>
+    <script>
+        (function() {
+            if (!(document.body instanceof HTMLBodyElement)) {
+                return;
+            }
+
+            const body = document.body;
+            const cartEventName = 'maisoncuir:cart-updated';
+            const cartBadge = document.getElementById('cartCountBadge');
+            const initialCount = Number.parseInt(body.dataset.cartCount || '0', 10);
+            const isAuthenticated = body.dataset.cartAuthenticated === 'true';
+            let itemCount = Number.isFinite(initialCount) && initialCount > 0 ? initialCount : 0;
+
+            const syncBadge = () => {
+                if (!(cartBadge instanceof HTMLElement)) {
+                    return;
+                }
+
+                cartBadge.textContent = itemCount.toString();
+                cartBadge.classList.toggle('is-empty', itemCount <= 0);
+            };
+
+            const emitUpdate = () => {
+                window.dispatchEvent(new CustomEvent(cartEventName, {
+                    detail: {
+                        count: itemCount
+                    }
+                }));
+            };
+
+            const setCount = (count, shouldNotify = true) => {
+                itemCount = Number.isFinite(count) && count > 0 ? count : 0;
+                syncBadge();
+
+                if (shouldNotify) {
+                    emitUpdate();
+                }
+
+                return itemCount;
+            };
+
+            const incrementCount = (delta = 1, shouldNotify = true) => {
+                const normalizedDelta = Number.isFinite(delta) ? delta : 0;
+                return setCount(Math.max(0, itemCount + normalizedDelta), shouldNotify);
+            };
+
+            syncBadge();
+
+            window.maisonCuirCart = {
+                eventName: cartEventName,
+                isAuthenticated: isAuthenticated,
+                addUrl: body.dataset.cartAddUrl || '',
+                cartUrl: body.dataset.cartUrl || '/Panier',
+                loginUrl: body.dataset.cartLoginUrl || '/Users/Login',
+                getCount: () => itemCount,
+                setCount: setCount,
+                incrementCount: incrementCount,
+                refreshBadge: syncBadge
+            };
+        })();
+    </script>
+
     <main class="container main-shell">
         @if (TempData["Success"] != null)
         {
@@ -795,6 +1943,456 @@
         </div>
     </footer>
 
+    <div class="wishlist-modal" id="wishlistModal" aria-hidden="true">
+        <button type="button" class="wishlist-modal-backdrop" id="wishlistModalBackdrop" aria-label="Fermer la wishlist"></button>
+        <div class="wishlist-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="wishlistModalTitle">
+            <div class="wishlist-modal-header">
+                <div class="wishlist-modal-copy">
+                    <span class="wishlist-modal-kicker">Maison Cuir</span>
+                    <h2 class="wishlist-modal-title" id="wishlistModalTitle">Ma Wishlist</h2>
+                    <div class="wishlist-modal-meta">
+                        <span class="wishlist-modal-count-pill" id="wishlistModalCountPill">
+                            <i class="bi bi-heart-fill"></i>
+                            <span>0 article</span>
+                        </span>
+                    </div>
+                    <p class="wishlist-modal-subtitle" id="wishlistModalCount">0 article dans votre selection preferee.</p>
+                </div>
+                <button type="button" class="wishlist-modal-close" id="wishlistModalClose" aria-label="Fermer la wishlist">
+                    <i class="bi bi-x-lg"></i>
+                    <span>Fermer</span>
+                </button>
+            </div>
+            <div class="wishlist-modal-body">
+                <div class="wishlist-empty-state" id="wishlistEmptyState" hidden>
+                    <div class="wishlist-empty-card">
+                        <i class="bi bi-heart"></i>
+                        <h3>Votre wishlist est vide</h3>
+                        <p>Enregistrez vos pieces preferees pour les retrouver facilement dans une vitrine Maison Cuir plus personnelle.</p>
+                        <a href="/Produits" class="btn btn-dark" id="wishlistDiscoverProducts">
+                            <i class="bi bi-arrow-right"></i> D&eacute;couvrir les produits
+                        </a>
+                    </div>
+                </div>
+                <div class="wishlist-grid" id="wishlistGrid"></div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const wishlistApi = window.maisonCuirWishlist;
+            if (!wishlistApi || typeof wishlistApi.getItems !== 'function') {
+                return;
+            }
+
+            if (document.body instanceof HTMLBodyElement && document.body.dataset.wishlistModalInitialized === 'true') {
+                return;
+            }
+
+            if (document.body instanceof HTMLBodyElement) {
+                document.body.dataset.wishlistModalInitialized = 'true';
+            }
+
+            const wishlistEventName = typeof wishlistApi.eventName === 'string'
+                ? wishlistApi.eventName
+                : 'maisoncuir:wishlist-updated';
+            const navTrigger = document.getElementById('wishlistNavTrigger');
+            const countBadge = document.getElementById('wishlistCountBadge');
+            const modal = document.getElementById('wishlistModal');
+            const backdrop = document.getElementById('wishlistModalBackdrop');
+            const closeButton = document.getElementById('wishlistModalClose');
+            const countText = document.getElementById('wishlistModalCount');
+            const countPill = document.getElementById('wishlistModalCountPill');
+            const emptyState = document.getElementById('wishlistEmptyState');
+            const wishlistGrid = document.getElementById('wishlistGrid');
+            const requestTokenInput = document.querySelector('#wishlistAjaxTokenForm input[name="__RequestVerificationToken"]');
+            const cartActionUrl = document.body instanceof HTMLBodyElement
+                ? (document.body.dataset.wishlistCartUrl || '').trim()
+                : '';
+            let activeTrigger = null;
+            let pendingRemovalIdentity = '';
+            let pendingRemovalCard = null;
+            let pendingRemovalButton = null;
+            let pendingRemovalTimerId = 0;
+            const modalAnimationDuration = 160;
+
+            const escapeHtml = (value) => String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
+            const normalizeText = (value, fallback = '') => typeof value === 'string' ? value.trim() : fallback;
+            const getCount = () => typeof wishlistApi.getCount === 'function'
+                ? wishlistApi.getCount()
+                : wishlistApi.getItems().length;
+            const isModalOpen = () => modal instanceof HTMLElement && modal.classList.contains('is-open');
+
+            const clearPendingRemovalTimer = () => {
+                if (pendingRemovalTimerId) {
+                    window.clearTimeout(pendingRemovalTimerId);
+                    pendingRemovalTimerId = 0;
+                }
+            };
+
+            const resetPendingRemovalState = () => {
+                clearPendingRemovalTimer();
+                pendingRemovalIdentity = '';
+                pendingRemovalCard = null;
+                pendingRemovalButton = null;
+            };
+
+            const restorePendingRemovalState = () => {
+                clearPendingRemovalTimer();
+
+                if (pendingRemovalCard instanceof HTMLElement) {
+                    pendingRemovalCard.classList.remove('is-removing');
+                }
+
+                if (pendingRemovalButton instanceof HTMLButtonElement) {
+                    pendingRemovalButton.disabled = false;
+                    pendingRemovalButton.classList.remove('is-busy');
+                }
+
+                pendingRemovalIdentity = '';
+                pendingRemovalCard = null;
+                pendingRemovalButton = null;
+            };
+
+            const setWishlistGridColumns = (itemCount) => {
+                if (!(wishlistGrid instanceof HTMLElement)) {
+                    return;
+                }
+
+                const desktopColumns = Math.max(1, Math.min(itemCount, 3));
+                wishlistGrid.dataset.columns = desktopColumns.toString();
+            };
+
+            const showWishlistEmptyState = () => {
+                if (!(wishlistGrid instanceof HTMLElement) || !(emptyState instanceof HTMLElement)) {
+                    return;
+                }
+
+                wishlistGrid.innerHTML = '';
+                wishlistGrid.hidden = true;
+                setWishlistGridColumns(1);
+                emptyState.hidden = false;
+            };
+
+            const syncWishlistGridLayout = () => {
+                if (!(wishlistGrid instanceof HTMLElement) || !(emptyState instanceof HTMLElement)) {
+                    return;
+                }
+
+                const visibleCards = wishlistGrid.querySelectorAll('.wishlist-card').length;
+                if (visibleCards === 0) {
+                    showWishlistEmptyState();
+                    return;
+                }
+
+                setWishlistGridColumns(visibleCards);
+                wishlistGrid.hidden = false;
+                emptyState.hidden = true;
+            };
+
+            const removeWishlistCardFromDom = (identity, count) => {
+                if (!(wishlistGrid instanceof HTMLElement) || !(emptyState instanceof HTMLElement)) {
+                    resetPendingRemovalState();
+                    return false;
+                }
+
+                const targetCard = pendingRemovalCard instanceof HTMLElement
+                    && pendingRemovalCard.dataset.wishlistCard === identity
+                    ? pendingRemovalCard
+                    : Array.from(wishlistGrid.querySelectorAll('.wishlist-card')).find(card => card instanceof HTMLElement && card.dataset.wishlistCard === identity);
+
+                if (!(targetCard instanceof HTMLElement)) {
+                    resetPendingRemovalState();
+                    return false;
+                }
+
+                targetCard.remove();
+                resetPendingRemovalState();
+
+                if (count <= 0) {
+                    showWishlistEmptyState();
+                    return true;
+                }
+
+                syncWishlistGridLayout();
+                return true;
+            };
+
+            const renderWishlistCount = (count) => {
+                if (!(countBadge instanceof HTMLElement)) {
+                    return;
+                }
+
+                countBadge.textContent = count.toString();
+                countBadge.classList.toggle('is-empty', count === 0);
+
+                if (countPill instanceof HTMLElement) {
+                    const pillLabel = countPill.querySelector('span');
+                    if (pillLabel instanceof HTMLElement) {
+                        pillLabel.textContent = count === 0
+                            ? '0 article'
+                            : `${count} article${count > 1 ? 's' : ''}`;
+                    }
+                }
+            };
+
+            const renderWishlistSubtitle = (count) => {
+                if (!(countText instanceof HTMLElement)) {
+                    return;
+                }
+
+                countText.textContent = count === 0
+                    ? '0 article dans votre selection preferee.'
+                    : `${count} article${count > 1 ? 's' : ''} dans votre selection preferee.`;
+            };
+
+            const renderWishlistItems = (items) => {
+                if (!(wishlistGrid instanceof HTMLElement) || !(emptyState instanceof HTMLElement)) {
+                    return;
+                }
+
+                if (!items.length) {
+                    showWishlistEmptyState();
+                    return;
+                }
+
+                setWishlistGridColumns(items.length);
+
+                const cardsMarkup = items.map(item => {
+                    const identity = escapeHtml(wishlistApi.getIdentity(item));
+                    const productId = escapeHtml(normalizeText(item.productId) || normalizeText(item.id) || wishlistApi.getIdentity(item));
+                    const title = escapeHtml(normalizeText(item.name) || normalizeText(item.title) || 'Produit Maison Cuir');
+                    const brand = escapeHtml(normalizeText(item.brand));
+                    const category = escapeHtml(normalizeText(item.category));
+                    const imageSrc = escapeHtml(normalizeText(item.image) || normalizeText(item.imageSrc) || wishlistApi.defaultImage || '/images/default-shoe.jpg');
+                    const imageAlt = escapeHtml(normalizeText(item.imageAlt) || normalizeText(item.name) || 'Produit Maison Cuir');
+                    const detailsHref = escapeHtml(normalizeText(item.url) || normalizeText(item.detailsHref) || '/Produits');
+                    const currentPrice = escapeHtml(normalizeText(item.price) || 'Prix indisponible');
+                    const originalPrice = escapeHtml(normalizeText(item.originalPrice));
+                    const hasPromo = !!originalPrice && originalPrice !== currentPrice;
+                    const cartMarkup = cartActionUrl && productId
+                        ? `
+                            <form method="post" action="${escapeHtml(cartActionUrl)}" class="wishlist-card-cart-form">
+                                <input type="hidden" name="__RequestVerificationToken" value="${escapeHtml(requestTokenInput instanceof HTMLInputElement ? requestTokenInput.value : '')}">
+                                <input type="hidden" name="produitId" value="${productId}">
+                                <input type="hidden" name="quantite" value="1">
+                                <button type="submit" class="wishlist-card-cart">
+                                    <i class="bi bi-bag-plus"></i> Ajouter au panier
+                                </button>
+                            </form>
+                        `
+                        : '';
+
+                    return `
+                        <article class="wishlist-card" data-wishlist-card="${identity}">
+                            <div class="wishlist-card-media">
+                                <div class="wishlist-card-toolbar">
+                                    <button type="button" class="wishlist-card-dismiss" data-wishlist-remove="${identity}" aria-label="Retirer ${title} de la wishlist">
+                                        <i class="bi bi-heartbreak-fill"></i>
+                                    </button>
+                                </div>
+                                <img src="${imageSrc}" alt="${imageAlt}" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(wishlistApi.defaultImage || '/images/default-shoe.jpg')}';">
+                            </div>
+                            <div class="wishlist-card-content">
+                                <div class="wishlist-card-copy">
+                                    <h3 class="wishlist-card-title">${title}</h3>
+                                    ${brand ? `<p class="wishlist-card-brand">${brand}</p>` : ''}
+                                </div>
+                                <div class="wishlist-card-meta">
+                                    ${category ? `<span class="wishlist-card-chip">${category}</span>` : ''}
+                                </div>
+                                <div class="wishlist-card-price">
+                                    ${hasPromo ? `<del>${originalPrice}</del>` : ''}
+                                    <span class="wishlist-card-current-price${hasPromo ? ' is-promo' : ''}">${currentPrice}</span>
+                                </div>
+                                <div class="wishlist-card-actions">
+                                    <a href="${detailsHref}" class="wishlist-card-link">
+                                        <i class="bi bi-eye"></i> Voir d&eacute;tails
+                                    </a>
+                                    ${cartMarkup}
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+
+                wishlistGrid.innerHTML = cardsMarkup;
+                wishlistGrid.hidden = false;
+                emptyState.hidden = true;
+            };
+
+            const refreshWishlistUi = async (shouldLoad = false) => {
+                if (shouldLoad && typeof wishlistApi.ensureLoaded === 'function') {
+                    await wishlistApi.ensureLoaded();
+                }
+
+                const items = wishlistApi.getItems();
+                const count = getCount();
+                renderWishlistCount(count);
+                renderWishlistSubtitle(count);
+
+                if (shouldLoad || isModalOpen()) {
+                    renderWishlistItems(items);
+                }
+
+                return items;
+            };
+
+            const setModalState = (isOpen) => {
+                if (!(modal instanceof HTMLElement)) {
+                    return;
+                }
+
+                modal.classList.toggle('is-open', isOpen);
+                modal.setAttribute('aria-hidden', (!isOpen).toString());
+
+                if (navTrigger instanceof HTMLButtonElement) {
+                    navTrigger.setAttribute('aria-expanded', isOpen.toString());
+                }
+
+                if (document.body instanceof HTMLBodyElement) {
+                    document.body.classList.toggle('wishlist-modal-open', isOpen);
+                }
+            };
+
+            const openModal = async () => {
+                if (!wishlistApi.isAuthenticated) {
+                    window.location.href = wishlistApi.loginUrl || '/Users/Login';
+                    return;
+                }
+
+                await refreshWishlistUi(true);
+                setModalState(true);
+
+                if (closeButton instanceof HTMLButtonElement) {
+                    activeTrigger = navTrigger instanceof HTMLButtonElement ? navTrigger : null;
+                    window.requestAnimationFrame(() => {
+                        closeButton.focus();
+                    });
+                }
+            };
+
+            const closeModal = () => {
+                const wasOpen = isModalOpen();
+                setModalState(false);
+
+                if (wasOpen && activeTrigger instanceof HTMLButtonElement) {
+                    window.requestAnimationFrame(() => {
+                        activeTrigger.focus();
+                    });
+                }
+
+                activeTrigger = null;
+            };
+
+            if (navTrigger instanceof HTMLButtonElement) {
+                navTrigger.addEventListener('click', function() {
+                    openModal();
+                });
+            }
+
+            if (closeButton instanceof HTMLButtonElement) {
+                closeButton.addEventListener('click', closeModal);
+            }
+
+            if (backdrop instanceof HTMLButtonElement) {
+                backdrop.addEventListener('click', closeModal);
+            }
+
+            if (wishlistGrid instanceof HTMLElement) {
+                wishlistGrid.addEventListener('click', function(event) {
+                    const removeButton = event.target instanceof Element
+                        ? event.target.closest('[data-wishlist-remove]')
+                        : null;
+
+                    if (!(removeButton instanceof HTMLButtonElement)) {
+                        return;
+                    }
+
+                    const identity = (removeButton.dataset.wishlistRemove || '').trim();
+                    if (!identity || pendingRemovalIdentity) {
+                        return;
+                    }
+
+                    const card = removeButton.closest('.wishlist-card');
+                    pendingRemovalIdentity = identity;
+                    pendingRemovalCard = card instanceof HTMLElement ? card : null;
+                    pendingRemovalButton = removeButton;
+                    removeButton.disabled = true;
+                    removeButton.classList.add('is-busy');
+
+                    if (pendingRemovalCard instanceof HTMLElement) {
+                        pendingRemovalCard.classList.add('is-removing');
+                    }
+
+                    pendingRemovalTimerId = window.setTimeout(() => {
+                        Promise.resolve(wishlistApi.removeProduct(identity))
+                            .then((response) => {
+                                if (!response || response.success === false) {
+                                    restorePendingRemovalState();
+                                    return;
+                                }
+
+                                if (!isModalOpen()) {
+                                    resetPendingRemovalState();
+                                }
+                            })
+                            .catch(() => {
+                                restorePendingRemovalState();
+                            });
+                    }, modalAnimationDuration);
+                });
+            }
+
+            document.addEventListener('keydown', function(event) {
+                if (event.key !== 'Escape') {
+                    return;
+                }
+
+                if (isModalOpen()) {
+                    closeModal();
+                }
+            });
+
+            window.addEventListener(wishlistEventName, function(event) {
+                const items = event && event.detail && Array.isArray(event.detail.items)
+                    ? event.detail.items
+                    : wishlistApi.getItems();
+                const count = event && event.detail && typeof event.detail.count === 'number'
+                    ? event.detail.count
+                    : getCount();
+
+                renderWishlistCount(count);
+                renderWishlistSubtitle(count);
+
+                const removedPendingItem = !!pendingRemovalIdentity
+                    && !items.some(item => wishlistApi.getIdentity(item) === pendingRemovalIdentity);
+
+                if (!isModalOpen()) {
+                    if (removedPendingItem) {
+                        resetPendingRemovalState();
+                    }
+
+                    return;
+                }
+
+                if (removedPendingItem && removeWishlistCardFromDom(pendingRemovalIdentity, count)) {
+                    return;
+                }
+
+                renderWishlistItems(items);
+            });
+
+            refreshWishlistUi(false);
+        });
+    </script>
 </body>
 </html>

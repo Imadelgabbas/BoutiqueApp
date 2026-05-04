@@ -1152,30 +1152,32 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Index");
             }
 
-            if (user.Actif == makeActive)
+            var wasActive = user.Actif;
+            user.Actif = !user.Actif;
+            await _userService.UpdateAsync(id, user);
+
+            var updatedUser = await _userService.GetByIdAsync(id);
+            if (updatedUser == null || updatedUser.Actif == wasActive)
             {
-                TempData["Success"] = makeActive
-                    ? "Le compte est deja actif."
-                    : "Le compte est deja desactive.";
+                TempData["Error"] = "La mise a jour du statut a echoue. Veuillez reessayer.";
                 return RedirectToAction("Index");
             }
 
-            user.Actif = makeActive;
-            await _userService.UpdateAsync(id, user);
+            var isNowActive = updatedUser.Actif;
 
             await _logService.CreateAsync(new Log
             {
                 UserId = actor.Id,
                 UserName = actor.Email,
-                Action = makeActive ? "Reactivation utilisateur" : "Desactivation utilisateur",
-                Description = makeActive
+                Action = isNowActive ? "Reactivation utilisateur" : "Desactivation utilisateur",
+                Description = isNowActive
                     ? $"Utilisateur reactive: {user.Email}"
                     : $"Utilisateur desactive: {user.Email}",
                 Entite = "User",
                 EntiteId = id
             });
 
-            TempData["Success"] = makeActive
+            TempData["Success"] = isNowActive
                 ? "Le compte a ete reactive avec succes."
                 : "Le compte a ete desactive avec succes.";
             return RedirectToAction("Index");

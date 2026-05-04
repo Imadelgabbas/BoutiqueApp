@@ -2,6 +2,11 @@
 @{
     ViewData["Title"] = Model.Nom;
     var productImage = Model.Images?.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i)) ?? "/images/default-shoe.jpg";
+    var productMetaParts = new[] { Model.Marque, Model.Categorie }
+        .Where(value => !string.IsNullOrWhiteSpace(value))
+        .Select(value => value!.Trim())
+        .ToArray();
+    var productMeta = string.Join(" - ", productMetaParts);
 }
 <div class="row">
     <div class="col-md-6">
@@ -11,7 +16,10 @@
     </div>
     <div class="col-md-6">
         <h2>@Model.Nom</h2>
-        <p class="text-muted">@Model.Marque - @Model.Categorie</p>
+        @if (!string.IsNullOrWhiteSpace(productMeta))
+        {
+            <p class="text-muted">@productMeta</p>
+        }
         @if (Model.EnPromotion && Model.PrixPromo.HasValue)
         {
             <h3><del class="text-muted">@Model.Prix.ToString("N2") DH</del> <span class="text-danger">@Model.PrixPromo.Value.ToString("N2") DH</span></h3>

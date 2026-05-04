@@ -980,7 +980,10 @@
                                                 {
                                                     <strong>@product.Prix.ToString("N2") DH</strong>
                                                 }
-                                                <small>@(!string.IsNullOrWhiteSpace(product.Marque) ? product.Marque : "Maison Cuir")</small>
+                                                @if (!string.IsNullOrWhiteSpace(product.Marque))
+                                                {
+                                                    <small>@product.Marque</small>
+                                                }
                                             </div>
                                             <span class="collection-card-btn">Voir le produit</span>
                                         </div>

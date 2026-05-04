@@ -20,6 +20,7 @@ namespace BoutiqueApp.Data
         public IMongoCollection<Commande> Commandes => _database.GetCollection<Commande>("Commandes");
         public IMongoCollection<Paiement> Paiements => _database.GetCollection<Paiement>("Paiements");
         public IMongoCollection<Panier> Paniers => _database.GetCollection<Panier>("Paniers");
+        public IMongoCollection<Wishlist> Wishlists => _database.GetCollection<Wishlist>("Wishlists");
         public IMongoCollection<Log> Logs => _database.GetCollection<Log>("Logs");
         public IMongoCollection<SupportTicket> SupportTickets => _database.GetCollection<SupportTicket>("SupportTickets");
         public IMongoCollection<Settings> Settings => _database.GetCollection<Settings>("Settings");

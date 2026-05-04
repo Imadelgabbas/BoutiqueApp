@@ -19,6 +19,7 @@ builder.Services.AddScoped<IPaiementService, PaiementService>();
 builder.Services.AddScoped<ILogService, LogService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
 builder.Services.AddScoped<IPanierService, PanierService>();
+builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ICategorieService, CategorieService>();
 builder.Services.AddScoped<ContactMessageService>();

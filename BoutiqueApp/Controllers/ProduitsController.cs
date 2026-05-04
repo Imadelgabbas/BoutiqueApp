@@ -12,6 +12,7 @@ namespace BoutiqueApp.Controllers
         private readonly IProduitService _produitService;
         private readonly ICategorieService _categorieService;
         private readonly ILogService _logService;
+        private readonly IWishlistService _wishlistService;
         private readonly ILogger<ProduitsController> _logger;
         private readonly MongoDbSettings _mongoSettings;
 
@@ -19,12 +20,14 @@ namespace BoutiqueApp.Controllers
             IProduitService produitService,
             ICategorieService categorieService,
             ILogService logService,
+            IWishlistService wishlistService,
             ILogger<ProduitsController> logger,
             IOptions<MongoDbSettings> mongoOptions)
         {
             _produitService = produitService;
             _categorieService = categorieService;
             _logService = logService;
+            _wishlistService = wishlistService;
             _logger = logger;
             _mongoSettings = mongoOptions.Value;
         }
@@ -73,6 +76,7 @@ namespace BoutiqueApp.Controllers
                     categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
                 }
                 ViewBag.CategorySubcategories = categorySubcategoriesMap;
+                await PopulateWishlistStateAsync();
                 
                 return View(produits);
             }
@@ -91,6 +95,7 @@ namespace BoutiqueApp.Controllers
                 ViewBag.Search = search;
                 ViewBag.MainCategories = new List<Categorie>();
                 ViewBag.CategorySubcategories = new Dictionary<string, List<Categorie>>();
+                ViewBag.WishlistProductIds = Array.Empty<string>();
 
                 return View(new List<Produit>());
             }
@@ -126,6 +131,7 @@ namespace BoutiqueApp.Controllers
                     categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
                 }
                 ViewBag.CategorySubcategories = categorySubcategoriesMap;
+                await PopulateWishlistStateAsync();
                 
                 return View("Index", produits);
             }
@@ -343,6 +349,24 @@ namespace BoutiqueApp.Controllers
             }
 
             return connectionString;
+        }
+
+        private async Task PopulateWishlistStateAsync()
+        {
+            var userId = HttpContext.Session.GetString("UserId");
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                ViewBag.WishlistProductIds = Array.Empty<string>();
+                return;
+            }
+
+            var wishlist = await _wishlistService.GetWishlistByUserId(userId);
+            ViewBag.WishlistProductIds = wishlist?.Items
+                .Where(item => !string.IsNullOrWhiteSpace(item.ProductId))
+                .Select(item => item.ProductId)
+                .Distinct(StringComparer.Ordinal)
+                .ToArray()
+                ?? Array.Empty<string>();
         }
     }
 }
