@@ -7,55 +7,134 @@
         .Select(value => value!.Trim())
         .ToArray();
     var productMeta = string.Join(" - ", productMetaParts);
+    var productDetailsUrl = Url.Action("Details", "Produits", new { id = Model.Id }) ?? "/Produits";
+    var productPriceText = Model.EnPromotion && Model.PrixPromo.HasValue
+        ? $"{Model.PrixPromo.Value:N2} DH"
+        : $"{Model.Prix:N2} DH";
+    var recentlyViewedProductJson = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        id = Model.Id ?? string.Empty,
+        url = productDetailsUrl,
+        name = Model.Nom,
+        image = productImage,
+        price = productPriceText,
+        category = Model.Categorie?.Trim() ?? string.Empty
+    });
 }
-<div class="row">
-    <div class="col-md-6">
-        <div class="product-image-container" style="width: 100%; background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%); border: 1px solid rgba(31, 23, 18, 0.08); border-radius: 24px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px; box-shadow: 0 16px 30px rgba(31, 23, 18, 0.08);">
-            <img src="@productImage" class="img-fluid rounded" alt="@Model.Nom" style="width: 100%; max-height: 450px; object-fit: cover;" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+
+<style>
+    .product-details-shell {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+    }
+
+    .product-details-recent {
+        margin-top: 1.05rem;
+    }
+</style>
+
+<div class="product-details-shell">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="product-image-container" style="width: 100%; background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%); border: 1px solid rgba(31, 23, 18, 0.08); border-radius: 24px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px; box-shadow: 0 16px 30px rgba(31, 23, 18, 0.08);">
+                <img src="@productImage" class="img-fluid rounded" alt="@Model.Nom" style="width: 100%; max-height: 450px; object-fit: cover;" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <h2>@Model.Nom</h2>
+            @if (!string.IsNullOrWhiteSpace(productMeta))
+            {
+                <p class="text-muted">@productMeta</p>
+            }
+            @if (Model.EnPromotion && Model.PrixPromo.HasValue)
+            {
+                <h3><del class="text-muted">@Model.Prix.ToString("N2") DH</del> <span class="text-danger">@Model.PrixPromo.Value.ToString("N2") DH</span></h3>
+            }
+            else
+            {
+                <h3>@Model.Prix.ToString("N2") DH</h3>
+            }
+            <p>@Model.Description</p>
+            <p><strong>Stock:</strong> @Model.Stock</p>
+            <form asp-controller="Panier" asp-action="Add" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="produitId" value="@Model.Id" />
+                @if (Model.Tailles.Any())
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Taille</label>
+                        <select name="taille" class="form-select">
+                            @foreach (var t in Model.Tailles)
+                            {
+                                <option value="@t">@t</option>
+                            }
+                        </select>
+                    </div>
+                }
+                @if (Model.Couleurs.Any())
+                {
+                    <div class="mb-3">
+                        <label class="form-label">Couleur</label>
+                        <select name="couleur" class="form-select">
+                            @foreach (var c in Model.Couleurs)
+                            {
+                                <option value="@c">@c</option>
+                            }
+                        </select>
+                    </div>
+                }
+                <div class="mb-3">
+                    <label class="form-label">Quantite</label>
+                    <input type="number" name="quantite" value="1" min="1" max="@Model.Stock" class="form-control" style="width:100px;">
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-cart-plus"></i> Ajouter au panier</button>
+            </form>
         </div>
     </div>
-    <div class="col-md-6">
-        <h2>@Model.Nom</h2>
-        @if (!string.IsNullOrWhiteSpace(productMeta))
-        {
-            <p class="text-muted">@productMeta</p>
-        }
-        @if (Model.EnPromotion && Model.PrixPromo.HasValue)
-        {
-            <h3><del class="text-muted">@Model.Prix.ToString("N2") DH</del> <span class="text-danger">@Model.PrixPromo.Value.ToString("N2") DH</span></h3>
-        }
-        else
-        {
-            <h3>@Model.Prix.ToString("N2") DH</h3>
-        }
-        <p>@Model.Description</p>
-        <p><strong>Stock:</strong> @Model.Stock</p>
-        <form asp-controller="Panier" asp-action="Add" method="post">
-            @Html.AntiForgeryToken()
-            <input type="hidden" name="produitId" value="@Model.Id" />
-            @if (Model.Tailles.Any())
-            {
-                <div class="mb-3">
-                    <label class="form-label">Taille</label>
-                    <select name="taille" class="form-select">
-                        @foreach (var t in Model.Tailles) { <option value="@t">@t</option> }
-                    </select>
-                </div>
-            }
-            @if (Model.Couleurs.Any())
-            {
-                <div class="mb-3">
-                    <label class="form-label">Couleur</label>
-                    <select name="couleur" class="form-select">
-                        @foreach (var c in Model.Couleurs) { <option value="@c">@c</option> }
-                    </select>
-                </div>
-            }
-            <div class="mb-3">
-                <label class="form-label">Quantité</label>
-                <input type="number" name="quantite" value="1" min="1" max="@Model.Stock" class="form-control" style="width:100px;">
+
+    <section class="recently-viewed-section product-details-recent" id="productDetailsRecentlyViewedSection" hidden>
+        <div class="recently-viewed-header">
+            <div class="recently-viewed-copy">
+                <span class="recently-viewed-kicker"><i class="bi bi-clock-history"></i> Maison Cuir</span>
+                <h2 class="recently-viewed-title">Consult&eacute;s r&eacute;cemment</h2>
+                <p class="recently-viewed-description">Retrouvez les derni&egrave;res fiches produit ouvertes pour reprendre votre s&eacute;lection plus vite.</p>
             </div>
-            <button type="submit" class="btn btn-primary"><i class="bi bi-cart-plus"></i> Ajouter au panier</button>
-        </form>
-    </div>
+        </div>
+        <div class="recently-viewed-track" id="productDetailsRecentlyViewedTrack"></div>
+    </section>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const recentlyViewedApi = window.maisonCuirRecentlyViewed;
+        const section = document.getElementById('productDetailsRecentlyViewedSection');
+        const track = document.getElementById('productDetailsRecentlyViewedTrack');
+        const currentProduct = @Html.Raw(recentlyViewedProductJson);
+
+        if (!(section instanceof HTMLElement) || !(track instanceof HTMLElement) || !recentlyViewedApi) {
+            return;
+        }
+
+        const currentIdentity = typeof recentlyViewedApi.getIdentity === 'function'
+            ? recentlyViewedApi.getIdentity(currentProduct)
+            : ((currentProduct && (currentProduct.id || currentProduct.url)) || '');
+        const renderSection = () => {
+            const items = typeof recentlyViewedApi.render === 'function'
+                ? recentlyViewedApi.render(track, { excludeIdentity: currentIdentity, limit: 6 })
+                : [];
+
+            section.hidden = !items.length;
+        };
+
+        if (typeof recentlyViewedApi.saveItem === 'function') {
+            recentlyViewedApi.saveItem(currentProduct);
+        }
+
+        renderSection();
+
+        if (typeof recentlyViewedApi.eventName === 'string') {
+            window.addEventListener(recentlyViewedApi.eventName, renderSection);
+        }
+    });
+</script>

@@ -1270,10 +1270,19 @@
         gap: 0.5rem;
         font-size: 0.82rem;
         font-weight: 700;
-        opacity: 0;
-        pointer-events: none;
-        transform: translateY(10px);
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
         transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, opacity 0.22s ease;
+    }
+
+    .product-card .btn.btn-sm i,
+    .product-details-btn i,
+    .product-card .btn.btn-sm span,
+    .product-details-btn span {
+        color: inherit !important;
+        opacity: 1;
+        visibility: visible;
     }
 
     .product-card:hover .btn.btn-sm,
@@ -1296,19 +1305,45 @@
         transform: translateY(-1px);
     }
 
+    .product-card .product-details-btn {
+        background: #2a160f !important;
+        color: #ffffff !important;
+        border-color: #2a160f !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        filter: none;
+        -webkit-text-fill-color: #ffffff;
+    }
+
+    .product-card .product-details-btn i,
+    .product-card .product-details-btn span {
+        color: #ffffff !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        filter: none;
+        -webkit-text-fill-color: #ffffff;
+    }
+
+    .product-card .product-details-btn:hover,
+    .product-card .product-details-btn:focus {
+        background: linear-gradient(135deg, #1f130d 0%, #5a3927 100%) !important;
+        color: #ffffff !important;
+        border-color: #1f130d !important;
+    }
+
     .product-card .product-add-cart-btn {
-        border-color: rgba(111, 75, 51, 0.12);
-        background: rgba(255, 250, 243, 0.96);
-        color: var(--products-brown-deep) !important;
-        box-shadow: 0 10px 16px rgba(31, 23, 18, 0.08);
+        border-color: #6f4b33;
+        background: linear-gradient(135deg, #6f4b33 0%, #8c6246 100%);
+        color: #fffaf3 !important;
+        box-shadow: 0 12px 18px rgba(111, 75, 51, 0.16);
     }
 
     .product-card .product-add-cart-btn:hover,
     .product-card .product-add-cart-btn:focus {
-        border-color: rgba(111, 75, 51, 0.18);
-        background: #fffaf3;
-        color: #5a3927 !important;
-        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.12);
+        border-color: #5a3927;
+        background: linear-gradient(135deg, #5a3927 0%, #7b553c 100%);
+        color: #fffaf3 !important;
+        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.16);
     }
 
     .product-card .product-add-cart-btn.is-loading {
@@ -1316,6 +1351,20 @@
         pointer-events: none;
         transform: none;
         box-shadow: 0 8px 14px rgba(31, 23, 18, 0.08);
+    }
+
+    .product-card .btn.btn-sm:disabled,
+    .product-details-btn[aria-disabled="true"],
+    .product-card .btn.btn-sm.disabled,
+    .product-details-btn.disabled {
+        border-color: rgba(111, 75, 51, 0.16);
+        background: linear-gradient(135deg, rgba(149, 126, 108, 0.92) 0%, rgba(184, 165, 149, 0.9) 100%);
+        color: rgba(255, 250, 243, 0.82) !important;
+        box-shadow: none;
+        cursor: not-allowed;
+        opacity: 0.68;
+        pointer-events: none;
+        transform: translateY(0);
     }
 
     .products-toast-stack {
@@ -2025,6 +2074,17 @@
                 </div>
             }
         </div>
+
+        <section class="recently-viewed-section" id="productsRecentlyViewedSection" hidden>
+            <div class="recently-viewed-header">
+                <div class="recently-viewed-copy">
+                    <span class="recently-viewed-kicker"><i class="bi bi-clock-history"></i> Maison Cuir</span>
+                    <h2 class="recently-viewed-title">Consult&eacute;s r&eacute;cemment</h2>
+                    <p class="recently-viewed-description">Gardez vos derni&egrave;res d&eacute;couvertes &agrave; port&eacute;e de main pendant votre navigation dans la collection.</p>
+                </div>
+            </div>
+            <div class="recently-viewed-track" id="productsRecentlyViewedTrack"></div>
+        </section>
      </div>
 </div>
 
@@ -2238,6 +2298,9 @@
             : null;
         const cartApi = window.maisonCuirCart && typeof window.maisonCuirCart.getCount === 'function'
             ? window.maisonCuirCart
+            : null;
+        const recentlyViewedApi = window.maisonCuirRecentlyViewed && typeof window.maisonCuirRecentlyViewed.render === 'function'
+            ? window.maisonCuirRecentlyViewed
             : null;
         const wishlistEventName = wishlistApi && typeof wishlistApi.eventName === 'string'
             ? wishlistApi.eventName
@@ -2745,6 +2808,23 @@
         const searchEmptyState = document.getElementById('productsSearchEmptyState');
         const visibleCount = document.getElementById('productsVisibleCount');
         const visibleCountLabel = document.getElementById('productsVisibleCountLabel');
+        const recentlyViewedSection = document.getElementById('productsRecentlyViewedSection');
+        const recentlyViewedTrack = document.getElementById('productsRecentlyViewedTrack');
+
+        const renderRecentlyViewedSection = () => {
+            if (!(recentlyViewedSection instanceof HTMLElement) || !(recentlyViewedTrack instanceof HTMLElement) || !recentlyViewedApi) {
+                return;
+            }
+
+            const items = recentlyViewedApi.render(recentlyViewedTrack, { limit: 6 });
+            recentlyViewedSection.hidden = !items.length;
+        };
+
+        renderRecentlyViewedSection();
+
+        if (recentlyViewedApi && typeof recentlyViewedApi.eventName === 'string') {
+            window.addEventListener(recentlyViewedApi.eventName, renderRecentlyViewedSection);
+        }
 
         if (!(sortSelect instanceof HTMLSelectElement) || !(productsGrid instanceof HTMLElement)) {
             return;

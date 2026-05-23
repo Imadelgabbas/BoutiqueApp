@@ -2,7 +2,16 @@
 @inject BoutiqueApp.Services.Interfaces.IWishlistService WishlistService
 @{
     var layoutWishlistUserId = Context.Session.GetString("UserId");
+    var layoutRecentlyViewedUserEmail = Context.Session.GetString("UserEmail");
     var layoutIsWishlistAuthenticated = !string.IsNullOrWhiteSpace(layoutWishlistUserId);
+    var layoutIsRecentlyViewedAuthenticated = !string.IsNullOrWhiteSpace(layoutWishlistUserId)
+        || !string.IsNullOrWhiteSpace(layoutRecentlyViewedUserEmail);
+    var layoutRecentlyViewedScope = !string.IsNullOrWhiteSpace(layoutWishlistUserId)
+        ? layoutWishlistUserId!.Trim()
+        : (!string.IsNullOrWhiteSpace(layoutRecentlyViewedUserEmail)
+            ? layoutRecentlyViewedUserEmail!.Trim()
+            : "guest");
+    var layoutRecentlyViewedStorageKey = $"recentlyViewed_{layoutRecentlyViewedScope}";
     var layoutCartCount = 0;
     var layoutWishlistCount = 0;
 
@@ -1139,6 +1148,163 @@
             min-height: min(56vh, 460px);
         }
 
+        .recently-viewed-section {
+            margin-top: 1.5rem;
+            padding: 1.15rem 1.15rem 1.2rem;
+            border-radius: 28px;
+            border: 1px solid rgba(31, 23, 18, 0.08);
+            background:
+                radial-gradient(circle at top right, rgba(183, 149, 98, 0.14), transparent 34%),
+                linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(244, 234, 220, 0.98) 100%);
+            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.07);
+        }
+
+        .recently-viewed-section[hidden] {
+            display: none !important;
+        }
+
+        .recently-viewed-header {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 0.85rem;
+            margin-bottom: 0.95rem;
+        }
+
+        .recently-viewed-copy {
+            min-width: 0;
+        }
+
+        .recently-viewed-kicker {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #9c7548;
+        }
+
+        .recently-viewed-title {
+            margin: 0.22rem 0 0;
+            color: var(--color-brown-deep);
+            font-size: clamp(1.2rem, 2vw, 1.45rem);
+            font-weight: 700;
+        }
+
+        .recently-viewed-description {
+            margin: 0.28rem 0 0;
+            color: var(--color-muted);
+            font-size: 0.92rem;
+            line-height: 1.6;
+        }
+
+        .recently-viewed-track {
+            display: flex;
+            gap: 0.9rem;
+            overflow-x: auto;
+            padding: 0.12rem 0.1rem 0.45rem;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(111, 75, 51, 0.28) transparent;
+            overscroll-behavior-x: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .recently-viewed-track::-webkit-scrollbar {
+            height: 0.42rem;
+        }
+
+        .recently-viewed-track::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(111, 75, 51, 0.24);
+        }
+
+        .recently-viewed-card {
+            flex: 0 0 min(240px, calc(100vw - 4rem));
+            min-width: 220px;
+            display: grid;
+            grid-template-columns: 88px minmax(0, 1fr);
+            align-items: stretch;
+            text-decoration: none;
+            color: inherit;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 1px solid rgba(31, 23, 18, 0.08);
+            background: rgba(255, 251, 245, 0.98);
+            box-shadow: 0 10px 22px rgba(31, 23, 18, 0.06);
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+            scroll-snap-align: start;
+        }
+
+        .recently-viewed-card:hover,
+        .recently-viewed-card:focus-visible {
+            color: inherit;
+            transform: translateY(-2px);
+            border-color: rgba(111, 75, 51, 0.16);
+            box-shadow: 0 16px 30px rgba(31, 23, 18, 0.1);
+            outline: none;
+        }
+
+        .recently-viewed-card-media {
+            position: relative;
+            min-height: 100%;
+            background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%);
+        }
+
+        .recently-viewed-card-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .recently-viewed-card-body {
+            min-width: 0;
+            padding: 0.88rem 0.92rem 0.92rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.28rem;
+        }
+
+        .recently-viewed-card-category {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #9c7548;
+        }
+
+        .recently-viewed-card-title {
+            margin: 0;
+            color: var(--color-brown-deep);
+            font-family: var(--font-display);
+            font-size: 1.02rem;
+            font-weight: 700;
+            line-height: 1.2;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow: hidden;
+        }
+
+        .recently-viewed-card-price {
+            margin-top: 0.18rem;
+            color: var(--color-brown-deep);
+            font-size: 0.92rem;
+            font-weight: 800;
+        }
+
+        .recently-viewed-card-link {
+            margin-top: auto;
+            padding-top: 0.38rem;
+            color: var(--color-gold);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
         @@media (min-width: 1200px) and (max-width: 1330px) {
             .brand-note {
                 display: none;
@@ -1274,6 +1440,11 @@
                 text-align: center;
                 align-items: center;
             }
+
+            .recently-viewed-section {
+                padding: 1.05rem;
+                border-radius: 24px;
+            }
         }
 
         @@media (max-width: 991px) {
@@ -1306,6 +1477,15 @@
             .wishlist-modal .wishlist-grid[data-columns="1"] {
                 max-width: 320px;
                 grid-template-columns: minmax(0, 1fr);
+            }
+
+            .recently-viewed-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .recently-viewed-card {
+                flex-basis: min(78vw, 236px);
             }
         }
 
@@ -1382,6 +1562,22 @@
                 padding: 1.8rem 1.2rem;
                 border-radius: 24px;
             }
+
+            .recently-viewed-section {
+                margin-top: 1.2rem;
+                padding: 0.95rem 0.92rem 1rem;
+                border-radius: 22px;
+            }
+
+            .recently-viewed-card {
+                flex-basis: min(82vw, 224px);
+                min-width: 206px;
+                grid-template-columns: 82px minmax(0, 1fr);
+            }
+
+            .recently-viewed-card-body {
+                padding: 0.8rem 0.82rem 0.84rem;
+            }
         }
     </style>
 </head>
@@ -1392,6 +1588,9 @@
       data-wishlist-remove-url="@layoutWishlistRemoveUrl"
       data-wishlist-count-url="@layoutWishlistCountUrl"
       data-wishlist-login-url="@layoutWishlistLoginUrl"
+      data-recently-viewed-authenticated="@layoutIsRecentlyViewedAuthenticated.ToString().ToLowerInvariant()"
+      data-recently-viewed-scope="@layoutRecentlyViewedScope"
+      data-recently-viewed-key="@layoutRecentlyViewedStorageKey"
       data-cart-authenticated="@layoutIsWishlistAuthenticated.ToString().ToLowerInvariant()"
       data-cart-count="@layoutCartCount"
       data-cart-url="@layoutCartUrl"
@@ -1902,6 +2101,238 @@
                 setCount: setCount,
                 incrementCount: incrementCount,
                 refreshBadge: syncBadge
+            };
+        })();
+    </script>
+    <script>
+        (function() {
+            const body = document.body instanceof HTMLBodyElement ? document.body : null;
+            const recentEventName = 'maisoncuir:recently-viewed-updated';
+            const defaultImage = '/images/default-shoe.jpg';
+            const maxItems = 6;
+
+            const normalizeText = (value, fallback = '') => typeof value === 'string' ? value.trim() : fallback;
+            const normalizeStorageScope = (value) => {
+                const normalizedValue = normalizeText(value);
+                if (!normalizedValue) {
+                    return '';
+                }
+
+                return normalizedValue.replace(/[^\w@@.-]/g, '_');
+            };
+            const isAuthenticated = body ? body.dataset.recentlyViewedAuthenticated === 'true' : false;
+            const storageScope = normalizeStorageScope(body ? body.dataset.recentlyViewedScope : '')
+                || (isAuthenticated ? 'user' : 'guest');
+            const storageKey = normalizeText(body ? body.dataset.recentlyViewedKey : '')
+                || `recentlyViewed_${storageScope}`;
+
+            const getIdentity = (item) => {
+                if (!item || typeof item !== 'object') {
+                    return '';
+                }
+
+                const id = normalizeText(item.id);
+                if (id) {
+                    return id;
+                }
+
+                return normalizeText(item.url);
+            };
+
+            const normalizeItem = (item) => {
+                if (!item || typeof item !== 'object') {
+                    return null;
+                }
+
+                const identity = getIdentity(item);
+                if (!identity) {
+                    return null;
+                }
+
+                const id = normalizeText(item.id);
+                const url = normalizeText(item.url) || (id ? `/Produits/Details/${id}` : '/Produits');
+
+                return {
+                    id: id,
+                    url: url,
+                    name: normalizeText(item.name) || 'Produit Maison Cuir',
+                    image: normalizeText(item.image) || defaultImage,
+                    price: normalizeText(item.price) || '0,00 DH',
+                    category: normalizeText(item.category)
+                };
+            };
+
+            const dedupeItems = (items) => {
+                if (!Array.isArray(items)) {
+                    return [];
+                }
+
+                const itemsMap = new Map();
+
+                items.forEach(item => {
+                    const normalizedItem = normalizeItem(item);
+                    if (!normalizedItem) {
+                        return;
+                    }
+
+                    itemsMap.set(getIdentity(normalizedItem), normalizedItem);
+                });
+
+                return Array.from(itemsMap.values()).slice(0, maxItems);
+            };
+
+            const readItems = () => {
+                try {
+                    const rawItems = window.localStorage.getItem(storageKey);
+                    if (!rawItems) {
+                        return [];
+                    }
+
+                    const parsedItems = JSON.parse(rawItems);
+                    return dedupeItems(parsedItems);
+                } catch (error) {
+                    return [];
+                }
+            };
+
+            let itemsCache = readItems();
+
+            const writeItems = (items) => {
+                try {
+                    window.localStorage.setItem(storageKey, JSON.stringify(items));
+                    return true;
+                } catch (error) {
+                    return false;
+                }
+            };
+
+            const emitUpdate = () => {
+                window.dispatchEvent(new CustomEvent(recentEventName, {
+                    detail: {
+                        items: itemsCache.slice()
+                    }
+                }));
+            };
+
+            const setItems = (items, shouldNotify = true) => {
+                itemsCache = dedupeItems(items);
+                writeItems(itemsCache);
+
+                if (shouldNotify) {
+                    emitUpdate();
+                }
+
+                return itemsCache.slice();
+            };
+
+            const getItems = () => {
+                itemsCache = readItems();
+                return itemsCache.slice();
+            };
+
+            const saveItem = (item) => {
+                const normalizedItem = normalizeItem(item);
+                if (!normalizedItem) {
+                    return getItems();
+                }
+
+                const identity = getIdentity(normalizedItem);
+                const existingItems = getItems().filter(existingItem => getIdentity(existingItem) !== identity);
+                return setItems([normalizedItem, ...existingItems]);
+            };
+
+            const createCardElement = (item) => {
+                const normalizedItem = normalizeItem(item);
+                if (!normalizedItem) {
+                    return null;
+                }
+
+                const link = document.createElement('a');
+                link.className = 'recently-viewed-card';
+                link.href = normalizedItem.url;
+                link.setAttribute('aria-label', `Voir les details de ${normalizedItem.name}`);
+
+                const media = document.createElement('div');
+                media.className = 'recently-viewed-card-media';
+
+                const image = document.createElement('img');
+                image.src = normalizedItem.image || defaultImage;
+                image.alt = normalizedItem.name;
+                image.loading = 'lazy';
+                image.onerror = function() {
+                    this.onerror = null;
+                    this.src = defaultImage;
+                };
+                media.appendChild(image);
+
+                const body = document.createElement('div');
+                body.className = 'recently-viewed-card-body';
+
+                if (normalizedItem.category) {
+                    const category = document.createElement('span');
+                    category.className = 'recently-viewed-card-category';
+                    category.textContent = normalizedItem.category;
+                    body.appendChild(category);
+                }
+
+                const title = document.createElement('h3');
+                title.className = 'recently-viewed-card-title';
+                title.textContent = normalizedItem.name;
+                body.appendChild(title);
+
+                const price = document.createElement('div');
+                price.className = 'recently-viewed-card-price';
+                price.textContent = normalizedItem.price;
+                body.appendChild(price);
+
+                const hint = document.createElement('span');
+                hint.className = 'recently-viewed-card-link';
+                hint.textContent = 'Voir details';
+                body.appendChild(hint);
+
+                link.appendChild(media);
+                link.appendChild(body);
+
+                return link;
+            };
+
+            const render = (trackElement, options = {}) => {
+                if (!(trackElement instanceof HTMLElement)) {
+                    return [];
+                }
+
+                const excludeIdentity = normalizeText(options.excludeIdentity);
+                const limit = Number.isFinite(options.limit) && options.limit > 0
+                    ? Math.floor(options.limit)
+                    : maxItems;
+                const items = getItems()
+                    .filter(item => getIdentity(item) !== excludeIdentity)
+                    .slice(0, limit);
+                const fragment = document.createDocumentFragment();
+
+                items.forEach(item => {
+                    const card = createCardElement(item);
+                    if (card instanceof HTMLElement) {
+                        fragment.appendChild(card);
+                    }
+                });
+
+                trackElement.replaceChildren(fragment);
+                return items;
+            };
+
+            window.maisonCuirRecentlyViewed = {
+                eventName: recentEventName,
+                key: storageKey,
+                scope: storageScope,
+                isAuthenticated: isAuthenticated,
+                maxItems: maxItems,
+                defaultImage: defaultImage,
+                getIdentity: getIdentity,
+                normalizeItem: normalizeItem,
+                getItems: getItems,
+                saveItem: saveItem,
+                render: render
             };
         })();
     </script>
