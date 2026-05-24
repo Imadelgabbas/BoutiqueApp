@@ -12,12 +12,14 @@ namespace BoutiqueApp.Controllers
         private readonly IUserService _userService;
         private readonly ILogService _logService;
         private readonly EmailSender _emailSender;
+        private readonly ILogger<UsersController> _logger;
 
-        public UsersController(IUserService userService, ILogService logService, EmailSender emailSender)
+        public UsersController(IUserService userService, ILogService logService, EmailSender emailSender, ILogger<UsersController> logger)
         {
             _userService = userService;
             _logService = logService;
             _emailSender = emailSender;
+            _logger = logger;
         }
 
         // GET: Users (Admin only)
@@ -42,6 +44,7 @@ namespace BoutiqueApp.Controllers
         // GET: Users/Register
         public IActionResult Register()
         {
+            _logger.LogInformation("Register GET action called");
             return View(new User());
         }
 
@@ -50,6 +53,9 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(User user)
         {
+            _logger.LogInformation("Register POST action called for email: {Email}", 
+                string.IsNullOrEmpty(user?.Email) ? "unknown" : user.Email);
+            
             if (!ModelState.IsValid)
             {
                 return View(user);
@@ -525,6 +531,7 @@ namespace BoutiqueApp.Controllers
         // GET: Users/Login
         public IActionResult Login()
         {
+            _logger.LogInformation("Login GET action called");
             return View();
         }
 
@@ -673,6 +680,8 @@ namespace BoutiqueApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Login(string email, string password)
         {
+            _logger.LogInformation("Login POST action called for email: {Email}", email ?? "unknown");
+            
             email = (email ?? string.Empty).Trim();
             var (user, reason) = await _userService.AuthenticateAsyncWithReason(email, password);
 

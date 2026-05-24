@@ -1,7 +1,8 @@
 @model BoutiqueApp.Models.Produit
 @{
     ViewData["Title"] = Model.Nom;
-    var productImage = Model.Images?.FirstOrDefault(i => !string.IsNullOrWhiteSpace(i)) ?? "/images/default-shoe.jpg";
+    var allProductImages = Model.Images?.Where(i => !string.IsNullOrWhiteSpace(i)).ToList() ?? new List<string>();
+    var productImage = allProductImages.FirstOrDefault() ?? "/images/default-shoe.jpg";
     var productMetaParts = new[] { Model.Marque, Model.Categorie }
         .Where(value => !string.IsNullOrWhiteSpace(value))
         .Select(value => value!.Trim())
@@ -32,14 +33,88 @@
     .product-details-recent {
         margin-top: 1.05rem;
     }
+
+    .product-gallery-main {
+        width: 100%;
+        background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%);
+        border: 1px solid rgba(31, 23, 18, 0.08);
+        border-radius: 24px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 500px;
+        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.08);
+        overflow: hidden;
+    }
+
+    .product-gallery-main img {
+        width: 100%;
+        max-height: 450px;
+        object-fit: cover;
+        border-radius: 12px;
+        transition: transform 0.3s ease;
+    }
+
+    .product-gallery-thumbnails {
+        margin-top: 20px;
+        display: flex;
+        gap: 12px;
+        overflow-x: auto;
+        padding: 8px 0;
+    }
+
+    .product-gallery-thumbnail {
+        flex: 0 0 auto;
+        width: 100px;
+        height: 100px;
+        border-radius: 12px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%);
+        padding: 4px;
+        transition: all 0.3s ease;
+        overflow: hidden;
+    }
+
+    .product-gallery-thumbnail img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 8px;
+    }
+
+    .product-gallery-thumbnail:hover {
+        border-color: #b79562;
+        transform: scale(1.05);
+    }
+
+    .product-gallery-thumbnail.active {
+        border-color: #6b4a2f;
+        box-shadow: 0 4px 12px rgba(107, 74, 47, 0.25);
+    }
 </style>
 
 <div class="product-details-shell">
     <div class="row">
         <div class="col-md-6">
-            <div class="product-image-container" style="width: 100%; background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%); border: 1px solid rgba(31, 23, 18, 0.08); border-radius: 24px; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 500px; box-shadow: 0 16px 30px rgba(31, 23, 18, 0.08);">
-                <img src="@productImage" class="img-fluid rounded" alt="@Model.Nom" style="width: 100%; max-height: 450px; object-fit: cover;" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+            <!-- Main Product Image Gallery -->
+            <div class="product-gallery-main">
+                <img id="mainProductImage" src="@productImage" class="img-fluid rounded" alt="@Model.Nom" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
             </div>
+            
+            <!-- Thumbnails Gallery -->
+            @if (allProductImages.Count > 1)
+            {
+                <div class="product-gallery-thumbnails" id="productGalleryThumbnails">
+                    @foreach (var (imageUrl, index) in allProductImages.Select((url, i) => (url, i)))
+                    {
+                        <div class="product-gallery-thumbnail @(index == 0 ? "active" : "")" data-image-index="@index" onclick="changeMainImage(this, '@imageUrl')">
+                            <img src="@imageUrl" alt="@Model.Nom - Image @(index + 1)" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+                        </div>
+                    }
+                </div>
+            }
         </div>
         <div class="col-md-6">
             <h2>@Model.Nom</h2>
@@ -104,6 +179,40 @@
         <div class="recently-viewed-track" id="productDetailsRecentlyViewedTrack"></div>
     </section>
 </div>
+
+<script>
+    // Product Gallery Image Switching
+    function changeMainImage(thumbnailElement, imageUrl) {
+        // Update main image
+        const mainImage = document.getElementById('mainProductImage');
+        if (mainImage) {
+            mainImage.src = imageUrl;
+        }
+        
+        // Update active thumbnail
+        const thumbnails = document.querySelectorAll('.product-gallery-thumbnail');
+        thumbnails.forEach(thumb => thumb.classList.remove('active'));
+        if (thumbnailElement) {
+            thumbnailElement.classList.add('active');
+        }
+    }
+
+    // Handle keyboard navigation for gallery (optional enhancement)
+    document.addEventListener('DOMContentLoaded', function() {
+        const thumbnails = document.querySelectorAll('.product-gallery-thumbnail');
+        if (thumbnails.length > 0) {
+            thumbnails.forEach((thumb, index) => {
+                thumb.addEventListener('keydown', function(e) {
+                    if (e.key === 'ArrowLeft' && index > 0) {
+                        thumbnails[index - 1].click();
+                    } else if (e.key === 'ArrowRight' && index < thumbnails.length - 1) {
+                        thumbnails[index + 1].click();
+                    }
+                });
+            });
+        }
+    });
+</script>
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {

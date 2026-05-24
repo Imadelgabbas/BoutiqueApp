@@ -59,9 +59,12 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
+// TEMPORARY FOR AZURE DIAGNOSTICS: Show detailed error pages in production
+// This will display the full stack trace to help diagnose the HTTP 500 errors on Login/Register pages
+app.UseDeveloperExceptionPage();
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
