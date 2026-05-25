@@ -141,16 +141,16 @@
 <style>
     .admin-dashboard {
         --admin-cream: #f5f1ea;
-        --admin-ivory: #ffffff;
+        --admin-ivory: #fffaf4;
         --admin-beige: #e8dfd3;
         --admin-sand: #e0d6c8;
         --admin-gold: #c8a27a;
         --admin-brown: #6b4a2f;
         --admin-brown-deep: #6b4a2f;
         --admin-brown-soft: #8b6b4c;
-        --admin-line: #e0d6c8;
-        --admin-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        --admin-soft-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --admin-line: rgba(224, 214, 200, 0.72);
+        --admin-shadow: 0 18px 38px rgba(17, 12, 10, 0.06);
+        --admin-soft-shadow: 0 12px 28px rgba(17, 12, 10, 0.05);
         --admin-success-bg: rgba(111, 163, 111, 0.14);
         --admin-success-text: #6fa36f;
         --admin-danger-bg: rgba(214, 106, 106, 0.14);
@@ -159,12 +159,15 @@
         --admin-warm-text: #8b6b4c;
         --admin-muted-bg: #e8dfd3;
         --admin-muted-text: #6b4a2f;
-        background: #f5f1ea;
+        background: linear-gradient(180deg, rgba(254, 250, 240, 0.12) 0%, rgba(254, 250, 240, 0.06) 100%);
+        border: 1px solid rgba(234, 182, 118, 0.08);
+        border-radius: 34px;
+        box-shadow: inset 0 1px 0 rgba(255, 250, 243, 0.08);
         color: var(--admin-brown-deep);
     }
 
     .admin-shell {
-        padding: 0.7rem 0 1.9rem;
+        padding: 1rem 0.15rem 2.35rem;
         overflow: visible;
     }
 
@@ -172,7 +175,7 @@
         position: relative;
         z-index: 30;
         overflow: visible;
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.6rem;
         padding: 1.5rem 1.55rem 1.35rem;
         border-radius: 30px;
         border: 1px solid var(--admin-line);
@@ -644,7 +647,7 @@
     .admin-stats-row {
         --bs-gutter-x: 1rem;
         --bs-gutter-y: 1rem;
-        margin-bottom: 1.1rem;
+        margin-bottom: 1.45rem;
     }
 
     .admin-stat-card {
@@ -652,16 +655,16 @@
         padding: 1.12rem 1.1rem 1.02rem;
         border-radius: 26px;
         border: 1px solid var(--admin-line);
-        background: var(--admin-ivory);
+        background: linear-gradient(180deg, rgba(255, 252, 247, 0.97) 0%, rgba(255, 248, 240, 0.93) 100%);
         box-shadow: var(--admin-soft-shadow);
         will-change: transform;
-        transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
     }
 
     .admin-stat-card:hover {
-        transform: translateY(-3px);
-        border-color: rgba(111, 75, 51, 0.12);
-        box-shadow: 0 18px 34px rgba(31, 23, 18, 0.08);
+        transform: translateY(-4px);
+        border-color: rgba(111, 75, 51, 0.14);
+        box-shadow: 0 18px 34px rgba(17, 12, 10, 0.08);
     }
 
     .admin-stat-content {
@@ -724,18 +727,25 @@
         background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
         color: var(--admin-brown);
         box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+        transition: transform 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
     }
 
     .admin-stat-icon i {
         font-size: 1.4rem;
     }
 
+    .admin-stat-card:hover .admin-stat-icon {
+        transform: translateY(-2px);
+        background: linear-gradient(135deg, rgba(200, 162, 122, 0.22) 0%, rgba(111, 75, 51, 0.1) 100%);
+        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.1), 0 10px 18px rgba(17, 12, 10, 0.06);
+    }
+
     .admin-insights-panel {
-        margin-bottom: 1.2rem;
-        padding: 0.95rem 1rem;
+        margin-bottom: 1.45rem;
+        padding: 1.05rem 1.1rem;
         border-radius: 24px;
         border: 1px solid var(--admin-line);
-        background: rgba(255, 255, 255, 0.82);
+        background: rgba(255, 252, 247, 0.84);
         box-shadow: var(--admin-soft-shadow);
     }
 
@@ -853,7 +863,7 @@
     .admin-analytics-row {
         --bs-gutter-x: 1rem;
         --bs-gutter-y: 1rem;
-        margin-bottom: 1.2rem;
+        margin-bottom: 1.45rem;
     }
 
     .admin-chart-card .admin-panel-body {
@@ -1100,7 +1110,7 @@
     .admin-panel {
         border-radius: 28px;
         border: 1px solid var(--admin-line);
-        background: var(--admin-ivory);
+        background: rgba(255, 251, 246, 0.95);
         box-shadow: var(--admin-shadow);
         overflow: hidden;
         will-change: transform;
@@ -1110,11 +1120,11 @@
     .admin-panel:hover {
         transform: translateY(-2px);
         border-color: rgba(111, 75, 51, 0.1);
-        box-shadow: 0 20px 36px rgba(31, 23, 18, 0.08);
+        box-shadow: 0 22px 40px rgba(17, 12, 10, 0.08);
     }
 
     .admin-panel + .admin-panel {
-        margin-top: 1.15rem;
+        margin-top: 1.3rem;
     }
 
     .admin-panel-header {
@@ -1144,7 +1154,7 @@
     }
 
     .admin-panel-body {
-        padding: 1rem 1.05rem 1.08rem;
+        padding: 1.08rem 1.12rem 1.15rem;
     }
 
     .admin-panel-body.flush-body {
@@ -1272,10 +1282,10 @@
         padding: 0.88rem;
         border-radius: 20px;
         border: 1px solid rgba(111, 75, 51, 0.1);
-        background: #ffffff;
+        background: rgba(255, 251, 246, 0.95);
         color: var(--admin-brown-deep);
         text-decoration: none;
-        box-shadow: 0 10px 18px rgba(31, 23, 18, 0.045);
+        box-shadow: 0 12px 24px rgba(17, 12, 10, 0.05);
         will-change: transform;
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
     }
@@ -1284,10 +1294,10 @@
     .admin-action-card:focus {
         color: var(--admin-brown-deep);
         text-decoration: none;
-        transform: translateY(-4px);
+        transform: translateY(-3px);
         border-color: rgba(111, 75, 51, 0.18);
         background: linear-gradient(180deg, #fffcf7 0%, #f4e8d8 100%);
-        box-shadow: 0 16px 28px rgba(31, 23, 18, 0.08);
+        box-shadow: 0 18px 30px rgba(17, 12, 10, 0.07);
     }
 
     .admin-action-icon {
@@ -1320,8 +1330,9 @@
     }
 
     .admin-dashboard-panels {
-        --bs-gutter-x: 1rem;
-        --bs-gutter-y: 1rem;
+        --bs-gutter-x: 1.1rem;
+        --bs-gutter-y: 1.1rem;
+        margin-top: 1.25rem !important;
     }
 
     .admin-table {
@@ -1537,7 +1548,7 @@
 
     @@media (max-width: 991px) {
         .admin-shell {
-            padding-top: 0.45rem;
+            padding-top: 0.65rem;
         }
 
         .admin-hero {

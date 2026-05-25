@@ -171,6 +171,8 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Login", "Users");
             }
 
+            produit.Images = ImageUrlParser.Parse(images);
+
             if (ModelState.IsValid)
             {
                 if (!string.IsNullOrEmpty(tailles))
@@ -180,10 +182,6 @@ namespace BoutiqueApp.Controllers
                 if (!string.IsNullOrEmpty(couleurs))
                 {
                     produit.Couleurs = couleurs.Split(',').Select(c => c.Trim()).ToList();
-                }
-                if (!string.IsNullOrEmpty(images))
-                {
-                    produit.Images = images.Split(',').Select(i => i.Trim()).ToList();
                 }
 
                 await _produitService.CreateAsync(produit);
@@ -230,6 +228,8 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Login", "Users");
             }
 
+            produit.Images = ImageUrlParser.Parse(images);
+
             if (ModelState.IsValid)
             {
                 if (!string.IsNullOrEmpty(tailles))
@@ -239,10 +239,6 @@ namespace BoutiqueApp.Controllers
                 if (!string.IsNullOrEmpty(couleurs))
                 {
                     produit.Couleurs = couleurs.Split(',').Select(c => c.Trim()).ToList();
-                }
-                if (!string.IsNullOrEmpty(images))
-                {
-                    produit.Images = images.Split(',').Select(i => i.Trim()).ToList();
                 }
 
                 await _produitService.UpdateAsync(id, produit);

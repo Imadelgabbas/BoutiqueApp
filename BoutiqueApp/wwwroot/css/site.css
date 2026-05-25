@@ -1,3 +1,127 @@
-body { min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; }
-.card:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: box-shadow 0.3s; }
+:root {
+    --mc-bg: #0c0a09;
+    --mc-surface: rgba(21, 17, 16, 0.9);
+    --mc-surface-strong: #171211;
+    --mc-surface-soft: rgba(31, 24, 22, 0.82);
+    --mc-accent: #c17767;
+    --mc-gold: #eab676;
+    --mc-cream: #fefae0;
+    --mc-muted: rgba(254, 250, 224, 0.72);
+    --mc-line: rgba(234, 182, 118, 0.16);
+    --mc-shadow-soft: 0 20px 48px rgba(0, 0, 0, 0.24);
+    --mc-shadow-strong: 0 34px 88px rgba(0, 0, 0, 0.34);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+::selection {
+    background: rgba(193, 119, 103, 0.36);
+    color: var(--mc-cream);
+}
+
+[data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 26px, 0);
+    transition:
+        opacity 0.76s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.76s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0s);
+    will-change: opacity, transform;
+}
+
+[data-reveal="left"] {
+    transform: translate3d(-28px, 18px, 0);
+}
+
+[data-reveal="right"] {
+    transform: translate3d(28px, 18px, 0);
+}
+
+[data-reveal].is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+}
+
+@keyframes mcGradientFlow {
+    0% {
+        transform: scale(1) translate3d(0, 0, 0);
+    }
+
+    50% {
+        transform: scale(1.06) translate3d(1.5%, -1%, 0);
+    }
+
+    100% {
+        transform: scale(1.02) translate3d(-1.5%, 2%, 0);
+    }
+}
+
+@keyframes mcPlasmaShift {
+    0% {
+        transform: translate3d(-2%, -1%, 0) scale(1);
+    }
+
+    33% {
+        transform: translate3d(2%, 3%, 0) scale(1.08);
+    }
+
+    66% {
+        transform: translate3d(-1%, 2%, 0) scale(0.98);
+    }
+
+    100% {
+        transform: translate3d(1%, -2%, 0) scale(1.04);
+    }
+}
+
+@keyframes mcShimmer {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    [data-reveal] {
+        opacity: 1;
+        transform: none;
+    }
+}

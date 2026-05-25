@@ -480,7 +480,17 @@
         color: var(--products-brown-deep);
         font: inherit;
         font-size: 0.92rem;
+        appearance: none;
+        -webkit-appearance: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .products-live-search-input::-webkit-search-decoration,
+    .products-live-search-input::-webkit-search-cancel-button,
+    .products-live-search-input::-webkit-search-results-button,
+    .products-live-search-input::-webkit-search-results-decoration {
+        -webkit-appearance: none;
+        appearance: none;
     }
 
     .products-live-search-input:focus {
@@ -1073,9 +1083,10 @@
 
     .product-card .badge.bg-primary,
     .product-card .badge.text-bg-primary {
-        background: #c19a6b !important;
-        color: #2a1a12 !important;
+        background: linear-gradient(135deg, #eab676 0%, #c17767 100%) !important;
+        color: #1a1413 !important;
         padding: 0.34rem 0.56rem;
+        border: 1px solid rgba(140, 81, 71, 0.18);
         border-radius: 999px;
         font-size: 0.66rem;
         font-weight: 700;
@@ -1085,9 +1096,10 @@
 
     .product-card .badge.bg-secondary,
     .product-card .badge.text-bg-secondary {
-        background: #e8dcc8 !important;
-        color: #2a1a12 !important;
+        background: linear-gradient(135deg, #8c5147 0%, #c17767 100%) !important;
+        color: #fffaf3 !important;
         padding: 0.34rem 0.56rem;
+        border: 1px solid rgba(234, 182, 118, 0.16);
         border-radius: 999px;
         font-size: 0.66rem;
         font-weight: 700;
@@ -1459,22 +1471,29 @@
         z-index: 2;
         width: 2.65rem;
         height: 2.65rem;
-        border: 1px solid rgba(111, 75, 51, 0.12);
+        border: 1px solid rgba(111, 75, 51, 0.2);
         border-radius: 999px;
-        background: rgba(255, 252, 247, 0.96);
+        background: rgba(255, 252, 247, 0.98);
         color: var(--products-brown-deep);
         display: inline-flex;
         align-items: center;
         justify-content: center;
         box-shadow: 0 12px 18px rgba(31, 23, 18, 0.12);
-        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+    }
+
+    .product-preview-modal-close i {
+        font-size: 1.02rem;
+        font-weight: 800;
     }
 
     .product-preview-modal-close:hover,
     .product-preview-modal-close:focus {
         transform: translateY(-1px);
         background: #fffaf3;
-        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.16);
+        border-color: rgba(111, 75, 51, 0.3);
+        color: #1a1413;
+        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.18);
         outline: none;
     }
 
@@ -1554,10 +1573,25 @@
     }
 
     .product-preview-modal-price {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.55rem;
         margin: 0.2rem 0 0;
+    }
+
+    .product-preview-modal-current-price {
         font-size: 1.5rem;
         font-weight: 800;
-        color: #20150f;
+        line-height: 1.1;
+        color: #8c5147;
+    }
+
+    .product-preview-modal-original-price {
+        color: #8d8175;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration-thickness: 0.08em;
     }
 
     .product-preview-modal-link {
@@ -1633,6 +1667,8 @@
         .products-live-search {
             flex-wrap: wrap;
             gap: 0.65rem;
+            padding: 0.8rem 0.78rem;
+            border-radius: 20px;
         }
 
         .products-live-search-clear {
@@ -1831,6 +1867,342 @@
             pointer-events: auto;
             transform: translateY(0);
         }
+    }
+</style>
+<style>
+    body.page-produits.action-index .products-header,
+    body.page-produits.action-promotions .products-header {
+        background:
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.18), transparent 26%),
+            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.16), transparent 26%),
+            linear-gradient(135deg, rgba(23, 18, 17, 0.98) 0%, rgba(12, 10, 9, 0.98) 100%);
+        border-color: rgba(234, 182, 118, 0.12);
+        box-shadow: var(--mc-shadow-strong);
+        color: var(--mc-cream);
+    }
+
+    body.page-produits.action-index .products-header h1,
+    body.page-produits.action-promotions .products-header h1,
+    body.page-produits.action-index .products-results-title,
+    body.page-produits.action-promotions .products-results-title,
+    body.page-produits.action-index .product-copy .card-title,
+    body.page-produits.action-promotions .product-copy .card-title,
+    body.page-produits.action-index .product-preview-modal-copy h3,
+    body.page-produits.action-promotions .product-preview-modal-copy h3 {
+        color: var(--mc-cream);
+    }
+
+    body.page-produits.action-index .products-header p,
+    body.page-produits.action-promotions .products-header p,
+    body.page-produits.action-index .products-results-subtitle,
+    body.page-produits.action-promotions .products-results-subtitle,
+    body.page-produits.action-index .products-live-search-clear,
+    body.page-produits.action-promotions .products-live-search-clear,
+    body.page-produits.action-index .empty-state p,
+    body.page-produits.action-promotions .empty-state p {
+        color: rgba(254, 250, 224, 0.7);
+    }
+
+    body.page-produits.action-index .products-shell,
+    body.page-produits.action-promotions .products-shell {
+        padding: 1.4rem 0 2rem;
+    }
+
+    body.page-produits.action-index .products-toolbar,
+    body.page-produits.action-promotions .products-toolbar,
+    body.page-produits.action-index .empty-state,
+    body.page-produits.action-promotions .empty-state,
+    body.page-produits.action-index .product-preview-modal-dialog,
+    body.page-produits.action-promotions .product-preview-modal-dialog,
+    body.page-produits.action-index .filter-card,
+    body.page-produits.action-promotions .filter-card {
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: linear-gradient(180deg, rgba(23, 18, 17, 0.96), rgba(13, 10, 9, 0.98));
+        box-shadow: var(--mc-shadow-soft);
+    }
+
+    body.page-produits.action-index .products-toolbar,
+    body.page-produits.action-promotions .products-toolbar {
+        padding: 1.15rem;
+    }
+
+    body.page-produits.action-index .products-results-kicker,
+    body.page-produits.action-promotions .products-results-kicker,
+    body.page-produits.action-index .products-sort-label,
+    body.page-produits.action-promotions .products-sort-label,
+    body.page-produits.action-index .filter-chip-label,
+    body.page-produits.action-promotions .filter-chip-label,
+    body.page-produits.action-index .product-preview-modal-kicker,
+    body.page-produits.action-promotions .product-preview-modal-kicker {
+        color: var(--mc-gold);
+    }
+
+    body.page-produits.action-index .products-live-search-field,
+    body.page-produits.action-index .products-live-search,
+    body.page-produits.action-promotions .products-live-search-field,
+    body.page-produits.action-promotions .products-live-search,
+    body.page-produits.action-index .products-filter-trigger,
+    body.page-produits.action-promotions .products-filter-trigger,
+    body.page-produits.action-index .products-sort-panel,
+    body.page-produits.action-promotions .products-sort-panel,
+    body.page-produits.action-index .filter-chip,
+    body.page-produits.action-promotions .filter-chip,
+    body.page-produits.action-index .product-preview-modal-chip,
+    body.page-produits.action-promotions .product-preview-modal-chip {
+        border-color: rgba(234, 182, 118, 0.14);
+        background: rgba(22, 17, 16, 0.86);
+        color: var(--mc-cream);
+        box-shadow: none;
+    }
+
+    body.page-produits.action-index .products-live-search-input,
+    body.page-produits.action-promotions .products-live-search-input,
+    body.page-produits.action-index .products-sort-select,
+    body.page-produits.action-promotions .products-sort-select,
+    body.page-produits.action-index .filter-close-btn,
+    body.page-produits.action-promotions .filter-close-btn,
+    body.page-produits.action-index .list-group-item,
+    body.page-produits.action-promotions .list-group-item {
+        border-color: rgba(234, 182, 118, 0.12);
+        background: rgba(18, 14, 13, 0.92);
+        color: rgba(254, 250, 224, 0.84);
+    }
+
+    body.page-produits.action-index .products-live-search-input::placeholder,
+    body.page-produits.action-promotions .products-live-search-input::placeholder {
+        color: rgba(254, 250, 224, 0.42);
+    }
+
+    body.page-produits.action-index .products-live-search-input:focus,
+    body.page-produits.action-promotions .products-live-search-input:focus,
+    body.page-produits.action-index .products-sort-select:focus,
+    body.page-produits.action-promotions .products-sort-select:focus {
+        border-color: rgba(234, 182, 118, 0.28);
+        background: rgba(24, 19, 18, 0.96);
+        box-shadow: 0 0 0 0.18rem rgba(234, 182, 118, 0.14);
+    }
+
+    @@media (max-width: 991px) {
+        body.page-produits.action-index .products-live-search,
+        body.page-produits.action-promotions .products-live-search {
+            padding: 0.74rem;
+            border-color: rgba(234, 182, 118, 0.16);
+            background:
+                radial-gradient(circle at top left, rgba(234, 182, 118, 0.08), transparent 40%),
+                linear-gradient(180deg, rgba(18, 14, 13, 0.96), rgba(12, 10, 9, 0.98));
+            box-shadow:
+                inset 0 1px 0 rgba(254, 250, 224, 0.03),
+                0 10px 22px rgba(0, 0, 0, 0.16);
+        }
+
+        body.page-produits.action-index .products-live-search-input,
+        body.page-produits.action-promotions .products-live-search-input {
+            min-height: 3.02rem;
+            padding: 0.78rem 0.96rem 0.78rem 2.7rem;
+            border-color: rgba(234, 182, 118, 0.14);
+            background: rgba(16, 13, 12, 0.94);
+            box-shadow: none;
+        }
+
+        body.page-produits.action-index .products-live-search-input:focus,
+        body.page-produits.action-promotions .products-live-search-input:focus {
+            border-color: rgba(234, 182, 118, 0.3);
+            box-shadow:
+                0 0 0 0.16rem rgba(234, 182, 118, 0.12),
+                0 10px 18px rgba(193, 119, 103, 0.08);
+        }
+    }
+
+    body.page-produits.action-index .list-group-item.active,
+    body.page-produits.action-promotions .list-group-item.active,
+    body.page-produits.action-index .list-group-item:hover,
+    body.page-produits.action-promotions .list-group-item:hover,
+    body.page-produits.action-index .category-toggle:hover,
+    body.page-produits.action-promotions .category-toggle:hover {
+        background: rgba(234, 182, 118, 0.1);
+        color: var(--mc-cream);
+    }
+
+    body.page-produits.action-index .products-filter-backdrop,
+    body.page-produits.action-promotions .products-filter-backdrop,
+    body.page-produits.action-index .product-preview-modal-backdrop,
+    body.page-produits.action-promotions .product-preview-modal-backdrop {
+        background: rgba(6, 5, 5, 0.62);
+        backdrop-filter: blur(10px);
+    }
+
+    body.page-produits.action-index .filter-header,
+    body.page-produits.action-promotions .filter-header {
+        border-bottom-color: rgba(234, 182, 118, 0.1);
+        background: rgba(18, 14, 13, 0.94);
+    }
+
+    body.page-produits.action-index .filter-header-subtitle,
+    body.page-produits.action-promotions .filter-header-subtitle,
+    body.page-produits.action-index .product-preview-modal-brand,
+    body.page-produits.action-promotions .product-preview-modal-brand {
+        color: rgba(254, 250, 224, 0.64);
+    }
+
+    body.page-produits.action-index .product-card,
+    body.page-produits.action-promotions .product-card {
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 26px;
+        background: linear-gradient(180deg, rgba(23, 18, 17, 0.96), rgba(12, 10, 9, 0.98));
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.22);
+        overflow: hidden;
+    }
+
+    body.page-produits.action-index .product-card:hover,
+    body.page-produits.action-promotions .product-card:hover {
+        transform: translateY(-8px);
+        border-color: rgba(234, 182, 118, 0.22);
+        box-shadow: var(--mc-shadow-strong);
+    }
+
+    body.page-produits.action-index .product-img,
+    body.page-produits.action-promotions .product-img,
+    body.page-produits.action-index .product-preview-modal-media,
+    body.page-produits.action-promotions .product-preview-modal-media {
+        background:
+            radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 42%),
+            linear-gradient(180deg, #2b211e 0%, #161110 100%);
+        border-bottom-color: rgba(234, 182, 118, 0.08);
+    }
+
+    body.page-produits.action-index .product-img img,
+    body.page-produits.action-promotions .product-img img,
+    body.page-produits.action-index .product-preview-modal-media img,
+    body.page-produits.action-promotions .product-preview-modal-media img {
+        filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.22));
+    }
+
+    body.page-produits.action-index .product-brand,
+    body.page-produits.action-promotions .product-brand {
+        color: rgba(254, 250, 224, 0.66);
+    }
+
+    body.page-produits.action-index .product-meta .badge,
+    body.page-produits.action-promotions .product-meta .badge {
+        color: #1a1413;
+    }
+
+    body.page-produits.action-index .product-meta .badge,
+    body.page-produits.action-promotions .product-meta .badge {
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        box-shadow: 0 10px 16px rgba(0, 0, 0, 0.14);
+    }
+
+    body.page-produits.action-index .product-card .badge.bg-primary,
+    body.page-produits.action-promotions .product-card .badge.bg-primary,
+    body.page-produits.action-index .product-card .badge.text-bg-primary,
+    body.page-produits.action-promotions .product-card .badge.text-bg-primary {
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.98) 0%, rgba(193, 119, 103, 0.95) 100%) !important;
+        color: #1a1413 !important;
+        border-color: rgba(234, 182, 118, 0.22);
+    }
+
+    body.page-produits.action-index .product-card .badge.bg-secondary,
+    body.page-produits.action-promotions .product-card .badge.bg-secondary,
+    body.page-produits.action-index .product-card .badge.text-bg-secondary,
+    body.page-produits.action-promotions .product-card .badge.text-bg-secondary {
+        background: linear-gradient(135deg, rgba(140, 81, 71, 0.96) 0%, rgba(193, 119, 103, 0.88) 100%) !important;
+        color: var(--mc-cream) !important;
+        border-color: rgba(234, 182, 118, 0.18);
+    }
+
+    body.page-produits.action-index .product-current-price,
+    body.page-produits.action-promotions .product-current-price {
+        color: var(--mc-gold);
+    }
+
+    body.page-produits.action-index .product-price-box del,
+    body.page-produits.action-promotions .product-price-box del {
+        color: rgba(254, 250, 224, 0.42);
+    }
+
+    body.page-produits.action-index .product-badge,
+    body.page-produits.action-promotions .product-badge,
+    body.page-produits.action-index .product-wishlist-btn.is-active,
+    body.page-produits.action-promotions .product-wishlist-btn.is-active {
+        background: linear-gradient(135deg, #eab676 0%, #c17767 100%);
+        color: #201714;
+        box-shadow: 0 14px 26px rgba(193, 119, 103, 0.2);
+    }
+
+    body.page-produits.action-index .product-preview-modal-price,
+    body.page-produits.action-promotions .product-preview-modal-price {
+        color: var(--mc-cream);
+    }
+
+    body.page-produits.action-index .product-preview-modal-current-price,
+    body.page-produits.action-promotions .product-preview-modal-current-price {
+        color: var(--mc-gold);
+        text-shadow: 0 0 18px rgba(234, 182, 118, 0.08);
+    }
+
+    body.page-produits.action-index .product-preview-modal-original-price,
+    body.page-produits.action-promotions .product-preview-modal-original-price {
+        color: rgba(254, 250, 224, 0.54);
+    }
+
+    body.page-produits.action-index .product-wishlist-btn,
+    body.page-produits.action-promotions .product-wishlist-btn,
+    body.page-produits.action-index .product-preview-trigger,
+    body.page-produits.action-promotions .product-preview-trigger {
+        border-color: rgba(234, 182, 118, 0.12);
+        background: rgba(16, 13, 12, 0.84);
+        color: var(--mc-cream);
+    }
+
+    body.page-produits.action-index .product-preview-modal-close,
+    body.page-produits.action-promotions .product-preview-modal-close {
+        border-color: rgba(234, 182, 118, 0.22);
+        background: rgba(254, 250, 243, 0.94);
+        color: #201714;
+        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    body.page-produits.action-index .product-preview-modal-close:hover,
+    body.page-produits.action-promotions .product-preview-modal-close:hover,
+    body.page-produits.action-index .product-preview-modal-close:focus,
+    body.page-produits.action-promotions .product-preview-modal-close:focus {
+        border-color: rgba(234, 182, 118, 0.34);
+        background: linear-gradient(135deg, rgba(254, 250, 243, 0.98) 0%, rgba(234, 182, 118, 0.92) 100%);
+        color: #1a1413;
+        box-shadow: 0 20px 34px rgba(0, 0, 0, 0.26);
+    }
+
+    body.page-produits.action-index .product-card .product-details-btn,
+    body.page-produits.action-promotions .product-card .product-details-btn {
+        border-color: rgba(234, 182, 118, 0.16) !important;
+        background: rgba(18, 14, 13, 0.92) !important;
+        color: var(--mc-cream) !important;
+    }
+
+    body.page-produits.action-index .product-card .product-add-cart-btn,
+    body.page-produits.action-promotions .product-card .product-add-cart-btn,
+    body.page-produits.action-index .product-preview-modal-link,
+    body.page-produits.action-promotions .product-preview-modal-link {
+        border-color: rgba(234, 182, 118, 0.14);
+        background: linear-gradient(135deg, #8c5147 0%, #c17767 55%, #eab676 100%);
+        color: var(--mc-cream);
+        box-shadow: 0 16px 28px rgba(193, 119, 103, 0.2);
+    }
+
+    body.page-produits.action-index .product-card .product-add-cart-btn:hover,
+    body.page-produits.action-promotions .product-card .product-add-cart-btn:hover,
+    body.page-produits.action-index .product-preview-modal-link:hover,
+    body.page-produits.action-promotions .product-preview-modal-link:hover {
+        color: #1a1413;
+    }
+
+    body.page-produits.action-index .products-toast,
+    body.page-produits.action-promotions .products-toast {
+        border-color: rgba(234, 182, 118, 0.12);
+        background: rgba(17, 13, 12, 0.96);
+        color: var(--mc-cream);
+        box-shadow: var(--mc-shadow-soft);
     }
 </style>
 
@@ -2192,7 +2564,10 @@
                 <div class="product-preview-modal-meta">
                     <span class="product-preview-modal-chip" id="productPreviewCategory">Categorie</span>
                 </div>
-                <p class="product-preview-modal-price" id="productPreviewPrice">0,00 DH</p>
+                <div class="product-preview-modal-price" id="productPreviewPrice">
+                    <span class="product-preview-modal-current-price" id="productPreviewCurrentPrice">0,00 DH</span>
+                    <del class="product-preview-modal-original-price" id="productPreviewOriginalPrice" hidden>0,00 DH</del>
+                </div>
                 <a href="#" class="product-preview-modal-link" id="productPreviewLink">
                     <i class="bi bi-eye"></i> Voir d&eacute;tails
                 </a>
@@ -2291,6 +2666,8 @@
         const previewBrand = document.getElementById('productPreviewBrand');
         const previewCategory = document.getElementById('productPreviewCategory');
         const previewPrice = document.getElementById('productPreviewPrice');
+        const previewCurrentPrice = document.getElementById('productPreviewCurrentPrice');
+        const previewOriginalPrice = document.getElementById('productPreviewOriginalPrice');
         const previewLink = document.getElementById('productPreviewLink');
         const defaultProductImage = '@defaultProductImage';
         const wishlistApi = window.maisonCuirWishlist && typeof window.maisonCuirWishlist.getItems === 'function'
@@ -2410,7 +2787,17 @@
             }
 
             if (previewPrice instanceof HTMLElement) {
-                previewPrice.textContent = productData.price || '0,00 DH';
+                const currentPriceValue = (productData.price || '0,00 DH').trim() || '0,00 DH';
+                const originalPriceValue = (productData.originalPrice || '').trim();
+
+                if (previewCurrentPrice instanceof HTMLElement) {
+                    previewCurrentPrice.textContent = currentPriceValue;
+                }
+
+                if (previewOriginalPrice instanceof HTMLElement) {
+                    previewOriginalPrice.textContent = originalPriceValue;
+                    previewOriginalPrice.hidden = !originalPriceValue;
+                }
             }
 
             if (previewLink instanceof HTMLAnchorElement) {
@@ -2460,8 +2847,9 @@
             const productCategory = (productCard.dataset.productCategory || '').trim()
                 || (categoryElement instanceof HTMLElement ? (categoryElement.textContent || '').trim() : 'Maison Cuir');
             const productSubcategory = (productCard.dataset.productSubcategory || '').trim();
-            const productPrice = (productCard.dataset.productPriceText || '').trim()
-                || (priceElement instanceof HTMLElement ? (priceElement.textContent || '').trim() : '0,00 DH');
+            const productPrice = (priceElement instanceof HTMLElement ? (priceElement.textContent || '').trim() : '')
+                || (productCard.dataset.productPriceText || '').trim()
+                || '0,00 DH';
             const productImage = imageElement instanceof HTMLImageElement ? (imageElement.getAttribute('src') || defaultProductImage) : defaultProductImage;
             const productImageAlt = imageElement instanceof HTMLImageElement ? (imageElement.getAttribute('alt') || '') : '';
             const productDetailsHref = (productCard.dataset.productDetailsUrl || '').trim()

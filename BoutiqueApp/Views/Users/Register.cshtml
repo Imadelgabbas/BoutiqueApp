@@ -3,74 +3,574 @@
     ViewData["Title"] = "Inscription";
 }
 
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card">
-            <div class="card-body">
-                <h3 class="text-center mb-4">Inscription</h3>
+<style>
+    .auth-page {
+        --auth-bg: #0c0a09;
+        --auth-bg-soft: #171211;
+        --auth-bg-panel: rgba(20, 16, 15, 0.82);
+        --auth-bg-panel-strong: rgba(16, 13, 12, 0.94);
+        --auth-cognac: #c17767;
+        --auth-tan: #eab676;
+        --auth-cream: #fefae0;
+        --auth-border: rgba(234, 182, 118, 0.15);
+        --auth-border-strong: rgba(234, 182, 118, 0.24);
+        --auth-text-soft: rgba(254, 250, 224, 0.66);
+        --auth-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
+        --auth-shadow-soft: 0 18px 36px rgba(0, 0, 0, 0.18);
+        position: relative;
+        overflow: hidden;
+        color: var(--auth-cream);
+    }
 
-                @if (TempData["Success"] != null)
-                {
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <i class="bi bi-check-circle"></i> @TempData["Success"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    .auth-page::before,
+    .auth-page::after {
+        content: "";
+        position: absolute;
+        inset: auto;
+        pointer-events: none;
+        border-radius: 50%;
+        filter: blur(18px);
+        opacity: 0.8;
+    }
+
+    .auth-page::before {
+        top: 2rem;
+        left: clamp(-5rem, -2vw, -1rem);
+        width: 16rem;
+        height: 16rem;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.22), transparent 72%);
+    }
+
+    .auth-page::after {
+        right: -3rem;
+        bottom: 1rem;
+        width: 18rem;
+        height: 18rem;
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.14), transparent 72%);
+    }
+
+    .auth-shell {
+        position: relative;
+        z-index: 1;
+        padding: clamp(1.1rem, 3vw, 2.25rem) 0;
+    }
+
+    .auth-stage {
+        display: grid;
+        grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+        gap: 1.15rem;
+        align-items: stretch;
+    }
+
+    .auth-story,
+    .auth-card {
+        position: relative;
+        overflow: hidden;
+        border: 1px solid var(--auth-border);
+        border-radius: 30px;
+        box-shadow: var(--auth-shadow);
+    }
+
+    .auth-story {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 100%;
+        padding: clamp(1.5rem, 3vw, 2.2rem);
+        background:
+            linear-gradient(145deg, rgba(193, 119, 103, 0.16), transparent 42%),
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
+            linear-gradient(180deg, rgba(22, 17, 16, 0.96) 0%, rgba(10, 8, 8, 0.98) 100%);
+    }
+
+    .auth-story::after,
+    .auth-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+    }
+
+    .auth-story::after {
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 26%),
+            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.14), transparent 26%);
+    }
+
+    .auth-brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        width: fit-content;
+        padding: 0.52rem 0.84rem;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 999px;
+        background: rgba(254, 250, 224, 0.06);
+        color: var(--auth-tan);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .auth-brand-badge i {
+        font-size: 0.86rem;
+    }
+
+    .auth-story-copy {
+        position: relative;
+        z-index: 1;
+        margin-top: 1.35rem;
+    }
+
+    .auth-story-title {
+        margin: 0;
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2rem, 4vw, 3.2rem);
+        line-height: 0.98;
+        color: var(--auth-cream);
+    }
+
+    .auth-story-text {
+        max-width: 30rem;
+        margin: 0.9rem 0 0;
+        color: rgba(254, 250, 224, 0.76);
+        font-size: 0.98rem;
+        line-height: 1.72;
+    }
+
+    .auth-story-points {
+        display: grid;
+        gap: 0.72rem;
+        margin: 1.3rem 0 0;
+    }
+
+    .auth-story-point {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.72rem;
+        padding: 0.82rem 0.9rem;
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        border-radius: 18px;
+        background: rgba(254, 250, 224, 0.04);
+    }
+
+    .auth-story-point i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.24), rgba(193, 119, 103, 0.2));
+        color: var(--auth-tan);
+        flex: 0 0 auto;
+    }
+
+    .auth-story-point strong {
+        display: block;
+        margin-bottom: 0.16rem;
+        color: var(--auth-cream);
+        font-size: 0.94rem;
+        font-weight: 700;
+    }
+
+    .auth-story-point span {
+        color: var(--auth-text-soft);
+        font-size: 0.87rem;
+        line-height: 1.55;
+    }
+
+    .auth-story-footer {
+        position: relative;
+        z-index: 1;
+        margin-top: 1.4rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.1);
+        color: rgba(254, 250, 224, 0.58);
+        font-size: 0.82rem;
+        letter-spacing: 0.05em;
+    }
+
+    .auth-card {
+        background:
+            linear-gradient(180deg, rgba(22, 17, 16, 0.92) 0%, rgba(10, 8, 8, 0.97) 100%);
+        backdrop-filter: blur(18px);
+    }
+
+    .auth-card::before {
+        background:
+            radial-gradient(circle at top left, rgba(193, 119, 103, 0.12), transparent 30%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%);
+    }
+
+    .auth-card-inner {
+        position: relative;
+        z-index: 1;
+        padding: clamp(1.3rem, 2.8vw, 2rem);
+    }
+
+    .auth-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.42rem 0.72rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(254, 250, 224, 0.04);
+        color: var(--auth-tan);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .auth-card h1 {
+        margin: 0.9rem 0 0.45rem;
+        font-family: "Playfair Display", serif;
+        font-size: clamp(2rem, 3.3vw, 2.7rem);
+        line-height: 0.98;
+        color: var(--auth-cream);
+    }
+
+    .auth-card-subtitle {
+        margin: 0;
+        color: var(--auth-text-soft);
+        font-size: 0.96rem;
+        line-height: 1.7;
+    }
+
+    .auth-alert {
+        position: relative;
+        margin-top: 1rem;
+        padding: 0.96rem 1rem;
+        border: 1px solid transparent;
+        border-radius: 18px;
+        background: rgba(254, 250, 224, 0.04);
+        box-shadow: var(--auth-shadow-soft);
+    }
+
+    .auth-alert .btn-close {
+        filter: invert(1) opacity(0.82);
+        box-shadow: none;
+    }
+
+    .auth-alert-success {
+        border-color: rgba(111, 179, 141, 0.26);
+        background: linear-gradient(135deg, rgba(39, 69, 54, 0.62), rgba(18, 14, 13, 0.92));
+        color: #d8f1df;
+    }
+
+    .auth-alert-danger {
+        border-color: rgba(193, 119, 103, 0.3);
+        background: linear-gradient(135deg, rgba(87, 35, 31, 0.6), rgba(18, 14, 13, 0.92));
+        color: #f6d8d1;
+    }
+
+    .auth-form {
+        margin-top: 1.15rem;
+    }
+
+    .auth-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.95rem;
+    }
+
+    .auth-field {
+        margin-bottom: 0.95rem;
+    }
+
+    .auth-label {
+        display: inline-block;
+        margin-bottom: 0.5rem;
+        color: var(--auth-cream);
+        font-size: 0.76rem;
+        font-weight: 700;
+        font-family: "Inter", sans-serif;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .auth-input-wrap {
+        position: relative;
+    }
+
+    .auth-input-icon {
+        position: absolute;
+        top: 50%;
+        left: 0.94rem;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.1rem;
+        color: rgba(234, 182, 118, 0.78);
+        pointer-events: none;
+    }
+
+    .auth-input {
+        min-height: 3.2rem;
+        padding: 0.86rem 1rem 0.86rem 2.8rem;
+        border: 1px solid var(--auth-border);
+        border-radius: 18px;
+        background: rgba(254, 250, 224, 0.04);
+        color: var(--auth-cream);
+        font-size: 0.95rem;
+        box-shadow: none;
+        transition: border-color 0.24s ease, box-shadow 0.24s ease, background-color 0.24s ease, transform 0.24s ease;
+    }
+
+    .auth-input::placeholder {
+        color: rgba(254, 250, 224, 0.32);
+    }
+
+    .auth-input:focus {
+        border-color: var(--auth-border-strong);
+        background: rgba(254, 250, 224, 0.06);
+        color: var(--auth-cream);
+        box-shadow: 0 0 0 0.18rem rgba(234, 182, 118, 0.14);
+    }
+
+    .auth-input:-webkit-autofill,
+    .auth-input:-webkit-autofill:hover,
+    .auth-input:-webkit-autofill:focus {
+        -webkit-text-fill-color: var(--auth-cream);
+        box-shadow: 0 0 0 1000px rgba(24, 19, 18, 0.96) inset;
+        transition: background-color 9999s ease-out 0s;
+    }
+
+    .auth-help {
+        display: block;
+        margin-top: 0.52rem;
+        color: rgba(254, 250, 224, 0.48);
+        font-size: 0.8rem;
+        line-height: 1.55;
+    }
+
+    .auth-submit {
+        width: 100%;
+        min-height: 3.25rem;
+        margin-top: 0.3rem;
+        border: 1px solid rgba(234, 182, 118, 0.2);
+        border-radius: 999px;
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        color: #201613;
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        box-shadow:
+            inset 0 1px 0 rgba(254, 250, 224, 0.28),
+            0 18px 34px rgba(193, 119, 103, 0.24);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .auth-submit:hover,
+    .auth-submit:focus {
+        color: #201613;
+        transform: translateY(-1px);
+        filter: saturate(1.02);
+        box-shadow:
+            inset 0 1px 0 rgba(254, 250, 224, 0.34),
+            0 22px 36px rgba(193, 119, 103, 0.28);
+    }
+
+    .auth-footer {
+        margin-top: 1rem;
+        color: rgba(254, 250, 224, 0.58);
+        text-align: center;
+        font-size: 0.92rem;
+    }
+
+    .auth-footer a,
+    .auth-inline-link {
+        color: var(--auth-tan);
+        text-decoration: none;
+        transition: color 0.22s ease, opacity 0.22s ease;
+    }
+
+    .auth-footer a:hover,
+    .auth-footer a:focus,
+    .auth-inline-link:hover,
+    .auth-inline-link:focus {
+        color: var(--auth-cream);
+    }
+
+    @@media (max-width: 991px) {
+        .auth-stage {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .auth-story {
+            min-height: auto;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .auth-shell {
+            padding-top: 0.7rem;
+        }
+
+        .auth-story,
+        .auth-card-inner {
+            padding: 1.15rem;
+        }
+
+        .auth-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0;
+        }
+
+        .auth-story-title,
+        .auth-card h1 {
+            line-height: 1.02;
+        }
+
+        .auth-input {
+            min-height: 3.1rem;
+            padding-left: 2.72rem;
+        }
+
+        .auth-submit {
+            min-height: 3.15rem;
+        }
+    }
+</style>
+
+<div class="auth-page">
+    <div class="container auth-shell">
+        <div class="auth-stage">
+            <section class="auth-story">
+                <span class="auth-brand-badge">
+                    <i class="bi bi-stars"></i>
+                    Maison Cuir
+                </span>
+
+                <div class="auth-story-copy">
+                    <h2 class="auth-story-title">Rejoignez Maison Cuir</h2>
+                    <p class="auth-story-text">Creez votre compte pour suivre vos commandes, gerer votre wishlist et profiter d'une experience shopping premium.</p>
+
+                    <div class="auth-story-points">
+                        <div class="auth-story-point">
+                            <i class="bi bi-bag-check"></i>
+                            <div>
+                                <strong>Commandes suivies</strong>
+                                <span>Retrouvez facilement l'etat de vos achats.</span>
+                            </div>
+                        </div>
+                        <div class="auth-story-point">
+                            <i class="bi bi-heart"></i>
+                            <div>
+                                <strong>Wishlist personnelle</strong>
+                                <span>Gardez vos pieces preferees a portee de main.</span>
+                            </div>
+                        </div>
+                        <div class="auth-story-point">
+                            <i class="bi bi-shield-check"></i>
+                            <div>
+                                <strong>Compte securise</strong>
+                                <span>Accedez a votre espace en toute confiance.</span>
+                            </div>
+                        </div>
                     </div>
-                }
+                </div>
 
-                @if (TempData["Error"] != null)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                }
+                <div class="auth-story-footer">Maison Cuir — rejoignez notre univers de savoir-faire et de qualité.</div>
+            </section>
 
-                @if (!ViewData.ModelState.IsValid)
-                {
-                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                        <i class="bi bi-exclamation-circle"></i>
-                        @foreach (var modelState in ViewData.ModelState.Values)
-                        {
-                            foreach (var error in modelState.Errors)
+            <section class="auth-card">
+                <div class="auth-card-inner">
+                    <span class="auth-kicker">
+                        <i class="bi bi-person-plus"></i>
+                        Inscription
+                    </span>
+                    <h1>Creer votre compte</h1>
+                    <p class="auth-card-subtitle">Renseignez vos informations pour rejoindre l'univers Maison Cuir sans changer la logique actuelle du formulaire.</p>
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="auth-alert auth-alert-success alert-dismissible fade show" role="alert">
+                            <i class="bi bi-check-circle"></i> @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="auth-alert auth-alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
+                        </div>
+                    }
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="auth-alert auth-alert-danger alert-dismissible fade show" role="alert">
+                            <i class="bi bi-exclamation-circle"></i>
+                            @foreach (var modelState in ViewData.ModelState.Values)
                             {
-                                <div>@error.ErrorMessage</div>
+                                foreach (var error in modelState.Errors)
+                                {
+                                    <div>@error.ErrorMessage</div>
+                                }
                             }
-                        }
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                }
-
-                <form asp-action="Register" method="post">
-                    @Html.AntiForgeryToken()
-
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Prenom</label>
-                            <input asp-for="Prenom" class="form-control" required />
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label">Nom</label>
-                            <input asp-for="Nom" class="form-control" required />
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input asp-for="Email" type="email" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Telephone</label>
-                        <input asp-for="Telephone" type="tel" class="form-control" />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Mot de passe</label>
-                        <input asp-for="MotDePasse" type="password" class="form-control" required />
-                        <small class="text-muted d-block mt-1">Minimum 8 caracteres avec une majuscule, une minuscule et un chiffre.</small>
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">S'inscrire</button>
-                </form>
+                    }
 
-                <p class="text-center mt-3">Deja un compte ? <a asp-action="Login">Se connecter</a></p>
-            </div>
+                    <form asp-action="Register" method="post" class="auth-form">
+                        @Html.AntiForgeryToken()
+
+                        <div class="auth-grid">
+                            <div class="auth-field">
+                                <label class="auth-label">Prenom</label>
+                                <div class="auth-input-wrap">
+                                    <span class="auth-input-icon"><i class="bi bi-person"></i></span>
+                                    <input asp-for="Prenom" class="form-control auth-input" autocomplete="given-name" placeholder="Votre prenom" required />
+                                </div>
+                            </div>
+
+                            <div class="auth-field">
+                                <label class="auth-label">Nom</label>
+                                <div class="auth-input-wrap">
+                                    <span class="auth-input-icon"><i class="bi bi-person-vcard"></i></span>
+                                    <input asp-for="Nom" class="form-control auth-input" autocomplete="family-name" placeholder="Votre nom" required />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="auth-field">
+                            <label class="auth-label">Email</label>
+                            <div class="auth-input-wrap">
+                                <span class="auth-input-icon"><i class="bi bi-envelope"></i></span>
+                                <input asp-for="Email" type="email" class="form-control auth-input" autocomplete="email" placeholder="vous@maisoncuir.com" required />
+                            </div>
+                        </div>
+
+                        <div class="auth-field">
+                            <label class="auth-label">Telephone</label>
+                            <div class="auth-input-wrap">
+                                <span class="auth-input-icon"><i class="bi bi-telephone"></i></span>
+                                <input asp-for="Telephone" type="tel" class="form-control auth-input" autocomplete="tel" placeholder="+212 6 00 00 00 00" />
+                            </div>
+                        </div>
+
+                        <div class="auth-field">
+                            <label class="auth-label">Mot de passe</label>
+                            <div class="auth-input-wrap">
+                                <span class="auth-input-icon"><i class="bi bi-lock"></i></span>
+                                <input asp-for="MotDePasse" type="password" class="form-control auth-input" autocomplete="new-password" placeholder="Choisissez un mot de passe" required />
+                            </div>
+                            <small class="auth-help">Minimum 8 caracteres avec une majuscule, une minuscule et un chiffre.</small>
+                        </div>
+
+                        <button type="submit" class="btn auth-submit">S'inscrire</button>
+                    </form>
+
+                    <p class="auth-footer">Deja un compte ? <a asp-action="Login">Se connecter</a></p>
+                </div>
+            </section>
         </div>
     </div>
 </div>
