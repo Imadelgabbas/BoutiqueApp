@@ -17,27 +17,36 @@ namespace BoutiqueApp.Services
 
         public async Task<List<Produit>> GetAllAsync()
         {
-            return await _context.Produits.Find(_ => true).ToListAsync();
+            var produits = await _context.Produits.Find(_ => true).ToListAsync();
+            produits.ForEach(produit => NormalizeLoadedProduct(produit));
+            return produits;
         }
 
         public async Task<Produit?> GetByIdAsync(string id)
         {
-            return await _context.Produits.Find(p => p.Id == id).FirstOrDefaultAsync();
+            var produit = await _context.Produits.Find(p => p.Id == id).FirstOrDefaultAsync();
+            return NormalizeLoadedProduct(produit);
         }
 
         public async Task<List<Produit>> GetByCategorieAsync(string categorie)
         {
-            return await _context.Produits.Find(p => p.Categorie == categorie && p.Actif).ToListAsync();
+            var produits = await _context.Produits.Find(p => p.Categorie == categorie && p.Actif).ToListAsync();
+            produits.ForEach(produit => NormalizeLoadedProduct(produit));
+            return produits;
         }
 
         public async Task<List<Produit>> GetBySousCategorieAsync(string sousCategorie)
         {
-            return await _context.Produits.Find(p => p.SousCategorie == sousCategorie && p.Actif).ToListAsync();
+            var produits = await _context.Produits.Find(p => p.SousCategorie == sousCategorie && p.Actif).ToListAsync();
+            produits.ForEach(produit => NormalizeLoadedProduct(produit));
+            return produits;
         }
 
         public async Task<List<Produit>> GetPromotionsAsync()
         {
-            return await _context.Produits.Find(p => p.EnPromotion && p.Actif).ToListAsync();
+            var produits = await _context.Produits.Find(p => p.EnPromotion && p.Actif).ToListAsync();
+            produits.ForEach(produit => NormalizeLoadedProduct(produit));
+            return produits;
         }
 
         public async Task<List<Produit>> SearchAsync(string query)
@@ -47,12 +56,15 @@ namespace BoutiqueApp.Services
                 Builders<Produit>.Filter.Regex(p => p.Description, new MongoDB.Bson.BsonRegularExpression(query, "i")),
                 Builders<Produit>.Filter.Regex(p => p.Marque, new MongoDB.Bson.BsonRegularExpression(query, "i"))
             );
-            return await _context.Produits.Find(filter).ToListAsync();
+            var produits = await _context.Produits.Find(filter).ToListAsync();
+            produits.ForEach(produit => NormalizeLoadedProduct(produit));
+            return produits;
         }
 
         public async Task<Produit> CreateAsync(Produit produit)
         {
             NormalizeProductBrand(produit);
+            produit.NormalizeInventoryData();
             await _context.Produits.InsertOneAsync(produit);
             return produit;
         }
@@ -61,6 +73,7 @@ namespace BoutiqueApp.Services
         {
             produit.Id = id;
             NormalizeProductBrand(produit);
+            produit.NormalizeInventoryData();
             await _context.Produits.ReplaceOneAsync(p => p.Id == id, produit);
         }
 
@@ -75,6 +88,40 @@ namespace BoutiqueApp.Services
             await _context.Produits.UpdateOneAsync(p => p.Id == id, update);
         }
 
+        public async Task<bool> DecrementVariantStockAsync(string id, string? couleur, string? taille, int quantite)
+        {
+            var produit = await GetByIdAsync(id);
+            if (produit == null)
+            {
+                return false;
+            }
+
+            if (!produit.DecrementStockForVariant(couleur, taille, quantite))
+            {
+                return false;
+            }
+
+            await UpdateAsync(id, produit);
+            return true;
+        }
+
+        public async Task<bool> IncrementVariantStockAsync(string id, string? couleur, string? taille, int quantite)
+        {
+            var produit = await GetByIdAsync(id);
+            if (produit == null)
+            {
+                return false;
+            }
+
+            if (!produit.IncrementStockForVariant(couleur, taille, quantite))
+            {
+                return false;
+            }
+
+            await UpdateAsync(id, produit);
+            return true;
+        }
+
         private static void NormalizeProductBrand(Produit produit)
         {
             if (produit == null)
@@ -85,6 +132,17 @@ namespace BoutiqueApp.Services
             produit.Marque = string.IsNullOrWhiteSpace(produit.Marque)
                 ? DefaultBrand
                 : produit.Marque.Trim();
+        }
+
+        private static Produit? NormalizeLoadedProduct(Produit? produit)
+        {
+            if (produit == null)
+            {
+                return null;
+            }
+
+            produit.NormalizeInventoryData();
+            return produit;
         }
     }
 }

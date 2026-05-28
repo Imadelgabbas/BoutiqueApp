@@ -7,6 +7,8 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration MongoDB
 builder.Services.Configure<MongoDbSettings>(
     builder.Configuration.GetSection("MongoDbSettings"));
+builder.Services.Configure<CloudinarySettings>(
+    builder.Configuration.GetSection("CloudinarySettings"));
 
 // Enregistrement du contexte MongoDB
 builder.Services.AddSingleton<MongoDbContext>();
@@ -22,6 +24,7 @@ builder.Services.AddScoped<IPanierService, PanierService>();
 builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ICategorieService, CategorieService>();
+builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
 builder.Services.AddScoped<ContactMessageService>();
 builder.Services.AddScoped<EmailSender>();
 builder.Services.AddScoped<CategorySeederService>();

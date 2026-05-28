@@ -6,7 +6,7 @@
     var totalProduits = produits.Count;
     var produitsActifs = produits.Count(p => p.Actif);
     var produitsEnPromotion = produits.Count(p => p.EnPromotion);
-    var stockFaible = produits.Count(p => p.Stock < 10);
+    var stockFaible = produits.Count(p => p.StockFaible);
 }
 
 <style>
@@ -696,18 +696,19 @@
                                         }
                                     </td>
                                     <td>
-                                        @if (produit.Stock == 0)
+                                        @if (produit.EstEpuise)
                                         {
                                             <span class="products-badge products-badge-danger">&Eacute;puis&eacute;</span>
                                         }
-                                        else if (produit.Stock < 10)
+                                        else if (produit.StockFaible)
                                         {
-                                            <span class="products-badge products-badge-warning">@produit.Stock</span>
+                                            <span class="products-badge products-badge-warning">Stock faible (@produit.StockTotal)</span>
                                         }
                                         else
                                         {
-                                            <span class="products-badge products-badge-success">@produit.Stock</span>
+                                            <span class="products-badge products-badge-success">@produit.StockTotal en stock</span>
                                         }
+                                        <div class="products-muted mt-2">@produit.GetVariantSummaryShort()</div>
                                     </td>
                                     <td>
                                         @if (produit.Actif)

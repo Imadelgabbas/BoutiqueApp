@@ -1,316 +1,782 @@
 @model BoutiqueApp.Models.Panier
-@{ ViewData["Title"] = "Mon Panier"; }
+
+@{
+    ViewData["Title"] = "Mon Panier";
+    var panierItems = Model?.Items ?? new List<BoutiqueApp.Models.PanierItem>();
+    var itemCount = panierItems.Sum(item => Math.Max(0, item.Quantite));
+    var sousTotal = panierItems.Sum(item => item.SousTotal);
+    var fraisLivraison = sousTotal >= 500m ? 0m : 50m;
+    var total = sousTotal + fraisLivraison;
+    var montantRestantLivraison = Math.Max(0m, 500m - sousTotal);
+}
 
 <style>
-    .panier-header {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
-        color: #fffaf3;
-        padding: 30px 20px;
-        border-radius: 18px;
-        margin-bottom: 30px;
-        box-shadow: 0 14px 30px rgba(31, 23, 18, 0.14);
+    .cart-page {
+        --cart-bg: #1a1a1a;
+        --cart-surface: #faf8f5;
+        --cart-surface-soft: #f4ede4;
+        --cart-border: rgba(61, 31, 15, 0.12);
+        --cart-shadow: 0 20px 44px rgba(8, 6, 5, 0.16);
+        --cart-text: #1a1a1a;
+        --cart-muted: #76695d;
+        --cart-accent: #8b4513;
+        --cart-accent-dark: #3d1f0f;
+        --cart-accent-soft: rgba(139, 69, 19, 0.08);
+        --cart-cream: #f5f0e8;
+        --cart-danger: #c0392b;
+        --cart-radius-xl: 24px;
+        --cart-radius-lg: 18px;
+        --cart-radius-md: 14px;
+        --cart-radius-pill: 999px;
+        display: grid;
+        gap: 1.5rem;
+        color: var(--cart-cream);
     }
 
-    .panier-header h2 {
+    .cart-hero {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(1.5rem, 2.8vw, 2.2rem);
+        border: 1px solid rgba(245, 240, 232, 0.12);
+        border-radius: 28px;
+        background:
+            radial-gradient(circle at top left, rgba(234, 182, 118, 0.16), transparent 34%),
+            radial-gradient(circle at bottom right, rgba(193, 119, 103, 0.18), transparent 30%),
+            linear-gradient(135deg, rgba(15, 11, 10, 0.96) 0%, rgba(32, 21, 16, 0.94) 100%);
+        box-shadow: 0 26px 56px rgba(0, 0, 0, 0.24);
+    }
+
+    .cart-hero-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.7rem;
+        color: #eab676;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .cart-hero-title {
         margin: 0;
-        font-size: 2rem;
-    }
-
-    .panier-item {
-        background: #fffdf9;
-        border: 1px solid rgba(31, 23, 18, 0.08);
-        border-radius: 16px;
-        padding: 20px;
-        margin-bottom: 15px;
-        transition: all 0.3s ease;
-        box-shadow: 0 8px 18px rgba(31, 23, 18, 0.05);
-    }
-
-    .panier-item:hover {
-        box-shadow: 0 18px 36px rgba(31, 23, 18, 0.12);
-        transform: translateY(-2px);
-    }
-
-    .item-details {
-        flex: 1;
-    }
-
-    .item-name {
-        font-weight: 600;
-        color: #1f1712;
-        font-size: 1.1rem;
-        margin-bottom: 8px;
-    }
-
-    .item-specs {
-        color: #6f6257;
-        font-size: 0.9rem;
-        margin-bottom: 10px;
-    }
-
-    .item-price {
-        color: #6f4b33;
+        color: #fff8ef;
+        font-family: var(--font-display);
+        font-size: clamp(2rem, 4vw, 3rem);
         font-weight: 700;
-        font-size: 1.2rem;
+        line-height: 1.04;
+        text-shadow: 0 0 18px rgba(234, 182, 118, 0.12);
     }
 
-    .item-actions {
-        display: flex;
+    .cart-hero-subtitle {
+        max-width: 46rem;
+        margin: 0.75rem 0 0;
+        color: rgba(255, 248, 239, 0.82);
+        line-height: 1.72;
+    }
+
+    .cart-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.75fr) minmax(320px, 0.95fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+
+    .cart-items {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .cart-item {
+        display: grid;
+        grid-template-columns: 68px minmax(0, 1fr) auto auto auto;
+        gap: 1rem;
         align-items: center;
-        gap: 15px;
+        padding: 1rem 1.05rem;
+        border: 1px solid var(--cart-border);
+        border-radius: var(--cart-radius-lg);
+        background: linear-gradient(180deg, #fffdfa 0%, #f8f3eb 100%);
+        box-shadow: var(--cart-shadow);
+        color: var(--cart-text);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
-    .qty-control {
-        display: flex;
+    .cart-item:hover {
+        transform: translateY(-2px);
+        border-color: rgba(139, 69, 19, 0.18);
+        box-shadow: 0 24px 48px rgba(8, 6, 5, 0.18);
+    }
+
+    .cart-item-media,
+    .cart-item-media-placeholder {
+        width: 68px;
+        height: 84px;
+        border-radius: 14px;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .cart-item-media {
+        background: #efe7da;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    .cart-item-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .cart-item-media-placeholder {
+        display: inline-flex;
         align-items: center;
-        gap: 10px;
-        background: #f3eadf;
-        padding: 8px 12px;
-        border-radius: 10px;
-    }
-
-    .qty-control button {
-        background: none;
-        border: none;
-        cursor: pointer;
-        color: #6f4b33;
-        font-weight: bold;
-    }
-
-    .qty-control input {
-        width: 40px;
-        text-align: center;
-        border: none;
-        background: #fffdf9;
-        border-radius: 4px;
-    }
-
-    .btn-remove {
-        background: linear-gradient(135deg, #8f392f 0%, #b85a4a 100%);
-        color: white;
-        border: none;
-        padding: 8px 15px;
-        border-radius: 10px;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-    .btn-remove:hover {
-        transform: scale(1.05);
-        box-shadow: 0 10px 22px rgba(143, 57, 47, 0.24);
-    }
-
-    .panier-summary {
-        background: linear-gradient(135deg, #fffdf9 0%, #efe3d1 100%);
-        border-radius: 18px;
-        padding: 30px;
-        margin-top: 30px;
-        border-left: 4px solid #b79562;
-        box-shadow: 0 12px 24px rgba(31, 23, 18, 0.08);
-    }
-
-    .summary-row {
-        display: flex;
-        justify-content: space-between;
-        margin-bottom: 15px;
-        font-size: 1.1rem;
-    }
-
-    .summary-row strong {
-        color: #1f1712;
-    }
-
-    .summary-total {
+        justify-content: center;
+        background: linear-gradient(180deg, #efe5d7 0%, #e4d4bf 100%);
+        color: #8b6e56;
         font-size: 1.5rem;
-        border-top: 2px solid rgba(31, 23, 18, 0.1);
-        padding-top: 15px;
-        margin-top: 15px;
-        color: #6f4b33;
     }
 
-    .panier-actions {
+    .cart-item-copy {
+        min-width: 0;
+        display: grid;
+        gap: 0.38rem;
+    }
+
+    .cart-item-title {
+        margin: 0;
+        color: var(--cart-text);
+        font-size: 1.05rem;
+        font-weight: 800;
+        line-height: 1.35;
+    }
+
+    .cart-item-meta {
         display: flex;
-        gap: 15px;
-        margin-top: 30px;
-        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.45rem 0.7rem;
+        color: var(--cart-muted);
+        font-size: 0.88rem;
     }
 
-    .btn-custom {
-        padding: 12px 30px;
-        border-radius: 8px;
-        font-weight: 600;
-        border: none;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        font-size: 1rem;
+    .cart-item-meta strong {
+        color: var(--cart-text);
+        font-weight: 700;
     }
 
-    .btn-continue {
-        background: #fffdf9;
-        color: #6f4b33;
-        border: 2px solid #6f4b33;
+    .cart-item-unit-price {
+        color: var(--cart-accent);
+        font-size: 0.9rem;
+        font-weight: 700;
     }
 
-    .btn-continue:hover {
-        background: #6f4b33;
-        color: #fffaf3;
-        transform: translateY(-2px);
+    .cart-qty-cluster {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
     }
 
-    .btn-checkout {
-        background: linear-gradient(135deg, #1f1712 0%, #6f4b33 100%);
-        color: #fffaf3;
+    .cart-qty-stepper {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.38rem;
+        padding: 0.32rem;
+        border: 1px solid rgba(234, 182, 118, 0.3);
+        border-radius: var(--cart-radius-pill);
+        background: linear-gradient(180deg, rgba(22, 16, 14, 0.98) 0%, rgba(32, 21, 16, 0.96) 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 248, 239, 0.08),
+            0 12px 24px rgba(17, 10, 8, 0.12);
     }
 
-    .btn-checkout:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 30px rgba(31, 23, 18, 0.16);
+    .cart-stepper-form {
+        margin: 0;
     }
 
-    .btn-clear {
-        background: linear-gradient(135deg, #8f392f 0%, #b85a4a 100%);
-        color: white;
+    .cart-stepper-btn {
+        width: 2rem;
+        height: 2rem;
+        border: 1px solid rgba(245, 240, 232, 0.14);
+        border-radius: 50%;
+        background: rgba(245, 240, 232, 0.08);
+        color: #fff8ef;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font: inherit;
+        font-size: 0.95rem;
+        font-weight: 800;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease, background 0.18s ease;
     }
 
-    .btn-clear:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 14px 28px rgba(143, 57, 47, 0.22);
+    .cart-stepper-btn:hover:not(:disabled),
+    .cart-stepper-btn:focus-visible:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 10px 18px rgba(17, 10, 8, 0.22);
+        background: rgba(234, 182, 118, 0.18);
+        outline: none;
     }
 
-    .empty-cart {
+    .cart-stepper-btn:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+        box-shadow: none;
+    }
+
+    .cart-stepper-value {
+        min-width: 2.1rem;
+        padding: 0 0.3rem;
+        color: #fff8ef;
+        font-size: 0.95rem;
+        font-weight: 800;
         text-align: center;
-        padding: 60px 20px;
     }
 
-    .empty-cart i {
-        font-size: 4rem;
-        color: #b79562;
-        margin-bottom: 20px;
+    .cart-item-subtotal {
+        min-width: 104px;
+        display: grid;
+        gap: 0.18rem;
+        text-align: right;
     }
 
-    .empty-cart p {
-        font-size: 1.2rem;
-        color: #6f6257;
-        margin-bottom: 20px;
+    .cart-item-subtotal-label {
+        color: var(--cart-muted);
+        font-size: 0.76rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .cart-item-subtotal-value {
+        color: var(--cart-accent);
+        font-size: 1.06rem;
+        font-weight: 900;
+    }
+
+    .cart-item-remove {
+        margin: 0;
+    }
+
+    .cart-remove-btn {
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid rgba(192, 57, 43, 0.18);
+        border-radius: 50%;
+        background: rgba(192, 57, 43, 0.08);
+        color: var(--cart-danger);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .cart-remove-btn:hover,
+    .cart-remove-btn:focus-visible {
+        transform: translateY(-1px);
+        background: rgba(192, 57, 43, 0.13);
+        border-color: rgba(192, 57, 43, 0.28);
+        box-shadow: 0 10px 18px rgba(192, 57, 43, 0.14);
+        outline: none;
+    }
+
+    .cart-summary-column {
+        min-width: 0;
+    }
+
+    .cart-summary {
+        position: sticky;
+        top: 100px;
+        display: grid;
+        gap: 1rem;
+        padding: 1.2rem 1.2rem 1.15rem;
+        border: 1px solid rgba(245, 240, 232, 0.1);
+        border-radius: 22px;
+        background:
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.14), transparent 32%),
+            linear-gradient(180deg, rgba(18, 14, 13, 0.96) 0%, rgba(24, 18, 15, 0.94) 100%);
+        color: #fff8ef;
+        box-shadow: 0 26px 54px rgba(0, 0, 0, 0.24);
+    }
+
+    .cart-summary-title {
+        margin: 0;
+        color: #fff8ef;
+        font-family: var(--font-display);
+        font-size: 1.55rem;
+        font-weight: 700;
+    }
+
+    .cart-summary-rows {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .cart-summary-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        color: rgba(255, 248, 239, 0.84);
+        font-size: 0.98rem;
+    }
+
+    .cart-summary-row strong {
+        color: #fff8ef;
+        font-weight: 800;
+    }
+
+    .cart-summary-row.is-success {
+        color: #9fd1ab;
+    }
+
+    .cart-summary-row.is-total {
+        margin-top: 0.15rem;
+        padding-top: 0.95rem;
+        border-top: 1px solid rgba(245, 240, 232, 0.12);
+        color: #fff8ef;
+        font-size: 1.08rem;
+    }
+
+    .cart-summary-row.is-total strong {
+        color: #eab676;
+        font-size: 1.26rem;
+    }
+
+    .cart-summary-note {
+        margin: 0;
+        padding: 0.8rem 0.9rem;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        border-radius: 14px;
+        background: rgba(245, 240, 232, 0.06);
+        color: rgba(255, 248, 239, 0.84);
+        font-size: 0.88rem;
+        line-height: 1.6;
+    }
+
+    .cart-promo {
+        display: grid;
+        gap: 0.55rem;
+        padding: 0.95rem 0;
+        border-top: 1px solid rgba(245, 240, 232, 0.1);
+        border-bottom: 1px solid rgba(245, 240, 232, 0.1);
+    }
+
+    .cart-promo-label {
+        color: rgba(255, 248, 239, 0.84);
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .cart-promo-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.55rem;
+    }
+
+    .cart-promo-input {
+        min-height: 2.9rem;
+        padding: 0.8rem 0.95rem;
+        border: 1px solid rgba(245, 240, 232, 0.14);
+        border-radius: var(--cart-radius-pill);
+        background: rgba(245, 240, 232, 0.08);
+        color: rgba(255, 248, 239, 0.7);
+        font: inherit;
+    }
+
+    .cart-promo-input::placeholder {
+        color: rgba(255, 248, 239, 0.52);
+    }
+
+    .cart-promo-input:disabled,
+    .cart-promo-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.76;
+    }
+
+    .cart-promo-btn {
+        min-height: 2.9rem;
+        padding: 0.78rem 1rem;
+        border: 1px solid rgba(245, 240, 232, 0.14);
+        border-radius: var(--cart-radius-pill);
+        background: rgba(245, 240, 232, 0.08);
+        color: rgba(255, 248, 239, 0.86);
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+
+    .cart-summary-actions {
+        display: grid;
+        gap: 0.8rem;
+    }
+
+    .cart-primary-btn,
+    .cart-secondary-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        width: 100%;
+        min-height: 3rem;
+        padding: 0.88rem 1rem;
+        border-radius: var(--cart-radius-pill);
+        font-size: 0.94rem;
+        font-weight: 800;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .cart-primary-btn {
+        background: linear-gradient(135deg, #3d1f0f 0%, #6f4b33 100%);
+        color: #fff8ef;
+        box-shadow: 0 18px 34px rgba(61, 31, 15, 0.22);
+    }
+
+    .cart-primary-btn:hover,
+    .cart-primary-btn:focus-visible {
+        color: #fff8ef;
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 22px 38px rgba(61, 31, 15, 0.28);
+    }
+
+    .cart-secondary-btn {
+        border: 1px solid rgba(245, 240, 232, 0.16);
+        background: rgba(245, 240, 232, 0.08);
+        color: #fff8ef;
+    }
+
+    .cart-secondary-btn:hover,
+    .cart-secondary-btn:focus-visible {
+        color: #fff8ef;
+        text-decoration: none;
+        transform: translateY(-1px);
+        background: rgba(245, 240, 232, 0.12);
+    }
+
+    .cart-clear-form {
+        margin: 0;
+        display: flex;
+        justify-content: center;
+    }
+
+    .cart-clear-btn {
+        border: 0;
+        background: none;
+        color: rgba(192, 57, 43, 0.88);
+        font: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        padding: 0;
+        text-decoration: none;
+        transition: color 0.18s ease, text-decoration-color 0.18s ease;
+    }
+
+    .cart-clear-btn:hover,
+    .cart-clear-btn:focus-visible {
+        color: #d44a3b;
+        text-decoration: underline;
+        text-underline-offset: 0.18rem;
+        outline: none;
+    }
+
+    .cart-empty {
+        display: grid;
+        place-items: center;
+        min-height: 420px;
+        padding: 1rem;
+    }
+
+    .cart-empty-card {
+        width: min(100%, 440px);
+        display: grid;
+        gap: 1rem;
+        justify-items: center;
+        text-align: center;
+        padding: clamp(1.7rem, 3vw, 2.4rem);
+        border: 1px solid rgba(245, 240, 232, 0.12);
+        border-radius: 28px;
+        background:
+            radial-gradient(circle at top, rgba(234, 182, 118, 0.16), transparent 38%),
+            linear-gradient(180deg, rgba(18, 14, 13, 0.96) 0%, rgba(24, 18, 15, 0.94) 100%);
+        box-shadow: 0 28px 56px rgba(0, 0, 0, 0.26);
+    }
+
+    .cart-empty-icon {
+        width: 5.2rem;
+        height: 5.2rem;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(234, 182, 118, 0.14);
+        color: #eab676;
+        font-size: 2.2rem;
+    }
+
+    .cart-empty-title {
+        margin: 0;
+        color: #fff8ef;
+        font-family: var(--font-display);
+        font-size: clamp(1.65rem, 3vw, 2.05rem);
+        font-weight: 700;
+    }
+
+    .cart-empty-copy {
+        margin: 0;
+        color: rgba(255, 248, 239, 0.82);
+        line-height: 1.72;
+    }
+
+    @@media (max-width: 991.98px) {
+        .cart-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .cart-summary {
+            position: static;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .cart-item {
+            grid-template-columns: 68px minmax(0, 1fr);
+            grid-template-areas:
+                "media info"
+                "media subtotal"
+                "media controls";
+            align-items: start;
+        }
+
+        .cart-item-media,
+        .cart-item-media-placeholder {
+            grid-area: media;
+        }
+
+        .cart-item-copy {
+            grid-area: info;
+        }
+
+        .cart-item-subtotal {
+            grid-area: subtotal;
+            text-align: left;
+            min-width: 0;
+        }
+
+        .cart-qty-cluster {
+            grid-area: controls;
+            justify-content: flex-start;
+        }
+    }
+
+    @@media (max-width: 639.98px) {
+        .cart-item {
+            grid-template-columns: 1fr;
+            grid-template-areas:
+                "media"
+                "info"
+                "subtotal"
+                "controls";
+            gap: 0.9rem;
+        }
+
+        .cart-item-media,
+        .cart-item-media-placeholder {
+            width: 84px;
+            height: 104px;
+        }
+
+        .cart-promo-controls {
+            grid-template-columns: 1fr;
+        }
     }
 </style>
 
-<div class="panier-header">
-    <h2><i class="bi bi-cart3"></i> Mon Panier</h2>
-    <p class="mb-0">@(Model.Items.Count) article(s) dans votre panier</p>
-</div>
+<div class="cart-page">
+    <section class="cart-hero">
+        <span class="cart-hero-kicker">
+            <i class="bi bi-bag-heart"></i>
+            Maison Cuir
+        </span>
+        <h1 class="cart-hero-title">Mon Panier</h1>
+        <p class="cart-hero-subtitle">@itemCount article@(itemCount > 1 ? "s" : string.Empty) en attente dans votre selection. Verifiez vos variantes, ajustez les quantites et finalisez votre commande sereinement.</p>
+    </section>
 
-@if (!Model.Items.Any())
-{
-    <div class="empty-cart">
-        <i class="bi bi-bag"></i>
-        <p>Votre panier est vide</p>
-        <a asp-controller="Produits" asp-action="Index" class="btn btn-custom btn-checkout">
-            <i class="bi bi-shop"></i> Continuer vos achats
-        </a>
-    </div>
-}
-else
-{
-    <div class="row">
-        <div class="col-lg-8">
-            @foreach (var item in Model.Items)
-            {
-                <div class="panier-item">
-                    <div style="display: flex; justify-content: space-between; align-items: start;">
-                        <div class="item-details">
-                            <div class="item-name">@item.NomProduit</div>
-                            <div class="item-specs">
-                                @if (item.Taille != null)
+    @if (!panierItems.Any())
+    {
+        <section class="cart-empty">
+            <div class="cart-empty-card">
+                <span class="cart-empty-icon" aria-hidden="true">🛍️</span>
+                <h2 class="cart-empty-title">Votre panier est vide</h2>
+                <p class="cart-empty-copy">Vos prochaines pieces Maison Cuir n'attendent plus que vous. Explorez la collection pour remplir votre panier avec vos favoris.</p>
+                <a asp-controller="Produits" asp-action="Index" class="cart-primary-btn" style="max-width: 260px;">
+                    <i class="bi bi-arrow-right-circle"></i>
+                    Decouvrir nos produits
+                </a>
+            </div>
+        </section>
+    }
+    else
+    {
+        <div class="cart-layout">
+            <section class="cart-items" aria-label="Articles du panier">
+                @foreach (var item in panierItems)
+                {
+                    var hasImage = !string.IsNullOrWhiteSpace(item.Image);
+                    var quantiteMoinsUn = Math.Max(1, item.Quantite - 1);
+                    var quantitePlusUn = item.Quantite + 1;
+
+                    <article class="cart-item">
+                        @if (hasImage)
+                        {
+                            <div class="cart-item-media">
+                                <img src="@item.Image"
+                                     alt="@item.NomProduit"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='/images/default-shoe.jpg';" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="cart-item-media-placeholder" aria-hidden="true">
+                                <i class="bi bi-bag"></i>
+                            </div>
+                        }
+
+                        <div class="cart-item-copy">
+                            <h2 class="cart-item-title">@item.NomProduit</h2>
+                            <div class="cart-item-meta">
+                                @if (!string.IsNullOrWhiteSpace(item.Taille))
                                 {
-                                    <span><strong>Taille:</strong> @item.Taille</span><br>
+                                    <span><strong>Taille :</strong> @item.Taille</span>
                                 }
-                                @if (item.Couleur != null)
+                                @if (!string.IsNullOrWhiteSpace(item.Couleur))
                                 {
-                                    <span><strong>Couleur:</strong> @item.Couleur</span>
+                                    <span><strong>Couleur :</strong> @item.Couleur</span>
                                 }
                             </div>
-                            <div class="item-price">@item.Prix.ToString("N2") DH</div>
+                            <div class="cart-item-unit-price">Prix unitaire : @item.Prix.ToString("N2") DH</div>
                         </div>
-                        <div class="item-actions">
-                            <div class="qty-control">
-                                <span>Qté:</span>
-                                <span style="min-width: 30px; text-align: center;">@item.Quantite</span>
+
+                        <div class="cart-qty-cluster">
+                            <div class="cart-qty-stepper" aria-label="Quantite pour @item.NomProduit">
+                                <form asp-action="UpdateQuantity" method="post" class="cart-stepper-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="produitId" value="@item.ProduitId" />
+                                    <input type="hidden" name="taille" value="@item.Taille" />
+                                    <input type="hidden" name="couleur" value="@item.Couleur" />
+                                    <input type="hidden" name="quantite" value="@quantiteMoinsUn" />
+                                    <button type="submit"
+                                            class="cart-stepper-btn"
+                                            aria-label="Diminuer la quantite"
+                                            disabled="@(item.Quantite <= 1)">
+                                        &minus;
+                                    </button>
+                                </form>
+
+                                <span class="cart-stepper-value">@item.Quantite</span>
+
+                                <form asp-action="UpdateQuantity" method="post" class="cart-stepper-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="produitId" value="@item.ProduitId" />
+                                    <input type="hidden" name="taille" value="@item.Taille" />
+                                    <input type="hidden" name="couleur" value="@item.Couleur" />
+                                    <input type="hidden" name="quantite" value="@quantitePlusUn" />
+                                    <button type="submit" class="cart-stepper-btn" aria-label="Augmenter la quantite">+</button>
+                                </form>
                             </div>
-                            <div style="min-width: 120px; text-align: right;">
-                                <div style="font-size: 0.9rem; color: #6f6257;">Sous-total</div>
-                                <div style="font-weight: 700; color: #6f4b33; font-size: 1.1rem;">@item.SousTotal.ToString("N2") DH</div>
-                            </div>
-                            <form asp-action="Remove" method="post" style="margin: 0;">
+
+                            <form asp-action="Remove" method="post" class="cart-item-remove">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="produitId" value="@item.ProduitId" />
-                                <button type="submit" class="btn-remove"><i class="bi bi-trash"></i></button>
+                                <input type="hidden" name="taille" value="@item.Taille" />
+                                <input type="hidden" name="couleur" value="@item.Couleur" />
+                                <button type="submit" class="cart-remove-btn" aria-label="Retirer @item.NomProduit du panier">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </form>
                         </div>
+
+                        <div class="cart-item-subtotal">
+                            <span class="cart-item-subtotal-label">Sous-total</span>
+                            <strong class="cart-item-subtotal-value">@item.SousTotal.ToString("N2") DH</strong>
+                        </div>
+                    </article>
+                }
+            </section>
+
+            <aside class="cart-summary-column">
+                <div class="cart-summary">
+                    <h2 class="cart-summary-title">Resume</h2>
+
+                    <div class="cart-summary-rows">
+                        <div class="cart-summary-row">
+                            <span>Sous-total</span>
+                            <strong>@sousTotal.ToString("N2") DH</strong>
+                        </div>
+
+                        @if (fraisLivraison > 0)
+                        {
+                            <div class="cart-summary-row">
+                                <span>Frais de livraison</span>
+                                <strong>@fraisLivraison.ToString("N2") DH</strong>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="cart-summary-row is-success">
+                                <span><i class="bi bi-check-circle"></i> Livraison gratuite</span>
+                                <strong>0.00 DH</strong>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="cart-promo">
+                        <label class="cart-promo-label" for="promoCodeInput">Code promo</label>
+                        <div class="cart-promo-controls" title="Fonctionnalite bientot disponible">
+                            <input id="promoCodeInput"
+                                   type="text"
+                                   class="cart-promo-input"
+                                   placeholder="Code promo..."
+                                   disabled />
+                            <button type="button" class="cart-promo-btn" disabled>Appliquer</button>
+                        </div>
+                    </div>
+
+                    <div class="cart-summary-row is-total">
+                        <span>Total</span>
+                        <strong>@total.ToString("N2") DH</strong>
+                    </div>
+
+                    @if (montantRestantLivraison > 0)
+                    {
+                        <p class="cart-summary-note">
+                            <i class="bi bi-info-circle"></i>
+                            Ajoutez @montantRestantLivraison.ToString("N0") DH pour profiter de la livraison gratuite.
+                        </p>
+                    }
+
+                    <div class="cart-summary-actions">
+                        <a asp-action="Checkout" class="cart-primary-btn">
+                            <i class="bi bi-credit-card"></i>
+                            Proceder a la commande
+                        </a>
+
+                        <a asp-controller="Produits" asp-action="Index" class="cart-secondary-btn">
+                            <i class="bi bi-arrow-left"></i>
+                            Continuer les achats
+                        </a>
+
+                        <form asp-action="Clear" method="post" class="cart-clear-form">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="cart-clear-btn">
+                                <i class="bi bi-trash"></i>
+                                Vider le panier
+                            </button>
+                        </form>
                     </div>
                 </div>
-            }
+            </aside>
         </div>
-
-        <div class="col-lg-4">
-            <div class="panier-summary">
-                <h5 style="margin-bottom: 20px; color: #1f1712;"><i class="bi bi-receipt"></i> Résumé</h5>
-                
-                @{
-                    var sousTotal = Model.Items.Sum(x => x.SousTotal);
-                    var fraisLivraison = sousTotal >= 500 ? 0 : 50;
-                    var total = sousTotal + fraisLivraison;
-                }
-
-                <div class="summary-row">
-                    <span>Sous-total:</span>
-                    <strong>@sousTotal.ToString("N2") DH</strong>
-                </div>
-
-                @if (fraisLivraison > 0)
-                {
-                    <div class="summary-row">
-                        <span>Frais de livraison:</span>
-                        <strong>@fraisLivraison.ToString("N2") DH</strong>
-                    </div>
-                }
-                else
-                {
-                    <div class="summary-row" style="color: #28a745;">
-                        <span><i class="bi bi-check-circle"></i> Livraison gratuite</span>
-                        <strong>0.00 DH</strong>
-                    </div>
-                }
-
-                <div class="summary-row summary-total">
-                    <span>Total:</span>
-                    <strong>@total.ToString("N2") DH</strong>
-                </div>
-
-                @if (sousTotal < 500)
-                {
-                    <div class="alert alert-info" style="margin-top: 15px;">
-                        <small><i class="bi bi-info-circle"></i> Ajoutez @(500 - (int)sousTotal) DH pour la livraison gratuite!</small>
-                    </div>
-                }
-            </div>
-
-            <div class="panier-actions" style="flex-direction: column; gap: 12px;">
-                <form asp-action="Checkout" style="width: 100%; margin: 0;">
-                    <button type="submit" class="btn btn-custom btn-checkout w-100">
-                        <i class="bi bi-credit-card"></i> Procéder à la commande
-                    </button>
-                </form>
-                <a asp-controller="Produits" asp-action="Index" class="btn btn-custom btn-continue w-100" style="text-align: center;">
-                    <i class="bi bi-arrow-left"></i> Continuer les achats
-                </a>
-                <form asp-action="Clear" method="post" style="width: 100%; margin: 0;">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-custom btn-clear w-100">
-                        <i class="bi bi-trash"></i> Vider le panier
-                    </button>
-                </form>
-            </div>
-        </div>
-    </div>
-}
+    }
+</div>

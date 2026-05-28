@@ -1,25 +1,203 @@
-@model BoutiqueApp.Models.Panier
-@{ ViewData["Title"] = "Validation commande"; }
-<h2>Validation de la commande</h2>
-<div class="row">
-    <div class="col-md-8">
-        <form asp-controller="Commandes" asp-action="Create" method="post">
-            @Html.AntiForgeryToken()
-            <h5>Adresse de livraison</h5>
-            <div class="mb-3"><label class="form-label">Adresse</label><input type="text" name="adresseLivraison" class="form-control" required /></div>
-            <div class="row">
-                <div class="col-md-6 mb-3"><label class="form-label">Ville</label><input type="text" name="villeLivraison" class="form-control" required /></div>
-                <div class="col-md-6 mb-3"><label class="form-label">Code postal</label><input type="text" name="codePostalLivraison" class="form-control" /></div>
+@model BoutiqueApp.Models.CheckoutViewModel
+
+@{
+    ViewData["Title"] = "Validation commande";
+    var checkoutModel = Model ?? new BoutiqueApp.Models.CheckoutViewModel();
+    var panierItems = checkoutModel.Panier?.Items ?? new List<BoutiqueApp.Models.PanierItem>();
+}
+
+<link rel="stylesheet" href="~/css/checkout.css" asp-append-version="true" />
+
+<div class="checkout-page">
+    <section class="checkout-hero">
+        <div class="checkout-hero-copy">
+            <span class="checkout-kicker">
+                <i class="bi bi-box-seam"></i>
+                Maison Cuir
+            </span>
+            <h1 class="checkout-title">Validation de commande</h1>
+            <p class="checkout-subtitle">
+                Finalisez votre livraison en verifiant vos coordonnees et votre recapitulatif avant confirmation.
+            </p>
+        </div>
+
+        <ol class="checkout-progress" aria-label="Etapes de commande">
+            <li class="checkout-step is-active">
+                <span class="checkout-step-index">1</span>
+                <span class="checkout-step-label">Panier</span>
+            </li>
+            <li class="checkout-step is-active is-current">
+                <span class="checkout-step-index">2</span>
+                <span class="checkout-step-label">Livraison</span>
+            </li>
+            <li class="checkout-step">
+                <span class="checkout-step-index">3</span>
+                <span class="checkout-step-label">Confirmation</span>
+            </li>
+        </ol>
+    </section>
+
+    <div class="checkout-layout">
+        <section class="checkout-main">
+            <div class="checkout-card">
+                <div class="checkout-card-header">
+                    <div class="checkout-card-heading">
+                        <div class="checkout-card-topline">
+                            <p class="checkout-card-eyebrow">Coordonnees de livraison</p>
+                            <span class="checkout-items-badge">@checkoutModel.NombreArticles article@(checkoutModel.NombreArticles > 1 ? "s" : string.Empty)</span>
+                        </div>
+                        <h2 class="checkout-card-title">Ou souhaitez-vous recevoir votre commande ?</h2>
+                    </div>
+                </div>
+
+                <form asp-controller="Commandes" asp-action="Create" method="post" class="checkout-form" novalidate>
+                    @Html.AntiForgeryToken()
+
+                    <div asp-validation-summary="ModelOnly" class="checkout-validation-summary"></div>
+
+                    <div class="checkout-form-grid">
+                        <div class="checkout-field checkout-field-full">
+                            <label asp-for="AdresseLivraison" class="checkout-label"></label>
+                            <input asp-for="AdresseLivraison"
+                                   class="checkout-input"
+                                   autocomplete="street-address"
+                                   placeholder="Rue, quartier, numero..." />
+                            <span asp-validation-for="AdresseLivraison" class="checkout-field-error"></span>
+                        </div>
+
+                        <div class="checkout-field">
+                            <label asp-for="VilleLivraison" class="checkout-label"></label>
+                            <input asp-for="VilleLivraison"
+                                   class="checkout-input"
+                                   autocomplete="address-level2"
+                                   placeholder="Casablanca" />
+                            <span asp-validation-for="VilleLivraison" class="checkout-field-error"></span>
+                        </div>
+
+                        <div class="checkout-field">
+                            <label asp-for="CodePostalLivraison" class="checkout-label"></label>
+                            <input asp-for="CodePostalLivraison"
+                                   class="checkout-input"
+                                   autocomplete="postal-code"
+                                   placeholder="20000" />
+                            <span asp-validation-for="CodePostalLivraison" class="checkout-field-error"></span>
+                        </div>
+
+                        <div class="checkout-field checkout-field-full">
+                            <label asp-for="Telephone" class="checkout-label"></label>
+                            <input asp-for="Telephone"
+                                   type="tel"
+                                   class="checkout-input"
+                                   autocomplete="tel"
+                                   placeholder="+212 6XX XXX XXX" />
+                            <span asp-validation-for="Telephone" class="checkout-field-error"></span>
+                        </div>
+
+                        <div class="checkout-field checkout-field-full">
+                            <label asp-for="Notes" class="checkout-label"></label>
+                            <textarea asp-for="Notes"
+                                      class="checkout-input checkout-textarea"
+                                      rows="4"
+                                      placeholder="Instructions d'acces, etage, heure ideale de livraison..."></textarea>
+                            <span asp-validation-for="Notes" class="checkout-field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="checkout-form-actions">
+                        <button type="submit" class="checkout-submit-btn">
+                            <i class="bi bi-box-seam-fill"></i>
+                            Confirmer la commande
+                        </button>
+
+                        <a asp-controller="Panier" asp-action="Index" class="checkout-back-link">
+                            <i class="bi bi-arrow-left"></i>
+                            Retour au panier
+                        </a>
+                    </div>
+                </form>
             </div>
-            <div class="mb-3"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2"></textarea></div>
-            <button type="submit" class="btn btn-success btn-lg">Confirmer la commande</button>
-        </form>
-    </div>
-    <div class="col-md-4">
-        <div class="card"><div class="card-body">
-            <h5>Récapitulatif</h5>
-            @foreach (var item in Model.Items) { <p>@item.NomProduit x@item.Quantite - @item.SousTotal.ToString("N2") DH</p> }
-            <hr><p><strong>Total: @Model.Total.ToString("N2") DH</strong></p>
-        </div></div>
+        </section>
+
+        <aside class="checkout-summary-column">
+            <div class="checkout-summary-card">
+                <div class="checkout-summary-header">
+                    <h2 class="checkout-summary-title">
+                        <i class="bi bi-card-checklist"></i>
+                        Recapitulatif
+                    </h2>
+                    <span class="checkout-summary-count">@checkoutModel.NombreArticles</span>
+                </div>
+
+                <div class="checkout-summary-items">
+                    @foreach (var item in panierItems)
+                    {
+                        var hasImage = !string.IsNullOrWhiteSpace(item.Image);
+
+                        <article class="checkout-summary-item">
+                            <div class="checkout-summary-media">
+                                @if (hasImage)
+                                {
+                                    <img src="@item.Image"
+                                         alt="@item.NomProduit"
+                                         class="checkout-summary-image"
+                                         loading="lazy"
+                                         onerror="this.onerror=null;this.closest('.checkout-summary-media').innerHTML='<span class=&quot;checkout-summary-placeholder&quot;><i class=&quot;bi bi-bag&quot;></i></span>';" />
+                                }
+                                else
+                                {
+                                    <span class="checkout-summary-placeholder" aria-hidden="true">
+                                        <i class="bi bi-bag"></i>
+                                    </span>
+                                }
+                            </div>
+
+                            <div class="checkout-summary-copy">
+                                <div class="checkout-summary-headline">
+                                    <h3 class="checkout-summary-name">@item.NomProduit</h3>
+                                    <span class="checkout-summary-qty">x@(item.Quantite)</span>
+                                </div>
+
+                                <div class="checkout-summary-meta">
+                                    @if (!string.IsNullOrWhiteSpace(item.Taille))
+                                    {
+                                        <span>Taille : @item.Taille</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(item.Couleur))
+                                    {
+                                        <span>Couleur : @item.Couleur</span>
+                                    }
+                                </div>
+
+                                <div class="checkout-summary-price-row">
+                                    <span class="checkout-summary-unit">Prix unitaire : @item.Prix.ToString("N2") DH</span>
+                                    <strong class="checkout-summary-price">@item.SousTotal.ToString("N2") DH</strong>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div class="checkout-summary-totals">
+                    <div class="checkout-summary-total-row">
+                        <span>Sous-total</span>
+                        <strong>@checkoutModel.SousTotal.ToString("N2") DH</strong>
+                    </div>
+
+                    <div class="checkout-summary-total-row">
+                        <span>Livraison</span>
+                        <strong>@(checkoutModel.FraisLivraison > 0 ? $"{checkoutModel.FraisLivraison:N2} DH" : "Gratuite")</strong>
+                    </div>
+
+                    <div class="checkout-summary-total-row is-grand-total">
+                        <span>Total</span>
+                        <strong>@checkoutModel.Total.ToString("N2") DH</strong>
+                    </div>
+                </div>
+            </div>
+        </aside>
     </div>
 </div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation@1.19.5/dist/jquery.validate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jquery-validation-unobtrusive@4.0.0/dist/jquery.validate.unobtrusive.min.js"></script>

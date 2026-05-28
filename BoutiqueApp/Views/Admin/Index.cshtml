@@ -92,6 +92,7 @@
     string GetOrderStatusClass(string status) => status switch
     {
         "EnAttente" => "status-warm",
+        "Approuvee" or "EnPreparation" or "Expediee" => "status-info",
         "Payee" or "Livree" => "status-success",
         "Refusee" or "Annulee" => "status-danger",
         _ => "status-muted"
@@ -114,7 +115,7 @@
         "Ticket support",
         ticket.DateCreation.ToString("dd/MM/yyyy"),
         ticket.Statut == "Ouvert" ? "Ouvert" : "En cours",
-        ticket.Statut == "Ouvert" ? "status-danger" : "status-warm",
+        ticket.Statut == "Ouvert" ? "status-danger" : "status-info",
         $"/SupportTicket/Details/{ticket.Id}",
         "Support"
     )));
@@ -124,7 +125,7 @@
         msg.Sujet,
         msg.DateCreation.ToString("dd/MM/yyyy"),
         msg.Lu ? "Lu" : "Nouveau",
-        msg.Lu ? "status-muted" : "status-warm",
+        msg.Lu ? "status-muted" : "status-brand",
         "/Admin/ContactMessages",
         "Message"
     )));
@@ -716,6 +717,14 @@
         color: var(--admin-danger-text);
     }
 
+    .admin-stat-note.note-muted {
+        color: #8f8378;
+    }
+
+    .admin-stat-value.is-muted {
+        color: #9a8f84;
+    }
+
     .admin-stat-icon {
         flex: 0 0 auto;
         width: 50px;
@@ -1213,25 +1222,25 @@
     }
 
     .admin-filter-reset {
-        min-height: 2.55rem;
-        padding: 0.62rem 0.95rem;
-        border-radius: 999px;
-        border: 1px solid rgba(111, 75, 51, 0.12);
-        background: #ffffff;
-        color: var(--admin-brown);
-        font-size: 0.8rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
+        min-height: auto;
+        padding: 0.25rem 0.625rem;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        background: transparent;
+        color: #85766a;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+        transition: all 0.2s ease;
     }
 
     .admin-filter-reset:hover,
     .admin-filter-reset:focus {
-        transform: translateY(-1px);
-        border-color: rgba(111, 75, 51, 0.18);
-        background: #fbf6ef;
-        box-shadow: 0 10px 16px rgba(31, 23, 18, 0.07);
+        border-color: #8B4513;
+        background: rgba(139, 69, 19, 0.04);
+        color: #8B4513;
+        box-shadow: none;
     }
 
     .panel-link-btn {
@@ -1287,16 +1296,16 @@
         text-decoration: none;
         box-shadow: 0 12px 24px rgba(17, 12, 10, 0.05);
         will-change: transform;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+        transition: all 0.2s ease;
     }
 
     .admin-action-card:hover,
     .admin-action-card:focus {
         color: var(--admin-brown-deep);
         text-decoration: none;
-        transform: translateY(-3px);
-        border-color: rgba(111, 75, 51, 0.18);
-        background: linear-gradient(180deg, #fffcf7 0%, #f4e8d8 100%);
+        transform: translateY(-2px);
+        border: 1px solid rgba(139, 69, 19, 0.25);
+        background: rgba(139, 69, 19, 0.08);
         box-shadow: 0 18px 30px rgba(17, 12, 10, 0.07);
     }
 
@@ -1308,12 +1317,20 @@
         align-items: center;
         justify-content: center;
         background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--admin-brown);
+        color: #8d8276;
         box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+        transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
     }
 
     .admin-action-icon i {
         font-size: 1.1rem;
+    }
+
+    .admin-action-card:hover .admin-action-icon,
+    .admin-action-card:focus .admin-action-icon,
+    .admin-action-card:hover .admin-action-icon i,
+    .admin-action-card:focus .admin-action-icon i {
+        color: #8B4513;
     }
 
     .admin-action-card strong {
@@ -1365,9 +1382,8 @@
     }
 
     .admin-table tbody tr:hover {
-        background: #faf4ec;
-        transform: translateY(-1px);
-        box-shadow: inset 3px 0 0 rgba(178, 138, 92, 0.72);
+        background: rgba(139, 69, 19, 0.04);
+        cursor: pointer;
     }
 
     .admin-table a {
@@ -1386,9 +1402,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        min-width: 90px;
         min-height: 1.85rem;
         padding: 0.34rem 0.7rem;
         border-radius: 999px;
+        text-align: center;
         font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.04em;
@@ -1396,8 +1414,13 @@
     }
 
     .status-warm {
-        background: var(--admin-warm-bg);
-        color: var(--admin-warm-text);
+        background: rgba(255, 165, 0, 0.15);
+        color: #e67e00;
+    }
+
+    .status-info {
+        background: rgba(52, 152, 219, 0.15);
+        color: #2980b9;
     }
 
     .status-muted {
@@ -1406,13 +1429,19 @@
     }
 
     .status-success {
-        background: var(--admin-success-bg);
-        color: var(--admin-success-text);
+        background: rgba(39, 174, 96, 0.15);
+        color: #27ae60;
     }
 
     .status-danger {
-        background: var(--admin-danger-bg);
-        color: var(--admin-danger-text);
+        background: rgba(192, 57, 43, 0.15);
+        color: #c0392b;
+    }
+
+    .status-brand {
+        background: rgba(139, 69, 19, 0.15);
+        color: #8B4513;
+        font-weight: 600;
     }
 
     .admin-action-stack {
@@ -1437,6 +1466,12 @@
         text-decoration: none;
         will-change: transform;
         transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+    }
+
+    .admin-mini-btn-label {
+        gap: 0.35rem;
+        min-width: auto;
+        padding-inline: 0.72rem;
     }
 
     .admin-mini-btn:hover,
@@ -1768,7 +1803,9 @@
                         <div class="admin-stat-copy">
                             <div class="admin-stat-label">Commandes</div>
                             <p class="admin-stat-value">@totalCommandes</p>
-                            <span class="admin-stat-note note-gold">@commandesEnAttente en attente</span>
+                            <span class="admin-stat-note @(commandesEnAttente == 0 ? "note-muted" : "note-gold")">
+                                @(commandesEnAttente == 0 ? "Aucune attente" : $"{commandesEnAttente} en attente")
+                            </span>
                         </div>
                         <span class="admin-stat-icon">
                             <i class="bi bi-box-seam"></i>
@@ -1783,7 +1820,9 @@
                         <div class="admin-stat-copy">
                             <div class="admin-stat-label">Revenus</div>
                             <p class="admin-stat-value">@totalPaiements.ToString("N2") DH</p>
-                            <span class="admin-stat-note note-gold">@paiementsEnAttente paiements en attente</span>
+                            <span class="admin-stat-note @(paiementsEnAttente == 0 ? "note-muted" : "note-gold")">
+                                @(paiementsEnAttente == 0 ? "Aucun paiement en attente" : $"{paiementsEnAttente} paiements en attente")
+                            </span>
                         </div>
                         <span class="admin-stat-icon">
                             <i class="bi bi-cash-coin"></i>
@@ -1798,7 +1837,9 @@
                         <div class="admin-stat-copy">
                             <div class="admin-stat-label">Produits</div>
                             <p class="admin-stat-value">@totalProduits</p>
-                            <span class="admin-stat-note note-success">@produitsActifs actifs</span>
+                            <span class="admin-stat-note @(produitsActifs == 0 ? "note-muted" : "note-success")">
+                                @(produitsActifs == 0 ? "Aucun produit actif" : $"{produitsActifs} actifs")
+                            </span>
                         </div>
                         <span class="admin-stat-icon">
                             <i class="bi bi-tags"></i>
@@ -1812,8 +1853,10 @@
                     <div class="admin-stat-content">
                         <div class="admin-stat-copy">
                             <div class="admin-stat-label">Clients</div>
-                            <p class="admin-stat-value">@totalClients</p>
-                            <span class="admin-stat-note note-danger">@ticketsOuverts tickets ouverts</span>
+                            <p class="admin-stat-value @(totalClients == 0 ? "is-muted" : string.Empty)">@totalClients</p>
+                            <span class="admin-stat-note @(ticketsOuverts == 0 ? "note-muted" : "note-danger")">
+                                @(ticketsOuverts == 0 ? "Aucun ticket" : $"{ticketsOuverts} tickets ouverts")
+                            </span>
                         </div>
                         <span class="admin-stat-icon">
                             <i class="bi bi-people"></i>
@@ -2147,7 +2190,7 @@
                                     {
                                         @foreach (var cmd in dernieresCommandes)
                                         {
-                                            <tr class="js-admin-searchable js-order-row" data-status="@cmd.Statut" data-date="@cmd.DateCommande.ToString("yyyy-MM-dd")" data-search="@($"{cmd.NumeroCommande} {cmd.NomClient} {cmd.Statut} {cmd.Total}")">
+                                            <tr class="js-admin-searchable js-order-row" data-status="@cmd.Statut" data-date="@cmd.DateCommande.ToString("yyyy-MM-dd")" data-href="/Commandes/Details/@cmd.Id" data-search="@($"{cmd.NumeroCommande} {cmd.NomClient} {cmd.Statut} {cmd.Total}")">
                                                 <td><a href="/Commandes/Details/@cmd.Id">@cmd.NumeroCommande</a></td>
                                                 <td>@cmd.NomClient</td>
                                                 <td>@cmd.Total.ToString("N2") DH</td>
@@ -2158,22 +2201,22 @@
                                                             <span class="status-badge status-warm">En attente</span>
                                                             break;
                                                         case "Approuvee":
-                                                            <span class="status-badge status-muted">Approuv&eacute;e</span>
+                                                            <span class="status-badge status-info">Approuv&eacute;e</span>
                                                             break;
                                                         case "Payee":
-                                                            <span class="status-badge status-success">Pay&eacute;e</span>
+                                                            <span class="status-badge status-info">En cours</span>
                                                             break;
                                                         case "EnPreparation":
-                                                            <span class="status-badge status-muted">En pr&eacute;paration</span>
+                                                            <span class="status-badge status-info">En cours</span>
                                                             break;
                                                         case "Expediee":
-                                                            <span class="status-badge status-muted">Exp&eacute;di&eacute;e</span>
+                                                            <span class="status-badge status-info">En cours</span>
                                                             break;
                                                         case "Livree":
                                                             <span class="status-badge status-success">Livr&eacute;e</span>
                                                             break;
                                                         case "Refusee":
-                                                            <span class="status-badge status-danger">Refus&eacute;e</span>
+                                                            <span class="status-badge status-danger">Annul&eacute;e</span>
                                                             break;
                                                         case "Annulee":
                                                             <span class="status-badge status-danger">Annul&eacute;e</span>
@@ -2185,8 +2228,9 @@
                                                 </td>
                                                 <td>
                                                     <div class="admin-action-stack">
-                                                        <a href="/Commandes/Details/@cmd.Id" class="admin-mini-btn admin-mini-btn-soft" title="D&eacute;tails">
+                                                        <a href="/Commandes/Details/@cmd.Id" class="admin-mini-btn admin-mini-btn-soft admin-mini-btn-label" title="Voir la commande">
                                                             <i class="bi bi-eye"></i>
+                                                            <span>Voir</span>
                                                         </a>
                                                         @if (!cmd.Statut.Equals("EnAttente") && !cmd.Statut.Equals("Refusee") && !cmd.Statut.Equals("Annulee"))
                                                         {
@@ -2241,7 +2285,7 @@
                                             }
                                             else
                                             {
-                                                <span class="status-badge status-warm">En cours</span>
+                                                <span class="status-badge status-info">En cours</span>
                                             }
                                         </div>
                                     </li>
@@ -2282,7 +2326,7 @@
 
                                             @if (!msg.Lu)
                                             {
-                                                <span class="status-badge status-warm">Nouveau</span>
+                                                <span class="status-badge status-brand">Nouveau</span>
                                             }
                                         </div>
                                     </li>
@@ -2618,6 +2662,19 @@
                 dateFilter.value = '';
             }
             applyDashboardFilters();
+        });
+
+        root.querySelectorAll('.js-order-row[data-href]').forEach((row) => {
+            row.addEventListener('click', (event) => {
+                if (event.target instanceof HTMLElement && event.target.closest('a, button, input, select, textarea, label')) {
+                    return;
+                }
+
+                const href = row.getAttribute('data-href');
+                if (href) {
+                    window.location.href = href;
+                }
+            });
         });
 
         notifyToggle?.addEventListener('click', () => {

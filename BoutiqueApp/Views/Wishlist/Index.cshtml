@@ -1,52 +1,109 @@
 @model BoutiqueApp.Models.WishlistPageViewModel
 
 @{
-    ViewData["Title"] = "Wishlist";
+    ViewData["Title"] = "Ma Wishlist";
+    var wishlistItems = Model?.Items ?? new List<BoutiqueApp.Models.WishlistProductCardViewModel>();
+    var wishlistCount = wishlistItems.Count;
+    var wishlistCountLabel = wishlistCount > 1 ? "articles sauvegardes" : "article sauvegarde";
+    var wishlistSubtitle = wishlistCount > 0
+        ? "Retrouvez vos pieces preferees, comparez-les tranquillement et revenez-y au bon moment sans perdre votre selection."
+        : "Votre selection Maison Cuir est prete a accueillir vos prochains coups de coeur.";
 }
 
 <style>
+    :root {
+        --wl-bg: #0c0a09;
+        --wl-surface: rgba(22, 18, 16, 0.9);
+        --wl-surface-soft: rgba(35, 28, 24, 0.78);
+        --wl-card: rgba(252, 247, 240, 0.97);
+        --wl-card-border: rgba(193, 119, 103, 0.18);
+        --wl-card-shadow: 0 24px 50px rgba(8, 6, 5, 0.18);
+        --wl-cognac: #c17767;
+        --wl-tan: #eab676;
+        --wl-cream: #fefae0;
+        --wl-muted: rgba(255, 244, 232, 0.76);
+        --wl-text-dark: #241915;
+        --wl-text-soft: #6e5c52;
+        --wl-danger: #d97979;
+        --wl-success: #7ba98a;
+        --wl-radius-xl: 30px;
+        --wl-radius-lg: 24px;
+        --wl-radius-md: 18px;
+        --wl-radius-sm: 14px;
+    }
+
     .wishlist-page-shell {
         display: grid;
-        gap: 1.5rem;
+        gap: 1.6rem;
+        color: var(--wl-cream);
     }
 
     .wishlist-page-hero {
         position: relative;
         overflow: hidden;
-        padding: clamp(1.5rem, 3vw, 2.25rem);
-        border: 1px solid rgba(31, 23, 18, 0.08);
-        border-radius: 28px;
+        padding: clamp(1.4rem, 2.6vw, 2.4rem);
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        border-radius: var(--wl-radius-xl);
         background:
-            radial-gradient(circle at top right, rgba(183, 149, 98, 0.24), transparent 32%),
-            linear-gradient(180deg, #f8f1e8 0%, #f2e7d8 100%);
-        box-shadow: 0 18px 38px rgba(31, 23, 18, 0.08);
+            radial-gradient(circle at top left, rgba(193, 119, 103, 0.22), transparent 34%),
+            radial-gradient(circle at bottom right, rgba(234, 182, 118, 0.2), transparent 30%),
+            linear-gradient(135deg, rgba(15, 12, 11, 0.96) 0%, rgba(25, 20, 18, 0.9) 100%);
+        box-shadow:
+            0 24px 60px rgba(5, 4, 4, 0.26),
+            inset 0 1px 0 rgba(255, 244, 232, 0.07);
+        backdrop-filter: blur(18px);
+    }
+
+    .wishlist-page-hero::after {
+        content: "";
+        position: absolute;
+        inset: auto -10% -45% auto;
+        width: 340px;
+        height: 340px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.18) 0%, transparent 70%);
+        pointer-events: none;
     }
 
     .wishlist-page-kicker {
         display: inline-flex;
         align-items: center;
-        gap: 0.45rem;
-        margin-bottom: 0.65rem;
-        color: #6f4b33;
-        font-size: 0.82rem;
+        gap: 0.5rem;
+        margin-bottom: 0.7rem;
+        color: var(--wl-tan);
+        font-size: 0.78rem;
         font-weight: 800;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
+    }
+
+    .wishlist-page-kicker i {
+        font-size: 0.95rem;
+    }
+
+    .wishlist-page-head {
+        display: grid;
+        gap: 0.9rem;
     }
 
     .wishlist-page-title {
         margin: 0;
-        color: #1f1712;
+        color: #fff6eb;
         font-family: var(--font-display);
-        font-size: clamp(2rem, 4vw, 3rem);
+        font-size: clamp(2rem, 4vw, 3.1rem);
         font-weight: 700;
+        line-height: 1.02;
+        text-shadow:
+            0 0 26px rgba(193, 119, 103, 0.22),
+            0 10px 26px rgba(6, 4, 3, 0.26);
     }
 
     .wishlist-page-subtitle {
         max-width: 44rem;
-        margin: 0.7rem 0 0;
-        color: #6d6157;
-        line-height: 1.7;
+        margin: 0;
+        color: rgba(255, 247, 236, 0.9);
+        font-size: 0.98rem;
+        line-height: 1.75;
     }
 
     .wishlist-page-toolbar {
@@ -54,136 +111,845 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.9rem;
+        gap: 0.85rem;
+        margin-top: 1.2rem;
     }
 
     .wishlist-page-count {
         display: inline-flex;
         align-items: center;
-        gap: 0.55rem;
-        min-height: 2.7rem;
-        padding: 0.7rem 1rem;
-        border: 1px solid rgba(31, 23, 18, 0.1);
+        gap: 0.75rem;
+        min-height: 3rem;
+        padding: 0.78rem 1.05rem;
+        border: 1px solid rgba(234, 182, 118, 0.44);
         border-radius: 999px;
-        background: rgba(255, 253, 249, 0.82);
-        color: #6f4b33;
-        font-weight: 700;
+        background: linear-gradient(135deg, rgba(18, 14, 13, 0.88) 0%, rgba(34, 26, 22, 0.82) 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 250, 244, 0.08),
+            0 18px 32px rgba(8, 6, 5, 0.18);
+        backdrop-filter: blur(12px);
     }
 
-    .wishlist-page-count strong {
-        color: #1f1712;
+    .wishlist-page-count-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: rgba(193, 119, 103, 0.24);
+        color: #ffd7aa;
+        font-size: 1rem;
+        box-shadow: inset 0 1px 0 rgba(255, 250, 244, 0.12);
+    }
+
+    .wishlist-page-count-copy {
+        display: grid;
+        gap: 0.08rem;
+    }
+
+    .wishlist-page-count-value {
+        color: #fff6eb;
+        font-size: 1.04rem;
+        font-weight: 800;
+    }
+
+    .wishlist-page-count-value strong {
+        color: #ffd7aa;
+    }
+
+    .wishlist-page-count-note {
+        color: rgba(255, 244, 232, 0.8);
+        font-size: 0.74rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
     }
 
     .wishlist-page-link {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        min-height: 2.7rem;
-        padding: 0.7rem 1rem;
+        gap: 0.55rem;
+        min-height: 3rem;
+        padding: 0.82rem 1.15rem;
+        border: 1px solid rgba(234, 182, 118, 0.16);
         border-radius: 999px;
-        background: #1f1712;
-        color: #fffdf9;
-        font-weight: 700;
+        background: linear-gradient(135deg, var(--wl-cognac) 0%, var(--wl-tan) 100%);
+        color: var(--wl-text-dark);
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
         text-decoration: none;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        box-shadow: 0 16px 34px rgba(193, 119, 103, 0.22);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
     }
 
     .wishlist-page-link:hover,
     .wishlist-page-link:focus-visible {
-        color: #fffdf9;
-        background: #6f4b33;
-        box-shadow: 0 14px 28px rgba(31, 23, 18, 0.14);
+        color: var(--wl-text-dark);
+        text-decoration: none;
+        transform: translateY(-2px);
+        box-shadow: 0 20px 40px rgba(193, 119, 103, 0.28);
+        filter: saturate(1.04);
+    }
+
+    .wishlist-page-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.2rem;
+        align-items: stretch;
+    }
+
+    .wishlist-card {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        border: 1px solid var(--wl-card-border);
+        border-radius: var(--wl-radius-lg);
+        background:
+            linear-gradient(180deg, rgba(255, 252, 246, 0.98) 0%, rgba(250, 244, 236, 0.98) 100%);
+        box-shadow: var(--wl-card-shadow);
+        overflow: hidden;
+        transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+    }
+
+    .wishlist-card:hover {
+        transform: translateY(-6px);
+        border-color: rgba(193, 119, 103, 0.28);
+        box-shadow: 0 28px 58px rgba(8, 6, 5, 0.2);
+    }
+
+    .wishlist-card.is-removing {
+        pointer-events: none;
+        animation: wishlistCardExit 0.32s ease forwards;
+    }
+
+    .wishlist-card-media {
+        position: relative;
+        overflow: hidden;
+        height: 220px;
+        background:
+            radial-gradient(circle at top, rgba(234, 182, 118, 0.24), transparent 45%),
+            #f2eadf;
+    }
+
+    .wishlist-card-media img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.45s ease;
+    }
+
+    .wishlist-card:hover .wishlist-card-media img {
+        transform: scale(1.06);
+    }
+
+    .wishlist-card-heart-badge {
+        position: absolute;
+        top: 0.95rem;
+        right: 0.95rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.7rem;
+        height: 2.7rem;
+        border: 1px solid rgba(193, 119, 103, 0.18);
+        border-radius: 50%;
+        background: rgba(255, 250, 244, 0.86);
+        color: var(--wl-cognac);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 10px 18px rgba(24, 18, 14, 0.12);
+    }
+
+    button.wishlist-card-heart-badge {
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, color 0.2s ease;
+    }
+
+    .wishlist-card-heart-badge.active {
+        background: rgba(123, 23, 34, 0.92);
+        border-color: rgba(123, 23, 34, 0.9);
+        color: #ffe7ea;
+        box-shadow: 0 12px 22px rgba(123, 23, 34, 0.22);
+    }
+
+    button.wishlist-card-heart-badge:hover,
+    button.wishlist-card-heart-badge:focus-visible {
+        transform: translateY(-1px) scale(1.02);
+        outline: none;
+    }
+
+    button.wishlist-card-heart-badge.is-loading {
+        opacity: 0.72;
+        cursor: wait;
+    }
+
+    .wishlist-card-content {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 0.85rem;
+        padding: 1rem;
+        color: var(--wl-text-dark);
+    }
+
+    .wishlist-card-copy {
+        display: grid;
+        gap: 0.35rem;
+    }
+
+    .wishlist-card-title {
+        margin: 0;
+        color: var(--wl-text-dark);
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.35;
+        max-height: calc(1.35em * 2);
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .wishlist-card-brand {
+        margin: 0;
+        color: var(--wl-cognac);
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .wishlist-card-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .wishlist-card-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.85rem;
+        padding: 0.35rem 0.72rem;
+        border: 1px solid rgba(193, 119, 103, 0.16);
+        border-radius: 999px;
+        background: rgba(193, 119, 103, 0.08);
+        color: #805548;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .wishlist-card-price {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.5rem;
+        margin-top: 0.15rem;
+    }
+
+    .wishlist-card-price del {
+        color: #9d897b;
+        font-size: 0.84rem;
+        text-decoration-thickness: 1.5px;
+    }
+
+    .wishlist-card-current-price {
+        color: var(--wl-text-dark);
+        font-size: 1.1rem;
+        font-weight: 900;
+    }
+
+    .wishlist-card-current-price.is-promo {
+        color: var(--wl-cognac);
+    }
+
+    .wishlist-card-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+        margin-top: auto;
+        padding-top: 0.9rem;
+        border-top: 1px solid rgba(193, 119, 103, 0.12);
+    }
+
+    .wishlist-card-form {
+        margin: 0;
+    }
+
+    .wishlist-card-btn,
+    .wishlist-card-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-height: 2.9rem;
+        padding: 0.8rem 0.95rem;
+        border-radius: var(--wl-radius-sm);
+        border: 1px solid transparent;
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-decoration: none;
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, background 0.18s ease, color 0.18s ease;
+    }
+
+    .wishlist-card-btn:hover,
+    .wishlist-card-btn:focus-visible,
+    .wishlist-card-remove:hover,
+    .wishlist-card-remove:focus-visible {
         text-decoration: none;
         transform: translateY(-1px);
     }
 
-    .wishlist-page-grid {
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    .wishlist-card-btn--details {
+        background: linear-gradient(135deg, #201613 0%, #49342d 100%);
+        border-color: rgba(32, 22, 19, 0.38);
+        color: #fff8ef;
+    }
+
+    .wishlist-card-btn--details:hover,
+    .wishlist-card-btn--details:focus-visible {
+        color: #fff8ef;
+        box-shadow: 0 14px 26px rgba(24, 16, 14, 0.18);
+    }
+
+    .wishlist-card-btn--cart {
+        background: rgba(255, 252, 246, 0.92);
+        border-color: rgba(193, 119, 103, 0.34);
+        color: var(--wl-text-dark);
+        box-shadow: 0 12px 24px rgba(193, 119, 103, 0.14);
+    }
+
+    .wishlist-card-btn--cart:hover,
+    .wishlist-card-btn--cart:focus-visible {
+        color: var(--wl-text-dark);
+        border-color: rgba(193, 119, 103, 0.48);
+        background: #ffffff;
+        box-shadow: 0 16px 28px rgba(193, 119, 103, 0.2);
+    }
+
+    .wishlist-empty-state {
+        display: grid;
+        place-items: center;
+        min-height: 430px;
+        padding: 1rem;
+    }
+
+    .wishlist-empty-card {
+        display: grid;
+        gap: 1rem;
+        width: min(100%, 430px);
+        padding: clamp(1.6rem, 3vw, 2.3rem);
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        border-radius: var(--wl-radius-xl);
+        background:
+            radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 40%),
+            linear-gradient(180deg, rgba(18, 15, 13, 0.96) 0%, rgba(24, 20, 18, 0.92) 100%);
+        text-align: center;
+        box-shadow: 0 24px 52px rgba(5, 4, 4, 0.24);
+    }
+
+    .wishlist-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 5rem;
+        height: 5rem;
+        margin: 0 auto;
+        border-radius: 50%;
+        background: rgba(193, 119, 103, 0.14);
+        color: var(--wl-tan);
+        font-size: 2rem;
+        box-shadow: inset 0 1px 0 rgba(255, 244, 232, 0.06);
+    }
+
+    .wishlist-empty-card h2 {
+        margin: 0;
+        color: var(--wl-cream);
+        font-family: var(--font-display);
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        font-weight: 700;
+    }
+
+    .wishlist-empty-card p {
+        margin: 0;
+        color: var(--wl-muted);
+        line-height: 1.72;
+    }
+
+    .wishlist-empty-link {
+        justify-self: center;
+        margin-top: 0.2rem;
+    }
+
+    .wishlist-toast-region {
+        position: fixed;
+        right: 1rem;
+        bottom: 1rem;
+        z-index: 1080;
+        display: grid;
+        gap: 0.7rem;
+        pointer-events: none;
+    }
+
+    .wishlist-toast {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        min-width: min(360px, calc(100vw - 2rem));
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(255, 244, 232, 0.09);
+        border-radius: 18px;
+        background: rgba(17, 14, 13, 0.92);
+        color: var(--wl-cream);
+        box-shadow: 0 20px 36px rgba(7, 5, 4, 0.3);
+        backdrop-filter: blur(16px);
+        animation: wishlistToastIn 0.24s ease forwards;
+    }
+
+    .wishlist-toast.is-leaving {
+        animation: wishlistToastOut 0.24s ease forwards;
+    }
+
+    .wishlist-toast-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    .wishlist-toast--success .wishlist-toast-icon {
+        background: rgba(123, 169, 138, 0.16);
+        color: #a8d4b5;
+    }
+
+    .wishlist-toast--error .wishlist-toast-icon {
+        background: rgba(217, 121, 121, 0.15);
+        color: #f0a5a5;
+    }
+
+    .wishlist-toast-text {
+        font-size: 0.92rem;
+        font-weight: 700;
+        line-height: 1.5;
+    }
+
+    @@keyframes wishlistCardExit {
+        from {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: scale(0.96) translateY(-10px);
+        }
+    }
+
+    @@keyframes wishlistToastIn {
+        from {
+            opacity: 0;
+            transform: translateY(16px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @@keyframes wishlistToastOut {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        to {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .wishlist-page-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .wishlist-page-toolbar {
+            align-items: stretch;
+        }
+
+        .wishlist-page-count,
+        .wishlist-page-link {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    @@media (max-width: 479.98px) {
+        .wishlist-page-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .wishlist-page-shell {
+            gap: 1.2rem;
+        }
+
+        .wishlist-card-content {
+            padding: 0.95rem;
+        }
+
+        .wishlist-toast-region {
+            right: 0.75rem;
+            left: 0.75rem;
+            bottom: 0.75rem;
+        }
+
+        .wishlist-toast {
+            min-width: 0;
+        }
     }
 </style>
 
-<div class="wishlist-page-shell">
+<div class="wishlist-page-shell" id="wishlistPageShell">
     <section class="wishlist-page-hero">
-        <span class="wishlist-page-kicker">
-            <i class="bi bi-heart-fill"></i>
-            Maison Cuir
-        </span>
-        <h1 class="wishlist-page-title">Ma Wishlist</h1>
-        <p class="wishlist-page-subtitle">Retrouvez vos pieces preferees en cuir dans un espace personnel synchronise avec votre compte, pour les consulter facilement depuis n'importe quel appareil.</p>
+        <div class="wishlist-page-head">
+            <span class="wishlist-page-kicker">
+                <i class="bi bi-heart-fill"></i>
+                Maison Cuir
+            </span>
+            <h1 class="wishlist-page-title">Ma Wishlist</h1>
+            <p class="wishlist-page-subtitle" id="wishlistSubtitleText">@wishlistSubtitle</p>
+        </div>
+
+        <div class="wishlist-page-toolbar">
+            <div class="wishlist-page-count" aria-live="polite">
+                <span class="wishlist-page-count-icon">
+                    <i class="bi bi-bookmark-heart-fill"></i>
+                </span>
+                <span class="wishlist-page-count-copy">
+                    <span class="wishlist-page-count-value"><strong id="wishlistCountValue">@wishlistCount</strong> <span id="wishlistCountLabel">@wishlistCountLabel</span></span>
+                    <span class="wishlist-page-count-note">Selection synchronisee avec votre compte</span>
+                </span>
+            </div>
+
+            <a href="/Produits" class="wishlist-page-link">
+                <i class="bi bi-arrow-right-circle"></i>
+                Decouvrir les produits
+            </a>
+        </div>
     </section>
 
-    <div class="wishlist-page-toolbar">
-        <div class="wishlist-page-count">
-            <i class="bi bi-bookmark-heart"></i>
-            <span><strong>@Model.Count</strong> article@(Model.Count > 1 ? "s" : string.Empty) sauvegarde@(Model.Count > 1 ? "s" : string.Empty)</span>
-        </div>
-        <a href="/Produits" class="wishlist-page-link">
-            <i class="bi bi-arrow-right"></i>
-            Decouvrir les produits
-        </a>
-    </div>
+    <div id="wishlistContentArea">
+        @if (!wishlistItems.Any())
+        {
+            <section class="wishlist-empty-state" id="wishlistEmptyState">
+                <div class="wishlist-empty-card">
+                    <span class="wishlist-empty-icon">
+                        <i class="bi bi-heart"></i>
+                    </span>
+                    <h2>Votre wishlist est vide</h2>
+                    <p>Enregistrez vos pieces preferees pour retrouver en un instant vos envies Maison Cuir dans un espace plus personnel.</p>
+                    <a href="/Produits" class="wishlist-page-link wishlist-empty-link">
+                        <i class="bi bi-compass"></i>
+                        Explorer la collection
+                    </a>
+                </div>
+            </section>
+        }
+        else
+        {
+            <div class="wishlist-page-grid" id="wishlistGrid">
+                @foreach (var item in wishlistItems)
+                {
+                    var hasPromo = !string.IsNullOrWhiteSpace(item.OriginalPrice)
+                        && !string.Equals(item.OriginalPrice, item.Price, StringComparison.OrdinalIgnoreCase);
 
-    @if (!Model.Items.Any())
-    {
-        <div class="wishlist-empty-state">
-            <div class="wishlist-empty-card">
-                <i class="bi bi-heart"></i>
-                <h3>Votre wishlist est vide</h3>
-                <p>Enregistrez vos pieces preferees pour les retrouver facilement dans une vitrine Maison Cuir plus personnelle.</p>
-                <a href="/Produits" class="btn btn-dark">
-                    <i class="bi bi-arrow-right"></i> Decouvrir les produits
-                </a>
-            </div>
-        </div>
-    }
-    else
-    {
-        <div class="wishlist-grid wishlist-page-grid">
-            @foreach (var item in Model.Items)
-            {
-                var hasPromo = !string.IsNullOrWhiteSpace(item.OriginalPrice) && !string.Equals(item.OriginalPrice, item.Price, StringComparison.OrdinalIgnoreCase);
-
-                <article class="wishlist-card">
-                    <div class="wishlist-card-media">
-                        <img src="@item.ImageSrc" alt="@item.ImageAlt" loading="lazy" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
-                    </div>
-                    <div class="wishlist-card-content">
-                        <div class="wishlist-card-copy">
-                            <h3 class="wishlist-card-title">@item.Title</h3>
-                            @if (!string.IsNullOrWhiteSpace(item.Brand))
-                            {
-                                <p class="wishlist-card-brand">@item.Brand</p>
-                            }
-                        </div>
-                        <div class="wishlist-card-meta">
-                            @if (!string.IsNullOrWhiteSpace(item.Category))
-                            {
-                                <span class="wishlist-card-chip">@item.Category</span>
-                            }
-                        </div>
-                        <div class="wishlist-card-price">
-                            @if (hasPromo)
-                            {
-                                <del>@item.OriginalPrice</del>
-                            }
-                            <span class="wishlist-card-current-price@(hasPromo ? " is-promo" : string.Empty)">@item.Price</span>
-                        </div>
-                        <div class="wishlist-card-actions">
-                            <a href="@item.DetailsHref" class="wishlist-card-link">
-                                <i class="bi bi-eye"></i> Voir details
-                            </a>
-                            <form asp-controller="Wishlist" asp-action="Remove" method="post" class="m-0">
+                    <article class="wishlist-card" data-wishlist-card data-product-id="@item.ProductId">
+                        <div class="wishlist-card-media">
+                            <img src="@item.ImageSrc"
+                                 alt="@item.ImageAlt"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+                            <form asp-controller="Wishlist"
+                                  asp-action="Remove"
+                                  method="post"
+                                  class="wishlist-card-form"
+                                  data-wishlist-remove-form
+                                  data-product-id="@item.ProductId"
+                                  data-product-name="@item.Title">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="productId" value="@item.ProductId" />
-                                <button type="submit" class="wishlist-card-remove">
-                                    <i class="bi bi-heartbreak"></i> Retirer de la wishlist
+                                <button type="submit"
+                                        class="wishlist-card-heart-badge active"
+                                        data-wishlist-remove-button
+                                        aria-label="Retirer @item.Title de la wishlist"
+                                        title="Retirer de la wishlist">
+                                    <i class="bi bi-heart-fill"></i>
                                 </button>
                             </form>
                         </div>
-                    </div>
-                </article>
-            }
-        </div>
-    }
+
+                        <div class="wishlist-card-content">
+                            <div class="wishlist-card-copy">
+                                <h3 class="wishlist-card-title">@item.Title</h3>
+                                @if (!string.IsNullOrWhiteSpace(item.Brand))
+                                {
+                                    <p class="wishlist-card-brand">@item.Brand</p>
+                                }
+                            </div>
+
+                            <div class="wishlist-card-meta">
+                                @if (!string.IsNullOrWhiteSpace(item.Category))
+                                {
+                                    <span class="wishlist-card-chip">@item.Category</span>
+                                }
+                            </div>
+
+                            <div class="wishlist-card-price">
+                                @if (hasPromo)
+                                {
+                                    <del>@item.OriginalPrice</del>
+                                }
+                                <span class="wishlist-card-current-price@(hasPromo ? " is-promo" : string.Empty)">@item.Price</span>
+                            </div>
+
+                            <div class="wishlist-card-actions">
+                                <a href="@item.DetailsHref" class="wishlist-card-btn wishlist-card-btn--details">
+                                    <i class="bi bi-eye"></i>
+                                    Voir details
+                                </a>
+
+                                <form asp-controller="Panier" asp-action="Add" method="post" class="wishlist-card-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="produitId" value="@item.ProductId" />
+                                    <input type="hidden" name="quantite" value="1" />
+                                    <button type="submit" class="wishlist-card-btn wishlist-card-btn--cart">
+                                        <i class="bi bi-bag-plus"></i>
+                                        Ajouter au panier
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </div>
 </div>
+
+<template id="wishlistEmptyTemplate">
+    <section class="wishlist-empty-state" id="wishlistEmptyState">
+        <div class="wishlist-empty-card">
+            <span class="wishlist-empty-icon">
+                <i class="bi bi-heart"></i>
+            </span>
+            <h2>Votre wishlist est vide</h2>
+            <p>Ajoutez vos prochains favoris pour garder un oeil sur les pieces que vous voulez retrouver plus tard.</p>
+            <a href="/Produits" class="wishlist-page-link wishlist-empty-link">
+                <i class="bi bi-compass"></i>
+                Explorer la collection
+            </a>
+        </div>
+    </section>
+</template>
+
+<div class="wishlist-toast-region" id="wishlistToastRegion" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const contentArea = document.getElementById('wishlistContentArea');
+        const grid = document.getElementById('wishlistGrid');
+        const emptyTemplate = document.getElementById('wishlistEmptyTemplate');
+        const toastRegion = document.getElementById('wishlistToastRegion');
+        const countValue = document.getElementById('wishlistCountValue');
+        const countLabel = document.getElementById('wishlistCountLabel');
+        const subtitleText = document.getElementById('wishlistSubtitleText');
+        const wishlistApi = window.maisonCuirWishlist && typeof window.maisonCuirWishlist.removeProduct === 'function'
+            ? window.maisonCuirWishlist
+            : null;
+
+        const getCountLabel = (count) => count > 1 ? 'articles sauvegardes' : 'article sauvegarde';
+        const getSubtitleText = (count) => count > 0
+            ? 'Retrouvez vos pieces preferees, comparez-les tranquillement et revenez-y au bon moment sans perdre votre selection.'
+            : 'Votre selection Maison Cuir est prete a accueillir vos prochains coups de coeur.';
+
+        const readJsonSafely = async (response) => {
+            try {
+                return await response.json();
+            } catch (error) {
+                return null;
+            }
+        };
+
+        const updateHeader = (count) => {
+            if (countValue instanceof HTMLElement) {
+                countValue.textContent = String(Math.max(0, count));
+            }
+
+            if (countLabel instanceof HTMLElement) {
+                countLabel.textContent = getCountLabel(count);
+            }
+
+            if (subtitleText instanceof HTMLElement) {
+                subtitleText.textContent = getSubtitleText(count);
+            }
+        };
+
+        const showToast = (message, type = 'success') => {
+            if (!(toastRegion instanceof HTMLElement)) {
+                return;
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `wishlist-toast wishlist-toast--${type}`;
+
+            const icon = type === 'error' ? 'x-circle-fill' : 'check-circle-fill';
+            toast.innerHTML = `
+                <span class="wishlist-toast-icon" aria-hidden="true">
+                    <i class="bi bi-${icon}"></i>
+                </span>
+                <span class="wishlist-toast-text">${message}</span>
+            `;
+
+            toastRegion.appendChild(toast);
+
+            window.setTimeout(() => {
+                toast.classList.add('is-leaving');
+                window.setTimeout(() => toast.remove(), 240);
+            }, 2600);
+        };
+
+        const renderEmptyState = () => {
+            if (!(contentArea instanceof HTMLElement) || !(emptyTemplate instanceof HTMLTemplateElement)) {
+                return;
+            }
+
+            contentArea.innerHTML = emptyTemplate.innerHTML;
+        };
+
+        const removeCard = (card, nextCount) => {
+            if (!(card instanceof HTMLElement)) {
+                updateHeader(nextCount);
+                if (nextCount === 0) {
+                    renderEmptyState();
+                }
+                return;
+            }
+
+            card.classList.add('is-removing');
+
+            window.setTimeout(() => {
+                card.remove();
+                updateHeader(nextCount);
+
+                const remainingCards = document.querySelectorAll('[data-wishlist-card]').length;
+                if (nextCount <= 0 || remainingCards === 0) {
+                    renderEmptyState();
+                }
+            }, 320);
+        };
+
+        const fallbackRemoveRequest = async (form) => {
+            const formData = new FormData(form);
+            const response = await fetch(form.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin'
+            });
+
+            const data = await readJsonSafely(response);
+            return {
+                response,
+                data
+            };
+        };
+
+        const bindRemoveForms = () => {
+            const removeForms = document.querySelectorAll('[data-wishlist-remove-form]');
+            removeForms.forEach((form) => {
+                if (!(form instanceof HTMLFormElement) || form.dataset.bound === 'true') {
+                    return;
+                }
+
+                form.dataset.bound = 'true';
+                form.addEventListener('submit', async (event) => {
+                    event.preventDefault();
+
+                    const removeButton = form.querySelector('[data-wishlist-remove-button]');
+                    if (!(removeButton instanceof HTMLButtonElement) || removeButton.disabled) {
+                        return;
+                    }
+
+                    const productId = (form.dataset.productId || '').trim();
+                    const productName = (form.dataset.productName || 'Produit').trim();
+                    const card = form.closest('[data-wishlist-card]');
+
+                    removeButton.disabled = true;
+                    removeButton.classList.add('is-loading');
+
+                    try {
+                        let result;
+
+                        if (wishlistApi) {
+                            result = await wishlistApi.removeProduct(productId);
+                        } else {
+                            const fallback = await fallbackRemoveRequest(form);
+                            result = fallback.data && typeof fallback.data === 'object'
+                                ? fallback.data
+                                : { success: fallback.response.ok };
+                        }
+
+                        if (result && result.requiresLogin && result.loginUrl) {
+                            window.location.href = result.loginUrl;
+                            return;
+                        }
+
+                        if (!result || result.success !== true) {
+                            showToast(result && result.message ? result.message : 'Suppression impossible pour le moment.', 'error');
+                            return;
+                        }
+
+                        const nextCount = Number.isFinite(Number(result.count))
+                            ? Number(result.count)
+                            : Math.max(0, document.querySelectorAll('[data-wishlist-card]').length - 1);
+
+                        removeCard(card, nextCount);
+                        showToast(`Retire de la wishlist : ${productName}`, 'success');
+                    } catch (error) {
+                        showToast('Erreur lors de la suppression.', 'error');
+                    } finally {
+                        removeButton.disabled = false;
+                        removeButton.classList.remove('is-loading');
+                    }
+                });
+            });
+        };
+
+        bindRemoveForms();
+        updateHeader(document.querySelectorAll('[data-wishlist-card]').length);
+
+        if (wishlistApi && wishlistApi.eventName) {
+            window.addEventListener(wishlistApi.eventName, (event) => {
+                const count = event && event.detail && typeof event.detail.count === 'number'
+                    ? event.detail.count
+                    : document.querySelectorAll('[data-wishlist-card]').length;
+                updateHeader(count);
+            });
+        }
+    });
+</script>

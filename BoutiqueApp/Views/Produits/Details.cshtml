@@ -3,18 +3,34 @@
     ViewData["Title"] = Model.Nom;
     
     var imageUrlsProperty = Model.GetType().GetProperty("ImageUrls");
-    var allProductImages = BoutiqueApp.Utilities.ImageUrlParser.Parse(imageUrlsProperty?.GetValue(Model));
+    var reflectedImageUrls = BoutiqueApp.Utilities.ImageUrlParser.Parse(imageUrlsProperty?.GetValue(Model));
+    var allProductImages = Model.GetEffectiveProductImages();
 
-    if (allProductImages.Count == 0)
+    if (allProductImages.Count == 0 && reflectedImageUrls.Count > 0)
     {
-        allProductImages = BoutiqueApp.Utilities.ImageUrlParser.Parse(Model.Images);
+        allProductImages = reflectedImageUrls
+            .Select((url, index) => new BoutiqueApp.Models.ProductImage
+            {
+                Url = url,
+                Couleur = string.Empty,
+                Ordre = index
+            })
+            .ToList();
     }
 
-    var productImage = allProductImages.FirstOrDefault() ?? "/images/default-shoe.jpg";
+    var productImage = Model.GetPrimaryImage();
     var debugImageCount = allProductImages.Count;
     var galleryImages = allProductImages.Count > 0
         ? allProductImages
-        : new List<string> { productImage };
+        : new List<BoutiqueApp.Models.ProductImage>
+        {
+            new BoutiqueApp.Models.ProductImage
+            {
+                Url = productImage,
+                Couleur = string.Empty,
+                Ordre = 0
+            }
+        };
     var galleryBadgeText = debugImageCount == 0
         ? "Visuel par defaut"
         : $"{debugImageCount} visuel{(debugImageCount > 1 ? "s" : string.Empty)}";
@@ -28,6 +44,20 @@
     var productPriceText = Model.EnPromotion && Model.PrixPromo.HasValue
         ? $"{Model.PrixPromo.Value:N2} DH"
         : $"{Model.Prix:N2} DH";
+    var productVariants = Model.GetEffectiveVariants();
+    var availableColors = Model.GetAvailableColors();
+    var availableSizes = Model.GetAvailableSizes();
+    var hasColorSelection = availableColors.Count > 0;
+    var hasSizeSelection = availableSizes.Count > 0;
+    var hasAnyAvailableVariant = productVariants.Count > 0
+        ? productVariants.Any(variant => variant.Quantite > 0)
+        : Model.StockTotal > 0;
+    var variantInventoryJson = System.Text.Json.JsonSerializer.Serialize(productVariants.Select(variant => new
+    {
+        couleur = variant.Couleur,
+        taille = variant.Taille,
+        quantite = variant.Quantite
+    }));
     var recentlyViewedProductJson = System.Text.Json.JsonSerializer.Serialize(new
     {
         id = Model.Id ?? string.Empty,
@@ -575,10 +605,12 @@
                         {
                             <figure class="product-gallery-slide @(index == 0 ? "is-active" : string.Empty)"
                                     data-gallery-slide
+                                    data-gallery-url="@imageUrl.Url"
+                                    data-gallery-color="@imageUrl.Couleur"
                                     data-gallery-index="@index"
                                     aria-hidden="@(index == 0 ? "false" : "true")">
                                 <div class="product-gallery-media" data-gallery-media>
-                                    <img src="@imageUrl"
+                                    <img src="@imageUrl.Url"
                                          alt="@Model.Nom - Vue @(index + 1)"
                                          onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
                                 </div>
@@ -614,7 +646,7 @@
                             </span>
                             @if (galleryImages.Count > 1)
                             {
-                                <span class="product-gallery-progress"><span data-gallery-current>1</span> / @galleryImages.Count</span>
+                                <span class="product-gallery-progress"><span data-gallery-current>1</span> / <span data-gallery-total>@galleryImages.Count</span></span>
                             }
                         </div>
                     </div>
@@ -629,10 +661,11 @@
                                     class="product-gallery-thumbnail @(index == 0 ? "is-active" : string.Empty)"
                                     data-gallery-thumb
                                     data-gallery-index="@index"
-                                    data-gallery-url="@imageUrl"
+                                    data-gallery-url="@imageUrl.Url"
+                                    data-gallery-color="@imageUrl.Couleur"
                                     aria-label="Afficher l'image @(index + 1)"
                                     aria-current="@(index == 0 ? "true" : "false")">
-                                <img src="@imageUrl"
+                                <img src="@imageUrl.Url"
                                      alt="@Model.Nom - Miniature @(index + 1)"
                                      onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
                             </button>
@@ -657,43 +690,283 @@
                     <h3 class="product-details-price">@Model.Prix.ToString("N2") DH</h3>
                 }
                 <p class="product-details-description">@Model.Description</p>
-                <p class="product-details-stock"><strong>Stock:</strong> @Model.Stock</p>
+                <p class="product-details-stock"><strong>Stock total:</strong> @Model.StockTotal</p>
                 <form asp-controller="Panier" asp-action="Add" method="post" class="product-details-form">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="produitId" value="@Model.Id" />
-                    @if (Model.Tailles.Any())
+                    @if (hasColorSelection)
                     {
                         <div class="mb-3">
-                            <label class="form-label">Taille</label>
-                            <select name="taille" class="form-select">
-                                @foreach (var t in Model.Tailles)
+                            <label class="form-label" for="couleurSelect">Couleur</label>
+                            <select name="couleur" class="form-select" id="couleurSelect">
+                                <option value="">-- Sélectionner une couleur --</option>
+                                @foreach (var color in availableColors)
                                 {
-                                    <option value="@t">@t</option>
+                                    var colorStock = Model.GetStockForVariant(color, null);
+                                    var colorOutOfStock = colorStock <= 0;
+                                    <option value="@color" disabled="@(colorOutOfStock ? "disabled" : null)">
+                                        @(color + (colorOutOfStock ? " (Épuisée)" : $" (Stock: {colorStock})"))
+                                    </option>
                                 }
                             </select>
                         </div>
                     }
-                    @if (Model.Couleurs.Any())
+                    @if (hasSizeSelection)
                     {
                         <div class="mb-3">
-                            <label class="form-label">Couleur</label>
-                            <select name="couleur" class="form-select">
-                                @foreach (var c in Model.Couleurs)
+                            <label class="form-label" for="tailleSelect">Taille</label>
+                            <select name="taille" class="form-select" id="tailleSelect">
+                                <option value="">-- Sélectionner une taille --</option>
+                                @foreach (var size in availableSizes)
                                 {
-                                    <option value="@c">@c</option>
+                                    var sizeStock = Model.GetStockForVariant(null, size);
+                                    var sizeOutOfStock = sizeStock <= 0;
+                                    <option value="@size" disabled="@(sizeOutOfStock ? "disabled" : null)">
+                                        @(size + (sizeOutOfStock ? " (Épuisé)" : $" (Stock: {sizeStock})"))
+                                    </option>
                                 }
                             </select>
+                            <small class="form-text text-muted">Les tailles en rupture sont désactivées pour la couleur choisie.</small>
                         </div>
                     }
                     <div class="mb-3">
-                        <label class="form-label">Quantite</label>
-                        <input type="number" name="quantite" value="1" min="1" max="@Model.Stock" class="form-control" style="width:100px;">
+                        <div class="product-details-stock" id="variantAvailabilityMessage">
+                            @(hasAnyAvailableVariant ? "Choisissez votre variante pour voir le stock disponible." : "Produit épuisé")
+                        </div>
                     </div>
-                    <button type="submit" class="btn btn-primary"><i class="bi bi-cart-plus"></i> Ajouter au panier</button>
+                    <div class="mb-3">
+                        <label class="form-label" for="quantiteInput">Quantité</label>
+                        <input type="number" name="quantite" value="1" min="1" max="@Model.StockTotal" class="form-control" style="width:100px;" id="quantiteInput">
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="addToCartBtn" @(hasAnyAvailableVariant ? null : "disabled")>
+                        <i class="bi bi-cart-plus"></i> @(hasAnyAvailableVariant ? "Ajouter au panier" : "Produit épuisé")
+                    </button>
                 </form>
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const productVariants = @Html.Raw(variantInventoryJson);
+            const colorSelect = document.getElementById('couleurSelect');
+            const sizeSelect = document.getElementById('tailleSelect');
+            const quantityInput = document.getElementById('quantiteInput');
+            const addToCartButton = document.getElementById('addToCartBtn');
+            const availabilityMessage = document.getElementById('variantAvailabilityMessage');
+            const totalStock = @Model.StockTotal;
+            const hasAnyAvailableVariant = @(hasAnyAvailableVariant ? "true" : "false");
+
+            if (!(quantityInput instanceof HTMLInputElement) || !(addToCartButton instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            const normalizeValue = (value) => (value || '').trim().replace(/\s+/g, ' ');
+            const getColorValue = () => colorSelect instanceof HTMLSelectElement ? normalizeValue(colorSelect.value) : '';
+            const getSizeValue = () => sizeSelect instanceof HTMLSelectElement ? normalizeValue(sizeSelect.value) : '';
+
+            const getVariantsForColor = (color) => {
+                const normalizedColor = normalizeValue(color);
+                if (!normalizedColor) {
+                    return productVariants.slice();
+                }
+
+                return productVariants.filter((variant) =>
+                    normalizeValue(variant.couleur).toLowerCase() === normalizedColor.toLowerCase());
+            };
+
+            const getSizeInventoryForColor = (color) => {
+                const variantsForColor = getVariantsForColor(color);
+                const sizeMap = new Map();
+
+                variantsForColor.forEach((variant) => {
+                    const sizeLabel = normalizeValue(variant.taille);
+                    if (!sizeLabel) {
+                        return;
+                    }
+
+                    const currentStock = sizeMap.get(sizeLabel) || 0;
+                    sizeMap.set(sizeLabel, currentStock + Math.max(0, Number.parseInt(variant.quantite, 10) || 0));
+                });
+
+                return Array.from(sizeMap.entries()).map(([size, stock]) => ({ size, stock }));
+            };
+
+            const renderSizeOptions = (selectedColor, preferredSize = '') => {
+                if (!(sizeSelect instanceof HTMLSelectElement)) {
+                    return;
+                }
+
+                const colorRequired = colorSelect instanceof HTMLSelectElement;
+                const normalizedColor = normalizeValue(selectedColor);
+                const sizeInventory = normalizedColor || !colorRequired
+                    ? getSizeInventoryForColor(normalizedColor)
+                    : [];
+
+                sizeSelect.innerHTML = '';
+
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = colorRequired && !normalizedColor
+                    ? '-- Choisir une couleur d\'abord --'
+                    : '-- Sélectionner une taille --';
+                sizeSelect.appendChild(placeholder);
+
+                sizeInventory.forEach(({ size, stock }) => {
+                    const option = document.createElement('option');
+                    option.value = size;
+                    option.disabled = stock <= 0;
+                    option.textContent = stock <= 0
+                        ? `${size} (Épuisé)`
+                        : `${size} (Stock: ${stock})`;
+
+                    if (preferredSize && preferredSize.toLowerCase() === size.toLowerCase() && stock > 0) {
+                        option.selected = true;
+                    }
+
+                    sizeSelect.appendChild(option);
+                });
+
+                sizeSelect.disabled = sizeInventory.length === 0;
+
+                if (!preferredSize) {
+                    const enabledOptions = Array.from(sizeSelect.options).filter((option, index) => index > 0 && !option.disabled);
+                    if (enabledOptions.length === 1) {
+                        sizeSelect.value = enabledOptions[0].value;
+                    }
+                }
+            };
+
+            const setAvailabilityMessage = (message) => {
+                if (availabilityMessage instanceof HTMLElement) {
+                    availabilityMessage.textContent = message;
+                }
+            };
+
+            const getSelectedStock = () => {
+                if (!productVariants.length) {
+                    return totalStock;
+                }
+
+                const selectedColor = getColorValue();
+                const selectedSize = getSizeValue();
+                const colorRequired = colorSelect instanceof HTMLSelectElement;
+                const sizeRequired = sizeSelect instanceof HTMLSelectElement;
+
+                if (colorRequired && !selectedColor) {
+                    return null;
+                }
+
+                if (sizeRequired && !selectedSize) {
+                    return null;
+                }
+
+                return productVariants
+                    .filter((variant) => {
+                        const colorMatches = !colorRequired
+                            || normalizeValue(variant.couleur).toLowerCase() === selectedColor.toLowerCase();
+                        const sizeMatches = !sizeRequired
+                            || normalizeValue(variant.taille).toLowerCase() === selectedSize.toLowerCase();
+                        return colorMatches && sizeMatches;
+                    })
+                    .reduce((total, variant) => total + Math.max(0, Number.parseInt(variant.quantite, 10) || 0), 0);
+            };
+
+            const updatePurchaseState = () => {
+                if (!hasAnyAvailableVariant) {
+                    addToCartButton.disabled = true;
+                    addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Produit épuisé';
+                    quantityInput.value = '1';
+                    quantityInput.max = '0';
+                    setAvailabilityMessage('Produit épuisé');
+                    return;
+                }
+
+                if (sizeSelect instanceof HTMLSelectElement && colorSelect instanceof HTMLSelectElement) {
+                    renderSizeOptions(getColorValue(), getSizeValue());
+                }
+
+                const selectedColor = getColorValue();
+                const selectedSize = getSizeValue();
+
+                if (colorSelect instanceof HTMLSelectElement && !selectedColor) {
+                    addToCartButton.disabled = true;
+                    addToCartButton.innerHTML = '<i class="bi bi-palette"></i> Choisir une couleur';
+                    quantityInput.max = '0';
+                    setAvailabilityMessage('Choisissez une couleur disponible pour afficher les tailles associées.');
+                    return;
+                }
+
+                if (sizeSelect instanceof HTMLSelectElement && !selectedSize) {
+                    addToCartButton.disabled = true;
+                    addToCartButton.innerHTML = '<i class="bi bi-rulers"></i> Choisir une taille';
+                    quantityInput.max = '0';
+                    setAvailabilityMessage('Choisissez une taille disponible pour cette couleur.');
+                    return;
+                }
+
+                const selectedStock = getSelectedStock();
+                if (!Number.isFinite(selectedStock) || selectedStock <= 0) {
+                    addToCartButton.disabled = true;
+                    addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Variante épuisée';
+                    quantityInput.max = '0';
+                    setAvailabilityMessage('Cette combinaison couleur + taille est épuisée.');
+                    return;
+                }
+
+                quantityInput.max = String(selectedStock);
+                if (!Number.isFinite(Number.parseInt(quantityInput.value, 10)) || Number.parseInt(quantityInput.value, 10) < 1) {
+                    quantityInput.value = '1';
+                }
+
+                if (Number.parseInt(quantityInput.value, 10) > selectedStock) {
+                    quantityInput.value = String(selectedStock);
+                }
+
+                addToCartButton.disabled = false;
+                addToCartButton.innerHTML = '<i class="bi bi-cart-plus"></i> Ajouter au panier';
+                setAvailabilityMessage(`Stock disponible pour cette variante : ${selectedStock}`);
+            };
+
+            if (colorSelect instanceof HTMLSelectElement) {
+                const enabledColorOptions = Array.from(colorSelect.options).filter((option, index) => index > 0 && !option.disabled);
+                if (enabledColorOptions.length === 1) {
+                    colorSelect.value = enabledColorOptions[0].value;
+                }
+
+                colorSelect.addEventListener('change', () => {
+                    if (sizeSelect instanceof HTMLSelectElement) {
+                        renderSizeOptions(getColorValue());
+                    }
+
+                    updatePurchaseState();
+                });
+            }
+
+            if (sizeSelect instanceof HTMLSelectElement) {
+                if (!(colorSelect instanceof HTMLSelectElement)) {
+                    renderSizeOptions('', getSizeValue());
+                }
+
+                sizeSelect.addEventListener('change', updatePurchaseState);
+            }
+
+            quantityInput.addEventListener('input', () => {
+                const currentMax = Number.parseInt(quantityInput.max || '0', 10);
+                const currentValue = Number.parseInt(quantityInput.value || '1', 10);
+
+                if (Number.isFinite(currentMax) && currentMax > 0 && currentValue > currentMax) {
+                    quantityInput.value = String(currentMax);
+                }
+
+                if (!Number.isFinite(currentValue) || currentValue < 1) {
+                    quantityInput.value = '1';
+                }
+            });
+
+            updatePurchaseState();
+        });
+    </script>
 
     <section class="recently-viewed-section product-details-recent" id="productDetailsRecentlyViewedSection" hidden>
         <div class="recently-viewed-header">
@@ -721,16 +994,28 @@
         const slides = Array.from(gallery.querySelectorAll('[data-gallery-slide]'));
         const mediaSurfaces = Array.from(gallery.querySelectorAll('[data-gallery-media]'));
         const thumbnails = Array.from(gallery.querySelectorAll('[data-gallery-thumb]'));
+        const thumbnailsContainer = document.getElementById('productGalleryThumbnails');
         const previousButton = gallery.querySelector('[data-gallery-prev]');
         const nextButton = gallery.querySelector('[data-gallery-next]');
         const zoomInButton = gallery.querySelector('[data-gallery-zoom-in]');
         const zoomOutButton = gallery.querySelector('[data-gallery-zoom-out]');
         const zoomResetButton = gallery.querySelector('[data-gallery-zoom-reset]');
         const currentIndicator = gallery.querySelector('[data-gallery-current]');
+        const totalIndicator = gallery.querySelector('[data-gallery-total]');
+        const externalColorSelect = document.getElementById('couleurSelect');
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const autoplayEnabled = gallery.dataset.autoplay === 'true' && slides.length > 1 && !prefersReducedMotion.matches;
         const autoplayDelay = Number.parseInt(gallery.dataset.autoplayDelay || '5600', 10);
-        let activeIndex = Math.max(0, slides.findIndex(slide => slide.classList.contains('is-active')));
+        const normalizeGalleryValue = (value) => (value || '').trim().replace(/\s+/g, ' ');
+        const galleryItems = slides.map((slide, index) => ({
+            slide,
+            media: mediaSurfaces[index] instanceof HTMLElement ? mediaSurfaces[index] : null,
+            thumbnail: thumbnails[index] instanceof HTMLElement ? thumbnails[index] : null,
+            color: normalizeGalleryValue(slide.getAttribute('data-gallery-color') || ''),
+            url: slide.getAttribute('data-gallery-url') || ''
+        }));
+        let visibleItems = galleryItems.slice();
+        let activeIndex = Math.max(0, visibleItems.findIndex(item => item.slide.classList.contains('is-active')));
         let autoplayTimerId = 0;
         let zoomScale = MIN_ZOOM;
         let panX = 0;
@@ -749,10 +1034,21 @@
         const isFormField = (element) => element instanceof HTMLElement
             && (element.matches('input, textarea, select') || element.isContentEditable);
         const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
-        const getActiveMedia = () => mediaSurfaces[activeIndex] instanceof HTMLElement ? mediaSurfaces[activeIndex] : null;
+        const getActiveMedia = () => visibleItems[activeIndex]?.media instanceof HTMLElement ? visibleItems[activeIndex].media : null;
         const getActiveImage = () => {
             const activeMedia = getActiveMedia();
             return activeMedia ? activeMedia.querySelector('img') : null;
+        };
+        const resolveVisibleItems = (selectedColor) => {
+            const normalizedColor = normalizeGalleryValue(selectedColor);
+            if (!normalizedColor) {
+                return galleryItems.slice();
+            }
+
+            const filteredItems = galleryItems.filter((item) =>
+                !item.color || item.color.toLowerCase() === normalizedColor.toLowerCase());
+
+            return filteredItems.length > 0 ? filteredItems : galleryItems.slice();
         };
 
         const clearAutoplay = () => {
@@ -836,8 +1132,13 @@
         };
 
         const applyZoomState = () => {
-            mediaSurfaces.forEach((media, index) => {
-                const isActive = index === activeIndex;
+            galleryItems.forEach((item) => {
+                const media = item.media;
+                if (!(media instanceof HTMLElement)) {
+                    return;
+                }
+
+                const isActive = visibleItems[activeIndex] === item;
                 const isZoomed = isActive && zoomScale > (MIN_ZOOM + 0.001);
                 const isActivePanning = isActive && isPanning;
 
@@ -921,18 +1222,23 @@
         };
 
         const syncGallery = () => {
-            slides.forEach((slide, index) => {
-                const isActive = index === activeIndex;
-                slide.classList.toggle('is-active', isActive);
-                slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-            });
+            galleryItems.forEach((item) => {
+                const visibleIndex = visibleItems.indexOf(item);
+                const isVisible = visibleIndex >= 0;
+                const isActive = isVisible && visibleIndex === activeIndex;
 
-            thumbnails.forEach((thumbnail, index) => {
-                const isActive = index === activeIndex;
-                thumbnail.classList.toggle('is-active', isActive);
-                thumbnail.setAttribute('aria-current', isActive ? 'true' : 'false');
+                item.slide.hidden = !isVisible;
+                item.slide.classList.toggle('is-active', isActive);
+                item.slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
 
-                if (isActive) {
+                if (item.thumbnail instanceof HTMLElement) {
+                    item.thumbnail.hidden = !isVisible;
+                    item.thumbnail.classList.toggle('is-active', isActive);
+                    item.thumbnail.setAttribute('aria-current', isActive ? 'true' : 'false');
+                }
+
+                if (isActive && item.thumbnail instanceof HTMLElement) {
+                    const thumbnail = item.thumbnail;
                     thumbnail.scrollIntoView({
                         behavior: prefersReducedMotion.matches ? 'auto' : 'smooth',
                         block: 'nearest',
@@ -945,6 +1251,24 @@
                 currentIndicator.textContent = String(activeIndex + 1);
             }
 
+            if (totalIndicator instanceof HTMLElement) {
+                totalIndicator.textContent = String(visibleItems.length);
+            }
+
+            if (previousButton instanceof HTMLButtonElement) {
+                previousButton.hidden = visibleItems.length <= 1;
+                previousButton.disabled = visibleItems.length <= 1;
+            }
+
+            if (nextButton instanceof HTMLButtonElement) {
+                nextButton.hidden = visibleItems.length <= 1;
+                nextButton.disabled = visibleItems.length <= 1;
+            }
+
+            if (thumbnailsContainer instanceof HTMLElement) {
+                thumbnailsContainer.hidden = visibleItems.length <= 1;
+            }
+
             applyZoomState();
         };
 
@@ -955,8 +1279,12 @@
                 ...options
             };
 
+            if (visibleItems.length === 0) {
+                return;
+            }
+
             endPan();
-            activeIndex = (nextIndex + slides.length) % slides.length;
+            activeIndex = (nextIndex + visibleItems.length) % visibleItems.length;
             zoomScale = MIN_ZOOM;
             panX = 0;
             panY = 0;
@@ -964,8 +1292,8 @@
             activePointerId = null;
             syncGallery();
 
-            if (settings.focusThumbnail && thumbnails[activeIndex] instanceof HTMLElement) {
-                thumbnails[activeIndex].focus({ preventScroll: true });
+            if (settings.focusThumbnail && visibleItems[activeIndex]?.thumbnail instanceof HTMLElement) {
+                visibleItems[activeIndex].thumbnail.focus({ preventScroll: true });
             }
 
             if (settings.restartAutoplay) {
@@ -976,7 +1304,7 @@
         const startAutoplay = () => {
             clearAutoplay();
 
-            if (!autoplayEnabled || document.hidden || zoomScale > (MIN_ZOOM + 0.001)) {
+            if (!autoplayEnabled || visibleItems.length <= 1 || document.hidden || zoomScale > (MIN_ZOOM + 0.001)) {
                 return;
             }
 
@@ -1053,12 +1381,19 @@
             media.addEventListener('lostpointercapture', endPan);
         });
 
-        thumbnails.forEach((thumbnail, index) => {
-            thumbnail.addEventListener('click', () => {
-                goToSlide(index, { restartAutoplay: true });
+        galleryItems.forEach((item) => {
+            if (!(item.thumbnail instanceof HTMLElement)) {
+                return;
+            }
+
+            item.thumbnail.addEventListener('click', () => {
+                const visibleIndex = visibleItems.indexOf(item);
+                if (visibleIndex >= 0) {
+                    goToSlide(visibleIndex, { restartAutoplay: true });
+                }
             });
 
-            thumbnail.addEventListener('keydown', (event) => {
+            item.thumbnail.addEventListener('keydown', (event) => {
                 if (event.key === 'ArrowLeft') {
                     event.preventDefault();
                     goToSlide(activeIndex - 1, { focusThumbnail: true, restartAutoplay: true });
@@ -1145,8 +1480,34 @@
             }
         });
 
-        syncGallery();
-        startAutoplay();
+        const applyGalleryFilter = (selectedColor) => {
+            const nextVisibleItems = resolveVisibleItems(selectedColor);
+            const currentVisibleItem = visibleItems[activeIndex];
+            visibleItems = nextVisibleItems.length > 0 ? nextVisibleItems : galleryItems.slice();
+
+            if (currentVisibleItem) {
+                const preservedIndex = visibleItems.indexOf(currentVisibleItem);
+                activeIndex = preservedIndex >= 0 ? preservedIndex : 0;
+            } else {
+                activeIndex = 0;
+            }
+
+            zoomScale = MIN_ZOOM;
+            panX = 0;
+            panY = 0;
+            isPanning = false;
+            activePointerId = null;
+            syncGallery();
+            startAutoplay();
+        };
+
+        if (externalColorSelect instanceof HTMLSelectElement) {
+            externalColorSelect.addEventListener('change', () => {
+                applyGalleryFilter(externalColorSelect.value);
+            });
+        }
+
+        applyGalleryFilter(externalColorSelect instanceof HTMLSelectElement ? externalColorSelect.value : '');
     });
 </script>
 

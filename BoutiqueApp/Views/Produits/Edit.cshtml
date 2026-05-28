@@ -1,7 +1,67 @@
 @model BoutiqueApp.Models.Produit
 @{
     ViewData["Title"] = "Modifier le Produit";
-    var imageInputValue = string.Join(Environment.NewLine, BoutiqueApp.Utilities.ImageUrlParser.Parse(Model?.Images));
+    var submittedVariantesData = ViewData["SubmittedVariantesData"] as string;
+    var submittedManualImagesData = ViewData["SubmittedManualImagesData"] as string;
+    var initialVariantRows = new List<BoutiqueApp.Models.ProductVariant>();
+    var initialImageRows = new List<BoutiqueApp.Models.ProductImage>();
+
+    if (!string.IsNullOrWhiteSpace(submittedVariantesData))
+    {
+        try
+        {
+            initialVariantRows = System.Text.Json.JsonSerializer.Deserialize<List<BoutiqueApp.Models.ProductVariant>>(
+                submittedVariantesData,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }) ?? new List<BoutiqueApp.Models.ProductVariant>();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            initialVariantRows = new List<BoutiqueApp.Models.ProductVariant>();
+        }
+    }
+    else if (Model != null)
+    {
+        initialVariantRows = Model.GetEffectiveVariants();
+    }
+
+    if (!string.IsNullOrWhiteSpace(submittedManualImagesData))
+    {
+        try
+        {
+            initialImageRows = System.Text.Json.JsonSerializer.Deserialize<List<BoutiqueApp.Models.ProductImage>>(
+                submittedManualImagesData,
+                new System.Text.Json.JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                }) ?? new List<BoutiqueApp.Models.ProductImage>();
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            initialImageRows = new List<BoutiqueApp.Models.ProductImage>();
+        }
+    }
+    else if (Model != null)
+    {
+        initialImageRows = Model.GetEffectiveProductImages();
+    }
+
+    var initialVariantRowsJson = System.Text.Json.JsonSerializer.Serialize(
+        initialVariantRows.Select(variant => new
+        {
+            couleur = variant.Couleur,
+            taille = variant.Taille,
+            quantite = variant.Quantite
+        }));
+    var initialImageRowsJson = System.Text.Json.JsonSerializer.Serialize(
+        initialImageRows.Select(image => new
+        {
+            url = image.Url,
+            couleur = image.Couleur,
+            ordre = image.Ordre
+        }));
 }
 
 <style>
@@ -167,6 +227,412 @@
 
     .product-form-stock-state.is-success {
         color: #5a7f57;
+    }
+
+    .product-form-input[readonly] {
+        background: linear-gradient(180deg, #f8f2ea 0%, #efe4d6 100%);
+        color: #6b4a2f;
+        cursor: default;
+        font-weight: 700;
+    }
+
+    .product-form-size-panel {
+        padding: 1rem;
+        border: 1px solid var(--pf-border);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fffdf9 0%, #f7f1e8 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .product-form-size-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.95rem;
+    }
+
+    .product-form-size-title {
+        margin: 0;
+        color: var(--pf-primary);
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .product-form-size-subtitle {
+        margin-top: 0.3rem;
+        color: #7a6a5f;
+        font-size: 0.84rem;
+        line-height: 1.55;
+    }
+
+    .product-form-stock-summary {
+        min-width: 220px;
+        padding: 0.9rem 1rem;
+        border: 1px solid rgba(139, 107, 76, 0.16);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.72);
+        box-shadow: 0 10px 24px rgba(107, 74, 47, 0.08);
+    }
+
+    .product-form-stock-summary-label {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: #8b6b4c;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .product-form-stock-summary-value {
+        display: block;
+        color: #4f4339;
+        font-size: 1.25rem;
+        font-weight: 800;
+        line-height: 1.15;
+    }
+
+    .product-form-stock-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 0.7rem;
+        padding: 0.42rem 0.78rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .product-form-stock-badge.is-danger {
+        border-color: rgba(183, 87, 87, 0.2);
+        background: rgba(183, 87, 87, 0.12);
+        color: #b75757;
+    }
+
+    .product-form-stock-badge.is-warning {
+        border-color: rgba(154, 106, 45, 0.22);
+        background: rgba(234, 182, 118, 0.18);
+        color: #9a6a2d;
+    }
+
+    .product-form-stock-badge.is-success {
+        border-color: rgba(90, 127, 87, 0.18);
+        background: rgba(90, 127, 87, 0.12);
+        color: #5a7f57;
+    }
+
+    .product-form-size-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.95rem;
+    }
+
+    .product-form-color-card {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+        border: 1px solid rgba(139, 107, 76, 0.16);
+        border-radius: 18px;
+        background:
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.18), transparent 36%),
+            linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 245, 238, 0.98) 100%);
+        box-shadow: 0 14px 30px rgba(107, 74, 47, 0.08);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .product-form-color-card:hover {
+        transform: translateY(-2px);
+        border-color: rgba(193, 119, 103, 0.28);
+        box-shadow: 0 18px 36px rgba(107, 74, 47, 0.12);
+    }
+
+    .product-form-color-card.is-invalid {
+        border-color: rgba(214, 106, 106, 0.38);
+        box-shadow: 0 16px 32px rgba(214, 106, 106, 0.12);
+    }
+
+    .product-form-color-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+    }
+
+    .product-form-color-card-copy {
+        min-width: 0;
+    }
+
+    .product-form-color-card-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        margin-bottom: 0.42rem;
+        padding: 0.32rem 0.62rem;
+        border-radius: 999px;
+        background: rgba(234, 182, 118, 0.18);
+        color: #8b6b4c;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .product-form-color-card-title {
+        color: #4f4339;
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.25;
+    }
+
+    .product-form-color-card-subtitle {
+        margin-top: 0.28rem;
+        color: #7a6a5f;
+        font-size: 0.82rem;
+        line-height: 1.5;
+    }
+
+    .product-form-color-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+
+    .product-form-size-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+
+    .product-form-size-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(132px, 0.7fr) auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+
+    .product-form-size-field {
+        display: flex;
+        flex-direction: column;
+        gap: 0.42rem;
+        min-width: 0;
+    }
+
+    .product-form-size-field-label {
+        color: #8b6b4c;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .product-form-size-remove {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.85rem;
+        min-height: 2.9rem;
+        padding: 0.72rem;
+        border: 1px solid rgba(183, 87, 87, 0.2);
+        border-radius: 14px;
+        background: #fff7f5;
+        color: #b75757;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .product-form-size-remove:hover,
+    .product-form-size-remove:focus {
+        transform: translateY(-1px);
+        border-color: rgba(183, 87, 87, 0.32);
+        background: #fff0ec;
+        box-shadow: 0 10px 20px rgba(183, 87, 87, 0.12);
+    }
+
+    .product-form-color-remove {
+        min-width: 3rem;
+        min-height: 3rem;
+        border-radius: 16px;
+    }
+
+    .product-form-size-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .product-form-color-card-actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+
+    .product-form-size-add {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.75rem;
+        padding: 0.72rem 1rem;
+        border: 1px solid rgba(107, 74, 47, 0.16);
+        border-radius: 999px;
+        background: #ffffff;
+        color: #6b4a2f;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .product-form-size-add:hover,
+    .product-form-size-add:focus {
+        transform: translateY(-1px);
+        border-color: rgba(107, 74, 47, 0.28);
+        box-shadow: 0 12px 24px rgba(107, 74, 47, 0.12);
+        color: #5a3d28;
+    }
+
+    .product-form-size-add.product-form-size-add-inline {
+        min-height: 2.55rem;
+        padding: 0.65rem 0.95rem;
+        border-style: dashed;
+        background: rgba(255, 255, 255, 0.78);
+    }
+
+    .product-form-size-add.product-form-color-add {
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16), rgba(193, 119, 103, 0.12));
+    }
+
+    .product-form-size-note {
+        color: #7a6a5f;
+        font-size: 0.8rem;
+        line-height: 1.5;
+    }
+
+    .product-form-media-panel {
+        padding: 1rem;
+        border: 1px solid var(--pf-border);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fffdf9 0%, #f7f1e8 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .product-form-media-upload {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+    }
+
+    .product-form-media-divider {
+        position: relative;
+        margin: 1rem 0 0.85rem;
+        text-align: center;
+    }
+
+    .product-form-media-divider::before {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        border-top: 1px solid rgba(139, 107, 76, 0.18);
+    }
+
+    .product-form-media-divider span {
+        position: relative;
+        display: inline-block;
+        padding: 0 0.7rem;
+        background: #f7f1e8;
+        color: #8b6b4c;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .product-form-image-grid,
+    .product-form-upload-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+
+    .product-form-image-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(110px, 0.45fr) auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+
+    .product-form-upload-row {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr) minmax(0, 0.85fr) minmax(110px, 0.45fr) auto;
+        gap: 0.75rem;
+        align-items: center;
+        padding: 0.9rem;
+        border: 1px solid rgba(139, 107, 76, 0.16);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.7);
+        box-shadow: 0 10px 22px rgba(107, 74, 47, 0.07);
+    }
+
+    .product-form-upload-preview {
+        width: 74px;
+        height: 74px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        border-radius: 16px;
+        background: linear-gradient(180deg, #f6efe5 0%, #ece0d2 100%);
+        border: 1px solid rgba(139, 107, 76, 0.14);
+    }
+
+    .product-form-upload-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .product-form-upload-meta {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22rem;
+    }
+
+    .product-form-upload-name {
+        color: #4f4339;
+        font-size: 0.88rem;
+        font-weight: 800;
+        line-height: 1.35;
+        word-break: break-word;
+    }
+
+    .product-form-upload-note {
+        color: #7a6a5f;
+        font-size: 0.78rem;
+        line-height: 1.45;
+    }
+
+    .product-form-media-empty {
+        padding: 0.9rem 1rem;
+        border: 1px dashed rgba(139, 107, 76, 0.2);
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.56);
+        color: #7a6a5f;
+        font-size: 0.82rem;
+        line-height: 1.5;
     }
 
     .product-form-toggle {
@@ -426,6 +892,51 @@
             align-items: stretch;
         }
 
+        .product-form-size-head {
+            flex-direction: column;
+        }
+
+        .product-form-stock-summary {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .product-form-color-card {
+            padding: 0.9rem;
+        }
+
+        .product-form-color-card-head,
+        .product-form-color-card-actions,
+        .product-form-color-row {
+            flex-direction: column;
+        }
+
+        .product-form-color-card-head,
+        .product-form-color-card-actions {
+            display: flex;
+            align-items: stretch;
+        }
+
+        .product-form-size-row {
+            grid-template-columns: 1fr;
+        }
+
+        .product-form-image-row,
+        .product-form-upload-row {
+            grid-template-columns: 1fr;
+        }
+
+        .product-form-upload-preview {
+            width: 100%;
+            height: 170px;
+        }
+
+        .product-form-size-remove,
+        .product-form-color-remove,
+        .product-form-size-add {
+            width: 100%;
+        }
+
         .product-preview-media {
             min-height: 230px;
         }
@@ -455,7 +966,7 @@
                             <div class="product-form-alert">@TempData["Error"]</div>
                         }
 
-                        <form asp-action="Edit" method="post" id="productEditorForm">
+                        <form asp-action="Edit" method="post" enctype="multipart/form-data" id="productEditorForm">
                             @Html.AntiForgeryToken()
                             <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
                             <input type="hidden" asp-for="Id" />
@@ -499,7 +1010,7 @@
                                 </div>
                                 <div class="col-md-4 mb-3">
                                     <label class="form-label product-form-label">Sous-cat&eacute;gorie</label>
-                                    <select asp-for="SousCategorie" class="form-select product-form-select" id="sousCategorieSelect" data-current-value="@Model.SousCategorie">
+                                    <select asp-for="SousCategorie" class="form-select product-form-select" id="sousCategorieSelect" data-current-value="@(Model?.SousCategorie ?? string.Empty)">
                                         <option value="">-- S&eacute;lectionner --</option>
                                     </select>
                                 </div>
@@ -511,9 +1022,10 @@
                                     <input asp-for="Marque" class="form-control product-form-input" />
                                 </div>
                                 <div class="col-md-4 mb-3">
-                                    <label class="form-label product-form-label">Stock *</label>
-                                    <input asp-for="Stock" type="number" class="form-control product-form-input" required />
+                                    <label class="form-label product-form-label">Stock total</label>
+                                    <input asp-for="Stock" type="number" class="form-control product-form-input" readonly aria-describedby="stockAutoHelp stockHelperMessage" />
                                     <span asp-validation-for="Stock" class="text-danger small"></span>
+                                    <small class="product-form-help" id="stockAutoHelp">Stock total calcule automatiquement a partir des variantes couleur / taille.</small>
                                     <small class="product-form-help product-form-stock-state" id="stockHelperMessage" aria-live="polite"></small>
                                 </div>
                                 <div class="col-md-4 mb-3">
@@ -539,21 +1051,78 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label product-form-label">Tailles</label>
-                                <input type="text" name="tailles" class="form-control product-form-input" value="@string.Join(", ", Model.Tailles)" />
-                                <small class="product-form-help">Ex: S, M, L, XL</small>
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label product-form-label">Couleurs</label>
-                                <input type="text" name="couleurs" class="form-control product-form-input" value="@string.Join(", ", Model.Couleurs)" />
-                                <small class="product-form-help">Ex: Rouge, Bleu, Noir</small>
+                                <label class="form-label product-form-label">Variantes produit</label>
+                                <div class="product-form-size-panel">
+                                    <div class="product-form-size-head">
+                                        <div>
+                                            <div class="product-form-size-title">Stock total calcule automatiquement</div>
+                                            <div class="product-form-size-subtitle">Regroupez chaque couleur dans son propre bloc, puis ajoutez les tailles et quantites associees.</div>
+                                        </div>
+                                        <div class="product-form-stock-summary">
+                                            <span class="product-form-stock-summary-label">Stock total</span>
+                                            <strong class="product-form-stock-summary-value"><span id="stockTotalValue">0</span> unite(s)</strong>
+                                            <span class="product-form-stock-badge" id="stockStatusBadge">Stock disponible</span>
+                                        </div>
+                                    </div>
+                                    <div id="tailleStockContainer" class="product-form-size-grid">
+                                        <!-- Les champs de taille/stock seront générés ici -->
+                                    </div>
+                                    <div class="product-form-inline-warning" id="tailleStockValidationMessage" aria-live="polite"></div>
+                                    <div class="product-form-size-actions">
+                                        <button type="button" class="product-form-size-add product-form-color-add" id="addColorBtn">
+                                            <i class="bi bi-plus"></i> Ajouter une couleur
+                                        </button>
+                                        <span class="product-form-size-note">Couleur et taille sont obligatoires. Une taille ne peut exister qu'une seule fois dans une meme couleur.</span>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="variantesData" id="variantesData" value="" />
+                                <div id="variantBindingContainer" hidden></div>
+                                <small class="product-form-help">Exemple: Couleur Blanc avec 40 / 2, 41 / 1, puis Couleur Noir avec 40 / 5. Le stock total se met a jour automatiquement.</small>
                             </div>
 
                             <div class="mb-4">
-                                <label class="form-label product-form-label">URLs des images</label>
-                                <textarea name="images" id="imagesInput" class="form-control product-form-textarea" rows="3" placeholder="https://example.com/image1.jpg&#10;https://example.com/image2.jpg">@imageInputValue</textarea>
-                                <small class="product-form-help">Entrez les URLs des images s&eacute;par&eacute;es par des virgules, des points-virgules ou des retours &agrave; la ligne. La premi&egrave;re URL sera utilis&eacute;e pour l'aper&ccedil;u en direct.</small>
+                                <label class="form-label product-form-label">Galerie produit</label>
+                                <div class="product-form-media-panel">
+                                    <div class="product-form-size-head">
+                                        <div>
+                                            <div class="product-form-size-title">Upload Cloudinary + tri par couleur</div>
+                                            <div class="product-form-size-subtitle">Envoyez plusieurs images vers Cloudinary, puis associez-les si besoin a une couleur et a un ordre d'affichage.</div>
+                                        </div>
+                                        <div class="product-form-stock-summary">
+                                            <span class="product-form-stock-summary-label">Visuels</span>
+                                            <strong class="product-form-stock-summary-value"><span id="productImageCountValue">0</span> image(s)</strong>
+                                            <span class="product-form-stock-badge is-success">Cloudinary + URLs manuelles</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="product-form-media-upload">
+                                        <div class="product-form-size-field">
+                                            <label class="product-form-size-field-label" for="imageFilesInput">Upload Cloudinary</label>
+                                            <input type="file" name="imageFiles" id="imageFilesInput" class="form-control product-form-input" accept="image/*" multiple />
+                                            <small class="product-form-help">S&eacute;lectionnez plusieurs images. Chaque s&eacute;lection ajoute de nouveaux fichiers en attente, puis l'envoi vers Cloudinary se fait au moment de l'enregistrement.</small>
+                                        </div>
+                                        <div id="uploadedImageContainer" class="product-form-upload-list"></div>
+                                    </div>
+
+                                    <div class="product-form-media-divider">
+                                        <span>URLs manuelles optionnelles</span>
+                                    </div>
+
+                                    <div id="manualImageContainer" class="product-form-image-grid"></div>
+                                    <div class="product-form-inline-warning" id="productImageValidationMessage" aria-live="polite"></div>
+
+                                    <div class="product-form-size-actions">
+                                        <button type="button" class="product-form-size-add" id="addManualImageBtn">
+                                            <i class="bi bi-plus"></i> Ajouter une URL
+                                        </button>
+                                        <span class="product-form-size-note">Laissez la couleur vide pour un visuel commun &agrave; toutes les variantes. L'ordre le plus petit s'affiche en premier.</span>
+                                    </div>
+                                </div>
+                                <input type="hidden" name="images" value="" />
+                                <input type="hidden" name="manualImagesData" id="manualImagesData" value="" />
+                                <input type="hidden" name="uploadedImagesData" id="uploadedImagesData" value="" />
+                                <div id="productImageBindingContainer" hidden></div>
+                                <small class="product-form-help">MongoDB ne stockera que les URLs finales des images, y compris celles envoy&eacute;es vers Cloudinary.</small>
                             </div>
 
                             <div class="product-form-actions">
@@ -632,15 +1201,6 @@
             return `${value.toFixed(2)} DH`;
         };
 
-        const getFirstImageUrl = (value) => {
-            const candidates = (value || '')
-                .split(/[\r\n,;]+/)
-                .map((item) => item.trim())
-                .filter(Boolean);
-
-            return candidates[0] || '';
-        };
-
         window.loadSubcategories = function (preserveCurrentSelection = false) {
             const categorieSelect = document.getElementById('categorieSelect');
             const sousCategorieSelect = document.getElementById('sousCategorieSelect');
@@ -711,9 +1271,11 @@
             const categoryInput = document.getElementById('categorieSelect');
             const subCategoryInput = document.getElementById('sousCategorieSelect');
             const descriptionInput = document.getElementById('Description');
-            const imagesInput = document.getElementById('imagesInput');
             const promoValidationMessage = document.getElementById('promoValidationMessage');
             const stockHelperMessage = document.getElementById('stockHelperMessage');
+            const stockStatusBadge = document.getElementById('stockStatusBadge');
+            const stockTotalValue = document.getElementById('stockTotalValue');
+            const tailleStockValidationMessage = document.getElementById('tailleStockValidationMessage');
             const previewImage = document.getElementById('productPreviewImage');
             const previewPromoBadge = document.getElementById('previewPromoBadge');
             const previewProductName = document.getElementById('previewProductName');
@@ -723,6 +1285,8 @@
             const previewOldPrice = document.getElementById('previewOldPrice');
             const previewStockState = document.getElementById('previewStockState');
             const previewDescription = document.getElementById('previewDescription');
+            const lowStockThreshold = 10;
+            let getCurrentPreviewImageUrl = () => '';
 
             const setWarning = (element, message) => {
                 if (!(element instanceof HTMLElement)) {
@@ -774,20 +1338,32 @@
                 return { hasPromo, isValid };
             };
 
-            const updateStockState = () => {
-                const stockValue = parseNumericValue(stockInput instanceof HTMLInputElement ? stockInput.value : '');
+            const updateStockState = (forcedStockValue) => {
+                const stockValue = Number.isFinite(forcedStockValue)
+                    ? forcedStockValue
+                    : parseNumericValue(stockInput instanceof HTMLInputElement ? stockInput.value : '');
                 let message = 'Stock disponible';
                 let stateClass = 'is-success';
 
                 if (Number.isFinite(stockValue) && stockValue <= 0) {
-                    message = 'Epuisé';
+                    message = 'Produit epuise';
                     stateClass = 'is-danger';
-                } else if (Number.isFinite(stockValue) && stockValue < 10) {
+                } else if (Number.isFinite(stockValue) && stockValue < lowStockThreshold) {
                     message = 'Stock faible';
                     stateClass = 'is-warning';
                 }
 
                 setStockHelper(message, stateClass);
+
+                if (stockStatusBadge instanceof HTMLElement) {
+                    stockStatusBadge.textContent = message;
+                    stockStatusBadge.classList.remove('is-danger', 'is-warning', 'is-success');
+                    stockStatusBadge.classList.add(stateClass);
+                }
+
+                if (stockTotalValue instanceof HTMLElement && Number.isFinite(stockValue)) {
+                    stockTotalValue.textContent = stockValue.toString();
+                }
 
                 if (previewStockState instanceof HTMLElement) {
                     previewStockState.textContent = message;
@@ -801,7 +1377,7 @@
                     return;
                 }
 
-                const imageUrl = getFirstImageUrl(imagesInput instanceof HTMLTextAreaElement ? imagesInput.value : '');
+                const imageUrl = getCurrentPreviewImageUrl();
                 previewImage.dataset.fallbackApplied = 'false';
                 previewImage.src = imageUrl || defaultPreviewImage;
             };
@@ -872,8 +1448,7 @@
                 priceInput,
                 promoInput,
                 stockInput,
-                descriptionInput,
-                imagesInput
+                descriptionInput
             ];
 
             previewRefreshTargets.forEach((element) => {
@@ -891,18 +1466,928 @@
                 form.addEventListener('submit', (event) => {
                     const { hasPromo, isValid } = getPromoState();
                     syncPromotionState();
+                    const stockValidationState = syncVariantState();
+                    const imageValidationState = syncProductImagesState();
 
                     if (hasPromo && !isValid) {
                         event.preventDefault();
                         if (promoInput instanceof HTMLInputElement) {
                             promoInput.focus();
                         }
+
+                        return;
+                    }
+
+                    if (!stockValidationState.isValid) {
+                        event.preventDefault();
+                        const firstInvalidInput = tailleStockContainer instanceof HTMLElement
+                            ? tailleStockContainer.querySelector('.is-invalid')
+                            : null;
+
+                        if (firstInvalidInput instanceof HTMLElement) {
+                            firstInvalidInput.focus();
+                        }
+                        return;
+                    }
+
+                    if (!imageValidationState.isValid) {
+                        event.preventDefault();
+                        const firstInvalidImageInput = document.querySelector('#manualImageContainer .is-invalid');
+                        if (firstInvalidImageInput instanceof HTMLElement) {
+                            firstInvalidImageInput.focus();
+                        }
                     }
                 });
             }
 
+            // === Gestion des variantes produit ===
+            const tailleStockContainer = document.getElementById('tailleStockContainer');
+            const addColorBtn = document.getElementById('addColorBtn');
+            const variantesDataInput = document.getElementById('variantesData');
+            const variantBindingContainer = document.getElementById('variantBindingContainer');
+            const initialVariantRows = @Html.Raw(initialVariantRowsJson);
+            let colorGroups = [];
+
+            const normalizeVariantValue = (value) => (value || '').trim().replace(/\s+/g, ' ');
+            const sanitizeVariantQuantity = (value) => {
+                const parsedValue = Number.parseInt((value ?? '').toString(), 10);
+                return Number.isFinite(parsedValue) ? Math.max(0, parsedValue) : 0;
+            };
+
+            const createEmptySizeEntry = () => ({ taille: '', quantite: 0 });
+            const createEmptyColorGroup = () => ({ couleur: '', tailles: [createEmptySizeEntry()] });
+            const getVariantRowKey = (groupIndex, rowIndex) => `${groupIndex}:${rowIndex}`;
+            const hasMeaningfulVariantValue = (value) => Boolean(normalizeVariantValue(value));
+            const hasMeaningfulSizeEntry = (entry) => hasMeaningfulVariantValue(entry?.taille) || sanitizeVariantQuantity(entry?.quantite) > 0;
+            const hasMeaningfulColorGroup = (group) => hasMeaningfulVariantValue(group?.couleur)
+                || (Array.isArray(group?.tailles) ? group.tailles.some((entry) => hasMeaningfulSizeEntry(entry)) : false);
+
+            const getNormalizedColorGroups = () => colorGroups.map((group) => {
+                const tailles = Array.isArray(group?.tailles) && group.tailles.length > 0
+                    ? group.tailles
+                    : [createEmptySizeEntry()];
+
+                return {
+                    couleur: normalizeVariantValue(group?.couleur),
+                    tailles: tailles.map((entry) => ({
+                        taille: normalizeVariantValue(entry?.taille),
+                        quantite: sanitizeVariantQuantity(entry?.quantite)
+                    }))
+                };
+            });
+
+            const getFlattenedVariantList = () => getNormalizedColorGroups()
+                .flatMap((group) => group.tailles.map((entry) => ({
+                    couleur: group.couleur,
+                    taille: entry.taille,
+                    quantite: entry.quantite
+                })));
+
+            const getVariantValidationState = () => {
+                const groups = getNormalizedColorGroups();
+                const hasMeaningfulGroup = groups.some((group) => hasMeaningfulColorGroup(group));
+
+                if (!hasMeaningfulGroup) {
+                    return {
+                        isValid: true,
+                        message: '',
+                        invalidColorGroups: new Set(),
+                        invalidSizeRows: new Set(),
+                        duplicateRows: new Set()
+                    };
+                }
+
+                const invalidColorGroups = new Set();
+                const invalidSizeRows = new Set();
+                const duplicateRows = new Set();
+
+                groups.forEach((group, groupIndex) => {
+                    const groupHasContent = hasMeaningfulColorGroup(group);
+                    const seenSizes = new Map();
+
+                    if (groupHasContent && !group.couleur) {
+                        invalidColorGroups.add(groupIndex);
+                    }
+
+                    group.tailles.forEach((entry, rowIndex) => {
+                        const rowKey = getVariantRowKey(groupIndex, rowIndex);
+                        const rowHasContent = hasMeaningfulSizeEntry(entry) || hasMeaningfulVariantValue(group.couleur);
+
+                        if (rowHasContent && !entry.taille) {
+                            invalidSizeRows.add(rowKey);
+                        }
+
+                        if (!group.couleur || !entry.taille) {
+                            return;
+                        }
+
+                        const sizeKey = entry.taille.toLowerCase();
+                        if (seenSizes.has(sizeKey)) {
+                            duplicateRows.add(rowKey);
+                            duplicateRows.add(seenSizes.get(sizeKey));
+                            return;
+                        }
+
+                        seenSizes.set(sizeKey, rowKey);
+                    });
+                });
+
+                const messages = [];
+                if (invalidColorGroups.size > 0) {
+                    messages.push('Chaque bloc doit contenir une couleur.');
+                }
+
+                if (invalidSizeRows.size > 0) {
+                    messages.push('Chaque ligne de taille doit contenir une taille.');
+                }
+
+                if (duplicateRows.size > 0) {
+                    messages.push('Une meme taille ne peut apparaitre qu\'une seule fois dans une couleur.');
+                }
+
+                return {
+                    isValid: messages.length === 0,
+                    message: messages.join(' '),
+                    invalidColorGroups,
+                    invalidSizeRows,
+                    duplicateRows
+                };
+            };
+
+            const applyVariantValidationState = () => {
+                const validationState = getVariantValidationState();
+                setWarning(tailleStockValidationMessage, validationState.message);
+
+                if (tailleStockContainer instanceof HTMLElement) {
+                    const cards = tailleStockContainer.querySelectorAll('.product-form-color-card');
+                    cards.forEach((card, groupIndex) => {
+                        const colorField = card.querySelector('[data-role="color-input"]');
+                        const rows = card.querySelectorAll('.product-form-size-row');
+                        let cardHasIssue = validationState.invalidColorGroups.has(groupIndex);
+
+                        if (colorField instanceof HTMLElement) {
+                            colorField.classList.toggle('is-invalid', validationState.invalidColorGroups.has(groupIndex));
+                        }
+
+                        rows.forEach((row, rowIndex) => {
+                            const rowKey = getVariantRowKey(groupIndex, rowIndex);
+                            const sizeField = row.querySelector('[data-role="size-input"]');
+                            const hasIssue = validationState.invalidSizeRows.has(rowKey) || validationState.duplicateRows.has(rowKey);
+                            row.classList.toggle('is-invalid', hasIssue);
+                            cardHasIssue = cardHasIssue || hasIssue;
+
+                            if (sizeField instanceof HTMLElement) {
+                                sizeField.classList.toggle('is-invalid', hasIssue);
+                            }
+                        });
+
+                        card.classList.toggle('is-invalid', cardHasIssue);
+                    });
+                }
+
+                return validationState;
+            };
+
+            const updateHiddenInputs = () => {
+                const entries = getFlattenedVariantList()
+                    .filter((entry) => entry.couleur || entry.taille || entry.quantite > 0);
+
+                if (variantesDataInput instanceof HTMLInputElement) {
+                    variantesDataInput.value = entries.length > 0
+                        ? JSON.stringify(entries)
+                        : '';
+                }
+
+                if (variantBindingContainer instanceof HTMLElement) {
+                    variantBindingContainer.innerHTML = '';
+
+                    entries.forEach((entry, index) => {
+                        [
+                            { name: `Variantes[${index}].Couleur`, value: entry.couleur },
+                            { name: `Variantes[${index}].Taille`, value: entry.taille },
+                            { name: `Variantes[${index}].Quantite`, value: entry.quantite.toString() }
+                        ].forEach((field) => {
+                            const input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = field.name;
+                            input.value = field.value;
+                            variantBindingContainer.appendChild(input);
+                        });
+                    });
+                }
+            };
+
+            const syncComputedStock = () => {
+                const totalStock = getFlattenedVariantList()
+                    .reduce((total, entry) => total + entry.quantite, 0);
+
+                if (stockInput instanceof HTMLInputElement) {
+                    stockInput.value = totalStock.toString();
+                }
+
+                updateStockState(totalStock);
+            };
+
+            const syncVariantState = () => {
+                updateHiddenInputs();
+                syncComputedStock();
+                return applyVariantValidationState();
+            };
+
+            const buildSizeField = (labelText, inputElement) => {
+                const field = document.createElement('div');
+                field.className = 'product-form-size-field';
+
+                const label = document.createElement('label');
+                label.className = 'product-form-size-field-label';
+                label.textContent = labelText;
+
+                field.appendChild(label);
+                field.appendChild(inputElement);
+                return field;
+            };
+
+            // === Gestion des images produit ===
+            const manualImageContainer = document.getElementById('manualImageContainer');
+            const uploadedImageContainer = document.getElementById('uploadedImageContainer');
+            const addManualImageBtn = document.getElementById('addManualImageBtn');
+            const imageFilesInput = document.getElementById('imageFilesInput');
+            const manualImagesDataInput = document.getElementById('manualImagesData');
+            const uploadedImagesDataInput = document.getElementById('uploadedImagesData');
+            const productImageBindingContainer = document.getElementById('productImageBindingContainer');
+            const productImageValidationMessage = document.getElementById('productImageValidationMessage');
+            const productImageCountValue = document.getElementById('productImageCountValue');
+            const initialImageRows = @Html.Raw(initialImageRowsJson);
+            let manualImageList = [];
+            let uploadedImageList = [];
+
+            const normalizeImageUrlValue = (value) => (value || '').trim();
+            const sanitizeImageOrder = (value) => {
+                const parsedValue = Number.parseInt((value ?? '').toString(), 10);
+                return Number.isFinite(parsedValue) ? Math.max(0, parsedValue) : 0;
+            };
+            const createEmptyManualImage = (order = 0) => ({
+                url: '',
+                couleur: '',
+                ordre: order
+            });
+            const hasMeaningfulManualImage = (item) => Boolean(
+                normalizeImageUrlValue(item?.url)
+                || normalizeVariantValue(item?.couleur)
+                || sanitizeImageOrder(item?.ordre) > 0);
+            const getNormalizedManualImages = () => manualImageList.map((item) => ({
+                url: normalizeImageUrlValue(item?.url),
+                couleur: normalizeVariantValue(item?.couleur),
+                ordre: sanitizeImageOrder(item?.ordre)
+            }));
+            const getNormalizedUploadedImages = () => uploadedImageList.map((item, index) => ({
+                fileIndex: index,
+                couleur: normalizeVariantValue(item?.couleur),
+                ordre: sanitizeImageOrder(item?.ordre)
+            }));
+            const getNextImageOrder = () => {
+                const allOrders = [
+                    ...manualImageList.map((item) => sanitizeImageOrder(item?.ordre)),
+                    ...uploadedImageList.map((item) => sanitizeImageOrder(item?.ordre))
+                ];
+
+                return allOrders.length > 0 ? Math.max(...allOrders) + 1 : 0;
+            };
+            const releaseUploadedPreviewUrls = () => {
+                uploadedImageList.forEach((item) => {
+                    if (item?.previewUrl && item.previewUrl.startsWith('blob:')) {
+                        URL.revokeObjectURL(item.previewUrl);
+                    }
+                });
+            };
+            const syncFileInputWithUploads = () => {
+                if (!(imageFilesInput instanceof HTMLInputElement)) {
+                    return;
+                }
+
+                if (typeof DataTransfer === 'undefined') {
+                    if (uploadedImageList.length === 0) {
+                        imageFilesInput.value = '';
+                    }
+                    return;
+                }
+
+                const dataTransfer = new DataTransfer();
+                uploadedImageList.forEach((item) => {
+                    if (item?.file instanceof File) {
+                        dataTransfer.items.add(item.file);
+                    }
+                });
+
+                imageFilesInput.files = dataTransfer.files;
+            };
+            const updateProductImageCount = () => {
+                if (!(productImageCountValue instanceof HTMLElement)) {
+                    return;
+                }
+
+                const totalImages = getNormalizedManualImages().filter((item) => item.url).length + uploadedImageList.length;
+                productImageCountValue.textContent = totalImages.toString();
+            };
+            const getProductImageValidationState = () => {
+                const manualImages = getNormalizedManualImages();
+                const invalidUrlIndexes = new Set();
+                const duplicateIndexes = new Set();
+                const seenImageKeys = new Map();
+
+                manualImages.forEach((item, index) => {
+                    if (!hasMeaningfulManualImage(item)) {
+                        return;
+                    }
+
+                    if (!item.url) {
+                        invalidUrlIndexes.add(index);
+                        return;
+                    }
+
+                    const imageKey = `${item.url.toLowerCase()}::${item.couleur.toLowerCase()}`;
+                    if (seenImageKeys.has(imageKey)) {
+                        duplicateIndexes.add(index);
+                        duplicateIndexes.add(seenImageKeys.get(imageKey));
+                        return;
+                    }
+
+                    seenImageKeys.set(imageKey, index);
+                });
+
+                const messages = [];
+                if (invalidUrlIndexes.size > 0) {
+                    messages.push('Chaque image manuelle doit contenir une URL.');
+                }
+
+                if (duplicateIndexes.size > 0) {
+                    messages.push('Une meme URL ne peut pas etre repetee pour la meme couleur.');
+                }
+
+                return {
+                    isValid: messages.length === 0,
+                    message: messages.join(' '),
+                    invalidUrlIndexes,
+                    duplicateIndexes
+                };
+            };
+            const applyProductImageValidationState = () => {
+                const validationState = getProductImageValidationState();
+                setWarning(productImageValidationMessage, validationState.message);
+
+                if (manualImageContainer instanceof HTMLElement) {
+                    const rows = manualImageContainer.querySelectorAll('.product-form-image-row');
+                    rows.forEach((row, index) => {
+                        const urlInput = row.querySelector('[data-role="manual-image-url"]');
+                        const hasIssue = validationState.invalidUrlIndexes.has(index) || validationState.duplicateIndexes.has(index);
+                        row.classList.toggle('is-invalid', hasIssue);
+
+                        if (urlInput instanceof HTMLElement) {
+                            urlInput.classList.toggle('is-invalid', hasIssue);
+                        }
+                    });
+                }
+
+                return validationState;
+            };
+            const updateProductImageHiddenInputs = () => {
+                const meaningfulManualImages = getNormalizedManualImages().filter((item) => hasMeaningfulManualImage(item));
+
+                if (manualImagesDataInput instanceof HTMLInputElement) {
+                    manualImagesDataInput.value = meaningfulManualImages.length > 0
+                        ? JSON.stringify(meaningfulManualImages)
+                        : '';
+                }
+
+                if (uploadedImagesDataInput instanceof HTMLInputElement) {
+                    const uploadedImages = getNormalizedUploadedImages();
+                    uploadedImagesDataInput.value = uploadedImages.length > 0
+                        ? JSON.stringify(uploadedImages)
+                        : '';
+                }
+
+                if (productImageBindingContainer instanceof HTMLElement) {
+                    productImageBindingContainer.innerHTML = '';
+
+                    meaningfulManualImages.forEach((item, index) => {
+                        [
+                            { name: `ProductImages[${index}].Url`, value: item.url },
+                            { name: `ProductImages[${index}].Couleur`, value: item.couleur },
+                            { name: `ProductImages[${index}].Ordre`, value: item.ordre.toString() }
+                        ].forEach((field) => {
+                            const input = document.createElement('input');
+                            input.type = 'hidden';
+                            input.name = field.name;
+                            input.value = field.value;
+                            productImageBindingContainer.appendChild(input);
+                        });
+                    });
+                }
+            };
+            const syncProductImagesState = () => {
+                updateProductImageHiddenInputs();
+                updateProductImageCount();
+                getCurrentPreviewImageUrl = () => {
+                    const firstUploadPreview = uploadedImageList.find((item) => item?.previewUrl)?.previewUrl || '';
+                    if (firstUploadPreview) {
+                        return firstUploadPreview;
+                    }
+
+                    return getNormalizedManualImages()
+                        .map((item) => item.url)
+                        .find((url) => Boolean(url)) || '';
+                };
+                updatePreviewImage();
+                return applyProductImageValidationState();
+            };
+            const renderManualImageRows = () => {
+                if (!(manualImageContainer instanceof HTMLElement)) {
+                    return;
+                }
+
+                manualImageContainer.innerHTML = '';
+
+                manualImageList.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'product-form-image-row';
+
+                    const urlInput = document.createElement('input');
+                    urlInput.type = 'text';
+                    urlInput.className = 'form-control product-form-input';
+                    urlInput.placeholder = 'https://res.cloudinary.com/.../image.jpg';
+                    urlInput.value = item.url;
+                    urlInput.dataset.role = 'manual-image-url';
+                    urlInput.autocomplete = 'off';
+
+                    const colorInput = document.createElement('input');
+                    colorInput.type = 'text';
+                    colorInput.className = 'form-control product-form-input';
+                    colorInput.placeholder = 'Couleur associee';
+                    colorInput.value = item.couleur;
+                    colorInput.autocomplete = 'off';
+
+                    const orderInput = document.createElement('input');
+                    orderInput.type = 'number';
+                    orderInput.className = 'form-control product-form-input';
+                    orderInput.placeholder = 'Ordre';
+                    orderInput.value = sanitizeImageOrder(item.ordre).toString();
+                    orderInput.min = '0';
+                    orderInput.step = '1';
+                    orderInput.inputMode = 'numeric';
+
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'product-form-size-remove';
+                    removeButton.innerHTML = '<i class="bi bi-trash"></i>';
+                    removeButton.setAttribute('aria-label', 'Supprimer l\'image manuelle');
+                    removeButton.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        manualImageList.splice(index, 1);
+
+                        if (manualImageList.length === 0) {
+                            manualImageList.push(createEmptyManualImage());
+                        }
+
+                        renderManualImageRows();
+                        syncProductImagesState();
+                    });
+
+                    urlInput.addEventListener('input', () => {
+                        manualImageList[index].url = urlInput.value;
+                        syncProductImagesState();
+                    });
+                    urlInput.addEventListener('blur', () => {
+                        const normalizedValue = normalizeImageUrlValue(urlInput.value);
+                        manualImageList[index].url = normalizedValue;
+                        urlInput.value = normalizedValue;
+                        syncProductImagesState();
+                    });
+
+                    colorInput.addEventListener('input', () => {
+                        manualImageList[index].couleur = colorInput.value;
+                        syncProductImagesState();
+                    });
+                    colorInput.addEventListener('blur', () => {
+                        const normalizedValue = normalizeVariantValue(colorInput.value);
+                        manualImageList[index].couleur = normalizedValue;
+                        colorInput.value = normalizedValue;
+                        syncProductImagesState();
+                    });
+
+                    orderInput.addEventListener('input', () => {
+                        manualImageList[index].ordre = sanitizeImageOrder(orderInput.value);
+                        syncProductImagesState();
+                    });
+                    orderInput.addEventListener('blur', () => {
+                        const normalizedValue = sanitizeImageOrder(orderInput.value);
+                        manualImageList[index].ordre = normalizedValue;
+                        orderInput.value = normalizedValue.toString();
+                        syncProductImagesState();
+                    });
+
+                    row.appendChild(buildSizeField('URL image', urlInput));
+                    row.appendChild(buildSizeField('Couleur', colorInput));
+                    row.appendChild(buildSizeField('Ordre', orderInput));
+                    row.appendChild(removeButton);
+                    manualImageContainer.appendChild(row);
+                });
+            };
+            const renderUploadedImageRows = () => {
+                if (!(uploadedImageContainer instanceof HTMLElement)) {
+                    return;
+                }
+
+                uploadedImageContainer.innerHTML = '';
+
+                if (uploadedImageList.length === 0) {
+                    const emptyState = document.createElement('div');
+                    emptyState.className = 'product-form-media-empty';
+                    emptyState.textContent = 'Aucun fichier en attente. Utilisez le champ d\'upload pour preparer des images Cloudinary.';
+                    uploadedImageContainer.appendChild(emptyState);
+                    return;
+                }
+
+                uploadedImageList.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'product-form-upload-row';
+
+                    const preview = document.createElement('div');
+                    preview.className = 'product-form-upload-preview';
+
+                    const previewImageElement = document.createElement('img');
+                    previewImageElement.src = item.previewUrl || defaultPreviewImage;
+                    previewImageElement.alt = item.fileName || `Image ${index + 1}`;
+                    previewImageElement.onerror = () => {
+                        previewImageElement.onerror = null;
+                        previewImageElement.src = defaultPreviewImage;
+                    };
+                    preview.appendChild(previewImageElement);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'product-form-upload-meta';
+
+                    const fileName = document.createElement('div');
+                    fileName.className = 'product-form-upload-name';
+                    fileName.textContent = item.fileName || `Image ${index + 1}`;
+
+                    const fileNote = document.createElement('div');
+                    fileNote.className = 'product-form-upload-note';
+                    fileNote.textContent = 'Upload Cloudinary au moment de l\'enregistrement.';
+
+                    meta.appendChild(fileName);
+                    meta.appendChild(fileNote);
+
+                    const colorInput = document.createElement('input');
+                    colorInput.type = 'text';
+                    colorInput.className = 'form-control product-form-input';
+                    colorInput.placeholder = 'Couleur associee';
+                    colorInput.value = item.couleur;
+                    colorInput.autocomplete = 'off';
+
+                    const orderInput = document.createElement('input');
+                    orderInput.type = 'number';
+                    orderInput.className = 'form-control product-form-input';
+                    orderInput.placeholder = 'Ordre';
+                    orderInput.value = sanitizeImageOrder(item.ordre).toString();
+                    orderInput.min = '0';
+                    orderInput.step = '1';
+                    orderInput.inputMode = 'numeric';
+
+                    const removeButton = document.createElement('button');
+                    removeButton.type = 'button';
+                    removeButton.className = 'product-form-size-remove';
+                    removeButton.innerHTML = '<i class="bi bi-trash"></i>';
+                    removeButton.setAttribute('aria-label', 'Retirer le fichier');
+                    removeButton.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        const removedItem = uploadedImageList[index];
+                        if (removedItem?.previewUrl && removedItem.previewUrl.startsWith('blob:')) {
+                            URL.revokeObjectURL(removedItem.previewUrl);
+                        }
+
+                        uploadedImageList.splice(index, 1);
+                        syncFileInputWithUploads();
+                        renderUploadedImageRows();
+                        syncProductImagesState();
+                    });
+
+                    colorInput.addEventListener('input', () => {
+                        uploadedImageList[index].couleur = colorInput.value;
+                        syncProductImagesState();
+                    });
+                    colorInput.addEventListener('blur', () => {
+                        const normalizedValue = normalizeVariantValue(colorInput.value);
+                        uploadedImageList[index].couleur = normalizedValue;
+                        colorInput.value = normalizedValue;
+                        syncProductImagesState();
+                    });
+
+                    orderInput.addEventListener('input', () => {
+                        uploadedImageList[index].ordre = sanitizeImageOrder(orderInput.value);
+                        syncProductImagesState();
+                    });
+                    orderInput.addEventListener('blur', () => {
+                        const normalizedValue = sanitizeImageOrder(orderInput.value);
+                        uploadedImageList[index].ordre = normalizedValue;
+                        orderInput.value = normalizedValue.toString();
+                        syncProductImagesState();
+                    });
+
+                    row.appendChild(preview);
+                    row.appendChild(meta);
+                    row.appendChild(buildSizeField('Couleur', colorInput));
+                    row.appendChild(buildSizeField('Ordre', orderInput));
+                    row.appendChild(removeButton);
+                    uploadedImageContainer.appendChild(row);
+                });
+            };
+            const initializeProductImages = () => {
+                if (Array.isArray(initialImageRows)) {
+                    initialImageRows.forEach((image, index) => {
+                        manualImageList.push({
+                            url: normalizeImageUrlValue(image?.url),
+                            couleur: normalizeVariantValue(image?.couleur),
+                            ordre: sanitizeImageOrder(Number.isFinite(image?.ordre) ? image.ordre : index)
+                        });
+                    });
+                }
+
+                if (manualImageList.length === 0) {
+                    manualImageList.push(createEmptyManualImage());
+                }
+            };
+
+            if (addManualImageBtn instanceof HTMLElement) {
+                addManualImageBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    manualImageList.push(createEmptyManualImage(getNextImageOrder()));
+                    renderManualImageRows();
+                    syncProductImagesState();
+                });
+            }
+
+            if (imageFilesInput instanceof HTMLInputElement) {
+                imageFilesInput.addEventListener('change', () => {
+                    const selectedFiles = Array.from(imageFilesInput.files ?? []);
+                    if (selectedFiles.length === 0) {
+                        return;
+                    }
+
+                    const nextImageOrder = getNextImageOrder();
+                    selectedFiles.forEach((file, index) => {
+                        uploadedImageList.push({
+                            file,
+                            fileName: file.name,
+                            previewUrl: URL.createObjectURL(file),
+                            couleur: '',
+                            ordre: nextImageOrder + index
+                        });
+                    });
+
+                    imageFilesInput.value = '';
+                    syncFileInputWithUploads();
+                    renderUploadedImageRows();
+                    syncProductImagesState();
+                });
+            }
+
+            const getColorCardTitle = (colorValue) => {
+                const normalizedColor = normalizeVariantValue(colorValue);
+                return normalizedColor ? `Couleur : ${normalizedColor}` : 'Nouvelle couleur';
+            };
+
+            const renderVariantFields = () => {
+                if (!(tailleStockContainer instanceof HTMLElement)) {
+                    return;
+                }
+
+                tailleStockContainer.innerHTML = '';
+
+                colorGroups.forEach((group, groupIndex) => {
+                    const card = document.createElement('section');
+                    card.className = 'product-form-color-card';
+
+                    const cardHead = document.createElement('div');
+                    cardHead.className = 'product-form-color-card-head';
+
+                    const cardCopy = document.createElement('div');
+                    cardCopy.className = 'product-form-color-card-copy';
+
+                    const eyebrow = document.createElement('span');
+                    eyebrow.className = 'product-form-color-card-eyebrow';
+                    eyebrow.textContent = `Bloc ${groupIndex + 1}`;
+
+                    const title = document.createElement('div');
+                    title.className = 'product-form-color-card-title';
+                    title.textContent = getColorCardTitle(group.couleur);
+
+                    const subtitle = document.createElement('div');
+                    subtitle.className = 'product-form-color-card-subtitle';
+                    subtitle.textContent = 'Ajoutez les tailles de cette couleur et leur quantite de stock.';
+
+                    cardCopy.appendChild(eyebrow);
+                    cardCopy.appendChild(title);
+                    cardCopy.appendChild(subtitle);
+
+                    const removeColorBtn = document.createElement('button');
+                    removeColorBtn.type = 'button';
+                    removeColorBtn.className = 'product-form-size-remove product-form-color-remove';
+                    removeColorBtn.innerHTML = '<i class="bi bi-trash"></i>';
+                    removeColorBtn.setAttribute('aria-label', 'Supprimer la couleur');
+                    removeColorBtn.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        colorGroups.splice(groupIndex, 1);
+
+                        if (colorGroups.length === 0) {
+                            colorGroups.push(createEmptyColorGroup());
+                        }
+
+                        renderVariantFields();
+                        syncVariantState();
+                    });
+
+                    cardHead.appendChild(cardCopy);
+                    cardHead.appendChild(removeColorBtn);
+
+                    const colorRow = document.createElement('div');
+                    colorRow.className = 'product-form-color-row';
+
+                    const colorInput = document.createElement('input');
+                    colorInput.type = 'text';
+                    colorInput.className = 'form-control product-form-input';
+                    colorInput.placeholder = 'Ex: Blanc, Noir, Cognac';
+                    colorInput.value = group.couleur;
+                    colorInput.dataset.role = 'color-input';
+                    colorInput.autocomplete = 'off';
+
+                    colorInput.addEventListener('input', () => {
+                        colorGroups[groupIndex].couleur = colorInput.value;
+                        title.textContent = getColorCardTitle(colorInput.value);
+                        syncVariantState();
+                    });
+
+                    colorInput.addEventListener('blur', () => {
+                        const normalizedValue = normalizeVariantValue(colorInput.value);
+                        colorGroups[groupIndex].couleur = normalizedValue;
+                        colorInput.value = normalizedValue;
+                        title.textContent = getColorCardTitle(normalizedValue);
+                        syncVariantState();
+                    });
+
+                    colorRow.appendChild(buildSizeField('Couleur', colorInput));
+
+                    const sizeList = document.createElement('div');
+                    sizeList.className = 'product-form-size-list';
+
+                    group.tailles.forEach((entry, rowIndex) => {
+                        const row = document.createElement('div');
+                        row.className = 'product-form-size-row';
+
+                        const sizeInput = document.createElement('input');
+                        sizeInput.type = 'text';
+                        sizeInput.className = 'form-control product-form-input';
+                        sizeInput.placeholder = 'Ex: 40, 41, M';
+                        sizeInput.value = entry.taille;
+                        sizeInput.dataset.role = 'size-input';
+                        sizeInput.autocomplete = 'off';
+
+                        const quantityInput = document.createElement('input');
+                        quantityInput.type = 'number';
+                        quantityInput.className = 'form-control product-form-input';
+                        quantityInput.placeholder = 'Quantite';
+                        quantityInput.value = sanitizeVariantQuantity(entry.quantite).toString();
+                        quantityInput.dataset.role = 'quantity-input';
+                        quantityInput.min = '0';
+                        quantityInput.step = '1';
+                        quantityInput.inputMode = 'numeric';
+
+                        const removeSizeBtn = document.createElement('button');
+                        removeSizeBtn.type = 'button';
+                        removeSizeBtn.className = 'product-form-size-remove';
+                        removeSizeBtn.innerHTML = '<i class="bi bi-dash-lg"></i>';
+                        removeSizeBtn.setAttribute('aria-label', 'Supprimer la taille');
+                        removeSizeBtn.addEventListener('click', (event) => {
+                            event.preventDefault();
+                            colorGroups[groupIndex].tailles.splice(rowIndex, 1);
+
+                            if (colorGroups[groupIndex].tailles.length === 0) {
+                                colorGroups[groupIndex].tailles.push(createEmptySizeEntry());
+                            }
+
+                            renderVariantFields();
+                            syncVariantState();
+                        });
+
+                        sizeInput.addEventListener('input', () => {
+                            colorGroups[groupIndex].tailles[rowIndex].taille = sizeInput.value;
+                            syncVariantState();
+                        });
+
+                        sizeInput.addEventListener('blur', () => {
+                            const normalizedValue = normalizeVariantValue(sizeInput.value);
+                            colorGroups[groupIndex].tailles[rowIndex].taille = normalizedValue;
+                            sizeInput.value = normalizedValue;
+                            syncVariantState();
+                        });
+
+                        quantityInput.addEventListener('input', () => {
+                            colorGroups[groupIndex].tailles[rowIndex].quantite = sanitizeVariantQuantity(quantityInput.value);
+                            syncVariantState();
+                        });
+
+                        quantityInput.addEventListener('blur', () => {
+                            const normalizedValue = sanitizeVariantQuantity(quantityInput.value);
+                            colorGroups[groupIndex].tailles[rowIndex].quantite = normalizedValue;
+                            quantityInput.value = normalizedValue.toString();
+                            syncVariantState();
+                        });
+
+                        row.appendChild(buildSizeField('Taille', sizeInput));
+                        row.appendChild(buildSizeField('Quantite', quantityInput));
+                        row.appendChild(removeSizeBtn);
+                        sizeList.appendChild(row);
+                    });
+
+                    const cardActions = document.createElement('div');
+                    cardActions.className = 'product-form-color-card-actions';
+
+                    const addSizeBtn = document.createElement('button');
+                    addSizeBtn.type = 'button';
+                    addSizeBtn.className = 'product-form-size-add product-form-size-add-inline';
+                    addSizeBtn.innerHTML = '<i class="bi bi-plus"></i> Ajouter une taille';
+                    addSizeBtn.addEventListener('click', (event) => {
+                        event.preventDefault();
+                        colorGroups[groupIndex].tailles.push(createEmptySizeEntry());
+                        renderVariantFields();
+                        syncVariantState();
+                    });
+
+                    const cardNote = document.createElement('span');
+                    cardNote.className = 'product-form-size-note';
+                    cardNote.textContent = 'Chaque taille de cette couleur doit etre unique et posseder une quantite positive ou nulle.';
+
+                    cardActions.appendChild(addSizeBtn);
+                    cardActions.appendChild(cardNote);
+
+                    card.appendChild(cardHead);
+                    card.appendChild(colorRow);
+                    card.appendChild(sizeList);
+                    card.appendChild(cardActions);
+                    tailleStockContainer.appendChild(card);
+                });
+            };
+
+            const initializeVariantList = () => {
+                if (Array.isArray(initialVariantRows)) {
+                    const colorMap = new Map();
+
+                    initialVariantRows.forEach((variant) => {
+                        const colorValue = normalizeVariantValue(variant?.couleur);
+                        if (!colorMap.has(colorValue)) {
+                            colorMap.set(colorValue, {
+                                couleur: colorValue,
+                                tailles: []
+                            });
+                        }
+
+                        colorMap.get(colorValue).tailles.push({
+                            taille: normalizeVariantValue(variant?.taille),
+                            quantite: sanitizeVariantQuantity(variant?.quantite)
+                        });
+                    });
+
+                    colorGroups = Array.from(colorMap.values())
+                        .map((group) => ({
+                            couleur: group.couleur,
+                            tailles: group.tailles.length > 0 ? group.tailles : [createEmptySizeEntry()]
+                        }));
+                }
+
+                if (colorGroups.length === 0) {
+                    colorGroups.push(createEmptyColorGroup());
+                }
+            };
+
+            if (addColorBtn instanceof HTMLElement) {
+                addColorBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    colorGroups.push(createEmptyColorGroup());
+                    renderVariantFields();
+                    syncVariantState();
+                });
+            }
+
+            initializeVariantList();
+            renderVariantFields();
+            syncVariantState();
+            initializeProductImages();
+            renderManualImageRows();
+            renderUploadedImageRows();
+            syncProductImagesState();
+
             window.loadSubcategories(true);
             window.updateProductPreview();
+            window.addEventListener('beforeunload', releaseUploadedPreviewUrls);
         });
     })();
 </script>

@@ -8,11 +8,19 @@ namespace BoutiqueApp.Controllers
     {
         private readonly IPanierService _panierService;
         private readonly IProduitService _produitService;
+        private readonly IUserService _userService;
+        private readonly ISettingsService _settingsService;
 
-        public PanierController(IPanierService panierService, IProduitService produitService)
+        public PanierController(
+            IPanierService panierService,
+            IProduitService produitService,
+            IUserService userService,
+            ISettingsService settingsService)
         {
             _panierService = panierService;
             _produitService = produitService;
+            _userService = userService;
+            _settingsService = settingsService;
         }
 
         // GET: Panier
@@ -45,12 +53,78 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
+            produit.NormalizeInventoryData();
+
+            var couleursDisponibles = produit.GetAvailableColors();
+            var taillesDisponibles = produit.GetAvailableSizes(couleur);
+
+            if (couleursDisponibles.Count > 0)
+            {
+                if (string.IsNullOrWhiteSpace(couleur))
+                {
+                    if (couleursDisponibles.Count == 1)
+                    {
+                        couleur = couleursDisponibles[0];
+                        taillesDisponibles = produit.GetAvailableSizes(couleur);
+                    }
+                    else
+                    {
+                        TempData["Error"] = "Veuillez choisir une couleur avant d'ajouter ce produit au panier.";
+                        return RedirectToAction("Details", "Produits", new { id = produitId });
+                    }
+                }
+                else if (!couleursDisponibles.Contains(couleur.Trim(), StringComparer.OrdinalIgnoreCase))
+                {
+                    TempData["Error"] = "La couleur sélectionnée n'est pas disponible.";
+                    return RedirectToAction("Details", "Produits", new { id = produitId });
+                }
+            }
+
+            if (taillesDisponibles.Count > 0)
+            {
+                if (string.IsNullOrWhiteSpace(taille))
+                {
+                    if (taillesDisponibles.Count == 1)
+                    {
+                        taille = taillesDisponibles[0];
+                    }
+                    else
+                    {
+                        TempData["Error"] = "Veuillez choisir une taille avant d'ajouter ce produit au panier.";
+                        return RedirectToAction("Details", "Produits", new { id = produitId });
+                    }
+                }
+                else if (!taillesDisponibles.Contains(taille.Trim(), StringComparer.OrdinalIgnoreCase))
+                {
+                    TempData["Error"] = "La taille sélectionnée n'est pas disponible pour cette couleur.";
+                    return RedirectToAction("Details", "Produits", new { id = produitId });
+                }
+            }
+
+            var quantiteDemandee = quantite > 0 ? quantite : 1;
+            var panier = await _panierService.GetOrCreateAsync(userId);
+            var quantiteDejaDansPanier = panier.Items
+                .Where(item =>
+                    item.ProduitId == produitId
+                    && string.Equals(item.Couleur ?? string.Empty, couleur ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(item.Taille ?? string.Empty, taille ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                .Sum(item => item.Quantite);
+            var quantiteTotaleDemandee = quantiteDemandee + quantiteDejaDansPanier;
+            var stockDisponible = produit.GetStockForVariant(couleur, taille);
+
+            if (stockDisponible < quantiteTotaleDemandee)
+            {
+                var variantLabel = BuildVariantLabel(couleur, taille);
+                TempData["Error"] = $"Stock insuffisant pour {variantLabel}. Stock disponible: {stockDisponible}.";
+                return RedirectToAction("Details", "Produits", new { id = produitId });
+            }
+
             var item = new PanierItem
             {
                 ProduitId = produitId,
                 NomProduit = produit.Nom,
                 Prix = produit.PrixPromo ?? produit.Prix,
-                Quantite = quantite > 0 ? quantite : 1,
+                Quantite = quantiteDemandee,
                 Taille = taille,
                 Couleur = couleur,
                 Image = produit.Images.FirstOrDefault()
@@ -65,7 +139,7 @@ namespace BoutiqueApp.Controllers
         // POST: Panier/UpdateQuantity
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> UpdateQuantity(string produitId, int quantite)
+        public async Task<IActionResult> UpdateQuantity(string produitId, int quantite, string? taille, string? couleur)
         {
             var userId = HttpContext.Session.GetString("UserId");
             if (string.IsNullOrEmpty(userId))
@@ -73,14 +147,14 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Login", "Users");
             }
 
-            await _panierService.UpdateItemQuantityAsync(userId, produitId, quantite);
+            await _panierService.UpdateItemQuantityAsync(userId, produitId, quantite, taille, couleur);
             return RedirectToAction("Index");
         }
 
         // POST: Panier/Remove
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Remove(string produitId)
+        public async Task<IActionResult> Remove(string produitId, string? taille, string? couleur)
         {
             var userId = HttpContext.Session.GetString("UserId");
             if (string.IsNullOrEmpty(userId))
@@ -88,7 +162,7 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Login", "Users");
             }
 
-            await _panierService.RemoveItemAsync(userId, produitId);
+            await _panierService.RemoveItemAsync(userId, produitId, taille, couleur);
             TempData["Success"] = "Produit retiré du panier!";
             return RedirectToAction("Index");
         }
@@ -125,7 +199,50 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Index");
             }
 
-            return View(panier);
+            var checkoutViewModel = await BuildCheckoutViewModelAsync(userId, panier);
+            return View(checkoutViewModel);
+        }
+
+        internal async Task<CheckoutViewModel> BuildCheckoutViewModelAsync(
+            string userId,
+            Panier panier,
+            CheckoutViewModel? existingModel = null)
+        {
+            var settings = await _settingsService.GetSettingsAsync() ?? new Settings();
+            var user = await _userService.GetByIdAsync(userId);
+            var model = existingModel ?? new CheckoutViewModel();
+
+            model.Panier = panier;
+            model.FraisLivraison = panier.Total >= settings.MontantMinLivraisonGratuite
+                ? 0m
+                : settings.FraisLivraisonDefault;
+            model.MontantMinLivraisonGratuite = settings.MontantMinLivraisonGratuite;
+
+            if (string.IsNullOrWhiteSpace(model.Telephone) && !string.IsNullOrWhiteSpace(user?.Telephone))
+            {
+                model.Telephone = user.Telephone.Trim();
+            }
+
+            return model;
+        }
+
+        private static string BuildVariantLabel(string? couleur, string? taille)
+        {
+            var variantParts = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(couleur))
+            {
+                variantParts.Add($"la couleur {couleur.Trim()}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(taille))
+            {
+                variantParts.Add($"la taille {taille.Trim()}");
+            }
+
+            return variantParts.Count > 0
+                ? string.Join(" / ", variantParts)
+                : "ce produit";
         }
     }
 }

@@ -1081,6 +1081,38 @@
         align-items: flex-start;
     }
 
+    .product-stock-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.34rem 0.56rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .product-stock-pill.is-ok {
+        background: rgba(117, 160, 112, 0.18);
+        border-color: rgba(117, 160, 112, 0.22);
+        color: #d9efd1;
+    }
+
+    .product-stock-pill.is-low {
+        background: rgba(234, 182, 118, 0.18);
+        border-color: rgba(234, 182, 118, 0.24);
+        color: #f4d19e;
+    }
+
+    .product-stock-pill.is-out {
+        background: rgba(193, 119, 103, 0.18);
+        border-color: rgba(193, 119, 103, 0.24);
+        color: #f2c5bd;
+    }
+
     .product-card .badge.bg-primary,
     .product-card .badge.text-bg-primary {
         background: linear-gradient(135deg, #eab676 0%, #c17767 100%) !important;
@@ -1451,6 +1483,7 @@
         position: relative;
         z-index: 1;
         width: min(760px, 100%);
+        max-height: min(90vh, 44rem);
         border-radius: 30px;
         border: 1px solid rgba(31, 23, 18, 0.08);
         background: linear-gradient(180deg, #fffdfa 0%, #f5ece0 100%);
@@ -1500,7 +1533,11 @@
     .product-preview-modal-body {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
-        min-height: 24rem;
+        min-height: min(24rem, calc(90vh - 2rem));
+        max-height: calc(90vh - 2rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
     }
 
     .product-preview-modal-media {
@@ -1527,6 +1564,7 @@
         flex-direction: column;
         justify-content: center;
         gap: 0.8rem;
+        min-width: 0;
         padding: 2rem 1.8rem;
         color: var(--products-brown-deep);
     }
@@ -1608,6 +1646,7 @@
         font-size: 0.86rem;
         font-weight: 700;
         text-decoration: none;
+        align-self: flex-start;
         box-shadow: 0 16px 24px rgba(31, 23, 18, 0.14);
         transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
     }
@@ -1686,6 +1725,45 @@
 
         .products-sort-panel {
             width: 100%;
+        }
+
+        .product-preview-modal {
+            align-items: flex-start;
+            padding: 0.8rem;
+        }
+
+        .product-preview-modal-dialog {
+            width: min(34rem, 100%);
+            max-height: 90vh;
+            border-radius: 26px;
+        }
+
+        .product-preview-modal-body {
+            grid-template-columns: 1fr;
+            min-height: 0;
+            max-height: calc(90vh - 1.6rem);
+        }
+
+        .product-preview-modal-media {
+            min-height: 14.5rem;
+            padding: 1rem 1rem 0.75rem;
+        }
+
+        .product-preview-modal-media img {
+            max-height: 15rem;
+            object-fit: contain;
+        }
+
+        .product-preview-modal-copy {
+            justify-content: flex-start;
+            gap: 0.72rem;
+            padding: 1.1rem 1rem 1.2rem;
+        }
+
+        .product-preview-modal-link {
+            width: 100%;
+            justify-content: center;
+            margin-top: 0.1rem;
         }
 
         .product-card {
@@ -1826,20 +1904,33 @@
         .product-preview-modal-dialog {
             width: 100%;
             border-radius: 24px;
+            max-height: 90vh;
         }
 
         .product-preview-modal-body {
             grid-template-columns: 1fr;
             min-height: 0;
+            max-height: calc(90vh - 1.2rem);
         }
 
         .product-preview-modal-media {
-            min-height: 16rem;
-            padding: 1rem;
+            min-height: 12.8rem;
+            padding: 0.9rem 0.9rem 0.6rem;
+        }
+
+        .product-preview-modal-media img {
+            max-height: 12.5rem;
         }
 
         .product-preview-modal-copy {
-            padding: 1.2rem 1rem 1.3rem;
+            justify-content: flex-start;
+            gap: 0.66rem;
+            padding: 1rem 0.9rem 1rem;
+        }
+
+        .product-preview-modal-copy h3 {
+            font-size: clamp(1.24rem, 5vw, 1.54rem);
+            line-height: 1.16;
         }
 
         .product-preview-modal-link {
@@ -2350,8 +2441,14 @@
                             : $"{p.Prix:N2} DH";
                         var productSearchText = string.Join(" ", new[] { p.Nom, productCategory, productSubcategory, productDisplayPrice }
                             .Where(value => !string.IsNullOrWhiteSpace(value)));
-                        var hasSizeOptions = p.Tailles?.Any(value => !string.IsNullOrWhiteSpace(value)) ?? false;
-                        var hasColorOptions = p.Couleurs?.Any(value => !string.IsNullOrWhiteSpace(value)) ?? false;
+                        var hasSizeOptions = p.GetAvailableSizes().Any();
+                        var hasColorOptions = p.GetAvailableColors().Any();
+                        var stockBadgeClass = p.EstEpuise ? "is-out" : p.StockFaible ? "is-low" : "is-ok";
+                        var stockBadgeText = p.EstEpuise
+                            ? "Épuisé"
+                            : p.StockFaible
+                                ? $"Stock faible ({p.StockTotal})"
+                                : $"En stock ({p.StockTotal})";
                         var productDetailsUrl = Url.Action("Details", "Produits", new { id = p.Id }) ?? "#";
                         var isWishlisted = !string.IsNullOrWhiteSpace(productId) && initialWishlistProductIds.Contains(productId, StringComparer.Ordinal);
 
@@ -2405,6 +2502,7 @@
                                             {
                                                 <span class="badge bg-secondary">@productSubcategory</span>
                                             }
+                                            <span class="product-stock-pill @stockBadgeClass">@stockBadgeText</span>
                                         </div>
                                     </div>
 

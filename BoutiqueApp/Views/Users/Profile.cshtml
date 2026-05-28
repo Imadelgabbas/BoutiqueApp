@@ -7,129 +7,168 @@
     var hasPendingEmailChange = !string.IsNullOrWhiteSpace(Model.PendingEmail);
     var displayRole = RolePermissions.GetDisplayRoleLabel(Model.Role);
     var isSuperAdmin = RolePermissions.IsSuperAdmin(Model.Role);
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+    var firstInitial = !string.IsNullOrWhiteSpace(Model.Prenom) ? Model.Prenom.Trim()[0].ToString().ToUpperInvariant() : string.Empty;
+    var lastInitial = !string.IsNullOrWhiteSpace(Model.Nom) ? Model.Nom.Trim()[0].ToString().ToUpperInvariant() : string.Empty;
+    var profileInitials = string.IsNullOrWhiteSpace($"{firstInitial}{lastInitial}") ? "MC" : $"{firstInitial}{lastInitial}";
+    DateTime? lastPasswordChangedAt = null;
 }
 
 <style>
     .profile-page {
-        --profile-primary: #6b4a2f;
-        --profile-secondary: #8b6b4c;
-        --profile-bg: #f5f1ea;
-        --profile-header-bg: linear-gradient(90deg, #f5f1ea, #efe6dc);
+        --profile-primary: #8b4513;
+        --profile-primary-dark: #5c2d0e;
+        --profile-text: #3f3229;
+        --profile-bg: #f7f2ea;
+        --profile-header-bg:
+            radial-gradient(circle at center, rgba(255, 255, 255, 0.38), transparent 55%),
+            linear-gradient(180deg, #f5ede0 0%, #efe4d5 100%);
         --profile-accent: #c8a27a;
         --profile-border: #e0d6c8;
         --profile-soft: #e8dfd3;
-        --profile-success: #6fa36f;
-        --profile-danger: #d66a6a;
-        --profile-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --profile-success: #2e9d5b;
+        --profile-danger: #c0392b;
+        --profile-shadow: 0 14px 32px rgba(37, 23, 16, 0.08);
+        --profile-shadow-soft: 0 8px 18px rgba(37, 23, 16, 0.06);
         background: var(--profile-bg);
-        color: var(--profile-primary);
+        color: var(--profile-text);
     }
 
     .profile-header {
-        border-bottom: 1px solid var(--profile-border);
+        border-bottom: 1px solid rgba(139, 69, 19, 0.12);
         background: var(--profile-header-bg);
+        box-shadow: 0 12px 26px rgba(37, 23, 16, 0.05);
     }
 
     .profile-header-content {
-        padding: 1.5rem 0 1.35rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1.65rem 0 1.5rem;
+    }
+
+    .profile-header-avatar {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: #8b4513;
+        color: #ffffff;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        box-shadow: 0 4px 16px rgba(139, 69, 19, 0.35);
+    }
+
+    .profile-header-copy {
+        min-width: 0;
     }
 
     .profile-header h1 {
         margin: 0;
-        color: var(--profile-primary);
+        color: var(--profile-primary-dark);
         font-size: clamp(2rem, 3vw, 2.55rem);
         font-weight: 800;
         letter-spacing: 0.01em;
     }
 
-    .profile-header h1 i {
-        margin-right: 0.45rem;
-        color: var(--profile-accent);
-    }
-
     .profile-header p {
         margin: 0.45rem 0 0;
-        color: #7a6a5f;
+        color: #74675d;
         line-height: 1.65;
     }
 
     .profile-shell {
-        padding: 2rem 0 1.5rem;
+        padding: 2rem 0 1.7rem;
     }
 
     .profile-card {
-        border: 1px solid var(--profile-border);
-        border-radius: 16px;
+        border: 1px solid rgba(139, 69, 19, 0.15);
+        border-radius: 12px;
         background: #ffffff;
-        box-shadow: var(--profile-shadow);
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
         overflow: hidden;
     }
 
     .profile-card-header {
-        padding: 1rem 1.1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.95rem 1.15rem;
         border-bottom: 1px solid var(--profile-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        background: linear-gradient(90deg, #8b4513, #5c2d0e);
         color: #fffaf3;
     }
 
     .profile-card-header h4 {
         margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
         font-size: 1rem;
         font-weight: 800;
         letter-spacing: 0.04em;
     }
 
-    .profile-card-header i {
-        margin-right: 0.45rem;
+    .profile-card-header-hint {
+        color: rgba(255, 250, 243, 0.82);
+        font-size: 11px;
+        font-style: italic;
+        text-align: right;
     }
 
     .profile-card-body {
         padding: 1.35rem;
     }
 
-    .profile-alert {
+    .profile-alert-danger {
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
         border-radius: 14px;
-        border: 1px solid transparent;
-        box-shadow: var(--profile-shadow);
-    }
-
-    .profile-alert-success {
-        background: rgba(111, 163, 111, 0.12);
-        border-color: rgba(111, 163, 111, 0.28);
-        color: #557d55;
-    }
-
-    .profile-alert-danger {
         background: rgba(214, 106, 106, 0.12);
         border-color: rgba(214, 106, 106, 0.28);
         color: #9f4f4f;
+        box-shadow: var(--profile-shadow-soft);
     }
 
     .profile-form-label {
         margin-bottom: 0.5rem;
-        color: var(--profile-primary);
+        color: var(--profile-text);
         font-size: 0.8rem;
         font-weight: 800;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.5px;
         text-transform: uppercase;
+    }
+
+    .profile-name-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
     }
 
     .profile-input {
         min-height: 2.9rem;
         border: 1px solid var(--profile-border);
-        border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        border-radius: 8px;
+        background: #faf8f5;
+        color: #1a1a1a;
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
 
+    .profile-input::placeholder {
+        color: #aaa;
+    }
+
     .profile-input:focus {
-        border-color: var(--profile-accent);
-        background: #ffffff;
-        box-shadow: 0 0 0 2px rgba(200, 162, 122, 0.2);
+        border-color: #8b4513;
+        background: #faf8f5;
+        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.15);
     }
 
     .profile-readonly {
@@ -138,7 +177,7 @@
         min-height: 2.9rem;
         padding: 0.72rem 0.9rem;
         border: 1px solid var(--profile-border);
-        border-radius: 14px;
+        border-radius: 8px;
         background: #f8f3eb;
     }
 
@@ -146,23 +185,60 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 0.35rem;
         min-height: 1.9rem;
-        padding: 0.34rem 0.72rem;
+        padding: 0.38rem 0.82rem;
         border-radius: 999px;
-        background: #f3e7d7;
-        color: var(--profile-primary);
-        font-size: 0.72rem;
-        font-weight: 700;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
         letter-spacing: 0.04em;
     }
 
-    .profile-help {
+    .profile-role-badge.is-superadmin {
+        background: linear-gradient(135deg, #8b4513, #5c2d0e);
+    }
+
+    .profile-role-badge.is-client {
+        background: linear-gradient(135deg, #8d8d8d, #6f6f6f);
+    }
+
+    .profile-help,
+    .profile-role-lock {
         display: inline-flex;
         align-items: flex-start;
         gap: 0.35rem;
         margin-top: 0.45rem;
         color: #7a6a5f;
         line-height: 1.55;
+    }
+
+    .profile-email-notice {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-top: 0.7rem;
+        padding: 0.55rem 0.75rem;
+        border-left: 3px solid #8b4513;
+        border-radius: 6px;
+        background: rgba(139, 69, 19, 0.08);
+        color: #6b5848;
+        line-height: 1.55;
+    }
+
+    .profile-email-notice-icon {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #8b4513;
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 800;
+        flex-shrink: 0;
+        line-height: 1;
     }
 
     .profile-inline-note {
@@ -198,8 +274,8 @@
     }
 
     .profile-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
+        background: #5c2d0e;
+        border-color: #5c2d0e;
         color: #ffffff;
     }
 
@@ -209,48 +285,54 @@
         text-decoration: none;
         transform: translateY(-1px);
         box-shadow: var(--profile-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: #74401a;
+        border-color: #74401a;
     }
 
     .profile-btn-secondary {
-        background: #e8dfd3;
-        border-color: var(--profile-border);
-        color: var(--profile-primary);
+        background: transparent;
+        border-color: #8b4513;
+        color: #8b4513;
     }
 
     .profile-btn-secondary:hover,
     .profile-btn-secondary:focus {
-        color: var(--profile-primary);
+        color: #8b4513;
         text-decoration: none;
         transform: translateY(-1px);
         box-shadow: var(--profile-shadow);
+        background: rgba(139, 69, 19, 0.04);
     }
 
     .profile-info-box {
         margin-top: 1rem;
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
         padding: 1rem 1.05rem;
         border: 1px solid var(--profile-border);
-        border-radius: 16px;
-        background: #fffdf9;
-        box-shadow: var(--profile-shadow);
+        border-radius: 8px;
+        background: #faf8f5;
+        box-shadow: var(--profile-shadow-soft);
         color: #5e5146;
         line-height: 1.65;
     }
 
-    .profile-info-box i {
-        color: var(--profile-accent);
-        margin-right: 0.35rem;
+    .profile-info-box-icon {
+        flex-shrink: 0;
+        color: #8b4513;
     }
 
     .profile-info-box a {
-        color: var(--profile-primary);
+        color: #8b4513;
         font-weight: 700;
         text-decoration: none;
     }
 
     .profile-info-box a:hover {
-        color: var(--profile-secondary);
+        color: #8b4513;
+        text-decoration: underline;
+        text-underline-offset: 0.16rem;
     }
 
     .profile-pending-card {
@@ -266,7 +348,7 @@
     .profile-security-eyebrow {
         display: inline-block;
         margin-bottom: 0.45rem;
-        color: var(--profile-secondary);
+        color: #8b6b4c;
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.12em;
@@ -278,7 +360,7 @@
         margin: 0;
         font-size: 1.05rem;
         font-weight: 800;
-        color: var(--profile-primary);
+        color: var(--profile-text);
     }
 
     .profile-pending-card p,
@@ -298,7 +380,7 @@
         border: 1px solid var(--profile-border);
         border-radius: 16px;
         background: #fffdf9;
-        box-shadow: var(--profile-shadow);
+        box-shadow: var(--profile-shadow-soft);
     }
 
     .profile-security-top {
@@ -322,10 +404,10 @@
 
     .profile-danger-card {
         padding: 1.15rem;
-        border: 1px solid rgba(214, 106, 106, 0.24);
+        border: 1px solid rgba(192, 57, 43, 0.3);
         border-radius: 16px;
-        background: linear-gradient(180deg, rgba(248, 215, 218, 0.32) 0%, rgba(255, 253, 249, 1) 100%);
-        box-shadow: var(--profile-shadow);
+        background: rgba(192, 57, 43, 0.04);
+        box-shadow: var(--profile-shadow-soft);
     }
 
     .profile-danger-top {
@@ -339,10 +421,10 @@
     .profile-danger-eyebrow {
         display: inline-block;
         margin-bottom: 0.45rem;
-        color: #9f4f4f;
-        font-size: 0.74rem;
+        color: #c0392b;
+        font-size: 11px;
         font-weight: 800;
-        letter-spacing: 0.12em;
+        letter-spacing: 0.16em;
         text-transform: uppercase;
     }
 
@@ -351,6 +433,12 @@
         color: #842029;
         font-size: 1.05rem;
         font-weight: 800;
+    }
+
+    .profile-danger-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
     }
 
     .profile-danger-summary p {
@@ -382,24 +470,172 @@
         box-shadow: none;
     }
 
-    .profile-danger-panel {
+    .profile-success-toast {
+        position: fixed;
+        top: 1.25rem;
+        right: 1.25rem;
+        z-index: 1085;
+        min-width: min(360px, calc(100vw - 2rem));
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+        background: #f2fbf5;
+        border: 1px solid rgba(46, 157, 91, 0.22);
+        box-shadow: 0 18px 38px rgba(25, 68, 41, 0.16);
+        color: #22693e;
+        transform: translateY(-18px);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.28s ease, opacity 0.28s ease;
+    }
+
+    .profile-success-toast.is-visible {
+        transform: translateY(0);
+        opacity: 1;
+    }
+
+    .profile-success-toast-close {
+        margin-left: auto;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 1rem;
+        line-height: 1;
+    }
+
+    .profile-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 1080;
         display: none;
-        margin-top: 1rem;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(20, 17, 15, 0.58);
+        backdrop-filter: blur(6px);
+    }
+
+    .profile-modal-overlay.is-open {
+        display: flex;
+    }
+
+    .profile-modal {
+        width: min(100%, 520px);
+        border-radius: 18px;
+        background: #fffdf9;
+        border: 1px solid rgba(192, 57, 43, 0.18);
+        box-shadow: 0 30px 60px rgba(20, 17, 15, 0.28);
+        color: var(--profile-text);
+        overflow: hidden;
+    }
+
+    .profile-modal-header,
+    .profile-modal-body,
+    .profile-modal-actions {
+        padding-left: 1.2rem;
+        padding-right: 1.2rem;
+    }
+
+    .profile-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
         padding-top: 1rem;
-        border-top: 1px solid rgba(214, 106, 106, 0.24);
+        padding-bottom: 0.9rem;
+        border-bottom: 1px solid rgba(192, 57, 43, 0.12);
     }
 
-    .profile-danger-panel.is-open {
-        display: block;
+    .profile-modal-title {
+        margin: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #842029;
+        font-size: 1.06rem;
+        font-weight: 800;
     }
 
-    .profile-danger-panel .profile-help {
+    .profile-modal-close {
+        border: 0;
+        background: transparent;
         color: #7d5858;
+        font-size: 1.15rem;
+        line-height: 1;
+    }
+
+    .profile-modal-body {
+        padding-top: 1rem;
+        padding-bottom: 0.95rem;
+    }
+
+    .profile-modal-body p {
+        margin: 0 0 0.9rem;
+        color: #6d564e;
+        line-height: 1.7;
+    }
+
+    .profile-modal-label {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: var(--profile-text);
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .profile-modal-input {
+        width: 100%;
+        min-height: 2.9rem;
+        padding: 0.78rem 0.95rem;
+        border: 1px solid var(--profile-border);
+        border-radius: 8px;
+        background: #faf8f5;
+        color: var(--profile-text);
+        font: inherit;
+    }
+
+    .profile-modal-input:focus {
+        border-color: #8b4513;
+        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.15);
+        outline: none;
+    }
+
+    .profile-modal-help {
+        display: inline-flex;
+        align-items: flex-start;
+        gap: 0.35rem;
+        margin-top: 0.5rem;
+        color: #7d5858;
+        line-height: 1.55;
+    }
+
+    .profile-modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        padding-top: 0.95rem;
+        padding-bottom: 1.15rem;
+        border-top: 1px solid rgba(192, 57, 43, 0.12);
+    }
+
+    @@media (max-width: 639px) {
+        .profile-name-grid {
+            grid-template-columns: 1fr;
+            gap: 0;
+        }
     }
 
     @@media (max-width: 575px) {
         .profile-shell {
             padding-top: 1.2rem;
+        }
+
+        .profile-header-content {
+            align-items: flex-start;
         }
 
         .profile-card-body,
@@ -408,19 +644,52 @@
             padding-right: 0.95rem;
         }
 
+        .profile-card-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
         .profile-actions {
             flex-direction: column;
             align-items: stretch;
+        }
+
+        .profile-btn,
+        .profile-btn-secondary,
+        .profile-btn-danger {
+            width: 100%;
+        }
+
+        .profile-success-toast {
+            right: 0.75rem;
+            left: 0.75rem;
+            min-width: 0;
+        }
+
+        .profile-modal-actions {
+            flex-direction: column-reverse;
         }
     }
 </style>
 
 <div class="profile-page">
+    @if (!string.IsNullOrWhiteSpace(successMessage))
+    {
+        <div class="profile-success-toast" data-profile-toast role="status" aria-live="polite">
+            <span aria-hidden="true">&#9989;</span>
+            <span>@successMessage</span>
+            <button type="button" class="profile-success-toast-close" aria-label="Fermer">&times;</button>
+        </div>
+    }
+
     <div class="profile-header">
         <div class="container">
             <div class="profile-header-content">
-                <h1><i class="bi bi-person-circle"></i>Mon Profil</h1>
-                <p>G&eacute;rez vos informations personnelles dans une interface plus claire, plus douce et plus coh&eacute;rente avec Maison Cuir.</p>
+                <div class="profile-header-avatar" aria-hidden="true">@profileInitials</div>
+                <div class="profile-header-copy">
+                    <h1>Mon Profil</h1>
+                    <p>G&eacute;rez vos informations personnelles dans une interface plus claire, plus douce et plus coh&eacute;rente avec Maison Cuir.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -431,21 +700,14 @@
                 <div class="profile-card">
                     <div class="profile-card-header">
                         <h4><i class="bi bi-pencil-square"></i> Modifier Profil</h4>
+                        <span class="profile-card-header-hint">Tous les champs marques * sont obligatoires</span>
                     </div>
 
                     <div class="profile-card-body">
-                        @if (TempData["Success"] != null)
-                        {
-                            <div class="profile-alert profile-alert-success alert alert-dismissible fade show" role="alert">
-                                <i class="bi bi-check-circle"></i> @TempData["Success"]
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                            </div>
-                        }
-
-                        @if (TempData["Error"] != null)
+                        @if (!string.IsNullOrWhiteSpace(errorMessage))
                         {
                             <div class="profile-alert profile-alert-danger alert alert-dismissible fade show" role="alert">
-                                <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
+                                <i class="bi bi-exclamation-circle"></i> @errorMessage
                                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                             </div>
                         }
@@ -468,25 +730,28 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" asp-for="Id" />
 
-                            <div class="mb-3">
-                                <label class="form-label profile-form-label">Pr&eacute;nom *</label>
-                                <input type="text" class="form-control profile-input" asp-for="Prenom" required>
-                                <span asp-validation-for="Prenom" class="text-danger small"></span>
-                            </div>
+                            <div class="profile-name-grid">
+                                <div class="mb-3">
+                                    <label class="form-label profile-form-label">Pr&eacute;nom *</label>
+                                    <input type="text" class="form-control profile-input" asp-for="Prenom" required>
+                                    <span asp-validation-for="Prenom" class="text-danger small"></span>
+                                </div>
 
-                            <div class="mb-3">
-                                <label class="form-label profile-form-label">Nom *</label>
-                                <input type="text" class="form-control profile-input" asp-for="Nom" required>
-                                <span asp-validation-for="Nom" class="text-danger small"></span>
+                                <div class="mb-3">
+                                    <label class="form-label profile-form-label">Nom *</label>
+                                    <input type="text" class="form-control profile-input" asp-for="Nom" required>
+                                    <span asp-validation-for="Nom" class="text-danger small"></span>
+                                </div>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label profile-form-label">Email *</label>
                                 <input type="email" class="form-control profile-input" asp-for="Email" required>
                                 <span asp-validation-for="Email" class="text-danger small"></span>
-                                <small class="profile-inline-note">
-                                    La modification de votre email demande une verification par code avant d'etre appliquee.
-                                </small>
+                                <div class="profile-email-notice">
+                                    <span class="profile-email-notice-icon" aria-hidden="true">i</span>
+                                    <span>La modification de votre email d&eacute;clenche une v&eacute;rification par code avant d'&ecirc;tre appliqu&eacute;e.</span>
+                                </div>
                             </div>
 
                             <div class="mb-3">
@@ -524,10 +789,16 @@
                             <div class="mb-4">
                                 <label class="form-label profile-form-label">R&ocirc;le</label>
                                 <div class="profile-readonly">
-                                    <span class="profile-role-badge">@displayRole</span>
+                                    <span class="profile-role-badge @(isSuperAdmin ? "is-superadmin" : "is-client")">
+                                        @if (isSuperAdmin)
+                                        {
+                                            <span aria-hidden="true">&#128081;</span>
+                                        }
+                                        @displayRole
+                                    </span>
                                 </div>
-                                <small class="profile-help">
-                                    <i class="bi bi-info-circle"></i>
+                                <small class="profile-role-lock">
+                                    <span aria-hidden="true">&#128274;</span>
                                     Votre r&ocirc;le ne peut pas &ecirc;tre modifi&eacute;.
                                 </small>
                             </div>
@@ -550,11 +821,16 @@
                             <div class="profile-security-card">
                                 <div class="profile-security-top">
                                     <div class="profile-security-summary">
-                                        <span class="profile-security-eyebrow">Securite du compte</span>
+                                        <span class="profile-security-eyebrow"><span aria-hidden="true">&#128737;</span> Securite du compte</span>
                                         <h5>Changer le mot de passe</h5>
+                                        @if (lastPasswordChangedAt.HasValue)
+                                        {
+                                            var daysSincePasswordChange = Math.Max(0, (DateTime.Now.Date - lastPasswordChangedAt.Value.Date).Days);
+                                            <p class="mb-0 small text-muted">Derniere modification : il y a @daysSincePasswordChange jour@(daysSincePasswordChange > 1 ? "s" : string.Empty)</p>
+                                        }
                                     </div>
                                     <button type="button" class="profile-btn" data-password-toggle aria-expanded="@(openPasswordPanel ? "true" : "false")">
-                                        <i class="bi bi-key"></i> Changer le mot de passe
+                                        <span aria-hidden="true">&#128273;</span> Changer le mot de passe
                                     </button>
                                 </div>
 
@@ -602,62 +878,80 @@
                             <div class="profile-danger-top">
                                 <div class="profile-danger-summary">
                                     <span class="profile-danger-eyebrow">Zone sensible</span>
-                                    <h5>Supprimer mon compte</h5>
+                                    <h5 class="profile-danger-title"><span aria-hidden="true">&#9888;</span> Supprimer mon compte</h5>
                                     <p>La suppression efface votre compte et vous d&eacute;connecte imm&eacute;diatement. Cette action est d&eacute;finitive.</p>
                                 </div>
-                                <button type="button" class="profile-btn profile-btn-danger" data-delete-toggle aria-expanded="@(openDeletePanel ? "true" : "false")" @(isSuperAdmin ? "disabled" : null)>
+                                <button type="button" class="profile-btn profile-btn-danger" data-delete-toggle aria-expanded="false" @(isSuperAdmin ? "disabled" : null)>
                                     <i class="bi bi-trash"></i> Supprimer mon compte
                                 </button>
                             </div>
 
-                            <div id="profile-delete-panel" class="profile-danger-panel@(openDeletePanel ? " is-open" : string.Empty)">
-                                @if (isSuperAdmin)
-                                {
-                                    <small class="profile-help">
-                                        <i class="bi bi-shield-lock"></i>
-                                        Un compte SuperAdmin ne peut pas &ecirc;tre supprim&eacute; depuis cette interface.
-                                    </small>
-                                }
-                                else
-                                {
-                                    <form asp-action="DeleteOwnAccount" method="post">
-                                        @Html.AntiForgeryToken()
-
-                                        <div class="mb-3">
-                                            <label class="form-label profile-form-label">Mot de passe actuel</label>
-                                            <input type="password" name="currentPassword" class="form-control profile-input" autocomplete="current-password" required>
-                                        </div>
-
-                                        <div class="mb-4">
-                                            <small class="profile-help">
-                                                <i class="bi bi-exclamation-octagon"></i>
-                                                Confirmez votre mot de passe actuel pour supprimer votre compte en toute s&eacute;curit&eacute;.
-                                            </small>
-                                        </div>
-
-                                        <div class="profile-actions">
-                                            <button type="submit" class="profile-btn profile-btn-danger">
-                                                <i class="bi bi-trash"></i> Confirmer la suppression
-                                            </button>
-                                            <button type="button" class="profile-btn-secondary" data-delete-cancel>
-                                                <i class="bi bi-x-lg"></i> Annuler
-                                            </button>
-                                        </div>
-                                    </form>
-                                }
-                            </div>
+                            @if (isSuperAdmin)
+                            {
+                                <small class="profile-help">
+                                    <i class="bi bi-shield-lock"></i>
+                                    Un compte SuperAdmin ne peut pas &ecirc;tre supprim&eacute; depuis cette interface.
+                                </small>
+                            }
                         </div>
                     </div>
                 </div>
 
                 <div class="profile-info-box">
-                    <i class="bi bi-shield-check"></i>
-                    <strong>S&eacute;curit&eacute; :</strong> Le changement de mot de passe exige toujours votre mot de passe actuel, et toute nouvelle adresse email doit &ecirc;tre verifi&eacute;e avant d'&ecirc;tre appliqu&eacute;e. Pour toute aide suppl&eacute;mentaire,
-                    <a href="/SupportTicket/Create">contactez le support</a>.
+                    <span class="profile-info-box-icon" aria-hidden="true">&#128274;</span>
+                    <div>
+                        <strong>S&eacute;curit&eacute; :</strong> Le changement de mot de passe exige toujours votre mot de passe actuel, et toute nouvelle adresse email doit &ecirc;tre v&eacute;rifi&eacute;e avant d'&ecirc;tre appliqu&eacute;e. Pour toute aide suppl&eacute;mentaire,
+                        <a href="mailto:support@maisoncuir.com">contactez le support</a>.
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+
+    @if (!isSuperAdmin)
+    {
+        <div class="profile-modal-overlay@(openDeletePanel ? " is-open" : string.Empty)" id="profile-delete-modal" aria-hidden="@(openDeletePanel ? "false" : "true")">
+            <div class="profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-delete-modal-title">
+                <div class="profile-modal-header">
+                    <h5 id="profile-delete-modal-title" class="profile-modal-title">
+                        <span aria-hidden="true">&#9888;</span>
+                        Confirmer la suppression
+                    </h5>
+                    <button type="button" class="profile-modal-close" data-delete-close aria-label="Fermer">&times;</button>
+                </div>
+
+                <form asp-action="DeleteOwnAccount" method="post" id="profile-delete-form">
+                    @Html.AntiForgeryToken()
+                    <div class="profile-modal-body">
+                        <p>Cette action est irr&eacute;versible.<br />Votre compte et toutes vos donn&eacute;es seront d&eacute;finitivement supprim&eacute;s.</p>
+
+                        <div class="mb-3">
+                            <label class="profile-modal-label" for="profileDeleteConfirmInput">Tapez "SUPPRIMER" pour confirmer</label>
+                            <input id="profileDeleteConfirmInput" type="text" class="profile-modal-input" autocomplete="off" />
+                        </div>
+
+                        <div class="mb-0">
+                            <label class="profile-modal-label" for="profileDeletePasswordInput">Mot de passe actuel</label>
+                            <input id="profileDeletePasswordInput" type="password" name="currentPassword" class="profile-modal-input" autocomplete="current-password" required />
+                            <small class="profile-modal-help">
+                                <span aria-hidden="true">&#128274;</span>
+                                Votre mot de passe reste requis pour conserver la s&eacute;curit&eacute; actuelle du compte.
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="profile-modal-actions">
+                        <button type="button" class="profile-btn-secondary" data-delete-cancel>
+                            <i class="bi bi-x-lg"></i> Annuler
+                        </button>
+                        <button type="submit" class="profile-btn profile-btn-danger" id="profileDeleteSubmitButton" disabled>
+                            <i class="bi bi-trash"></i> Supprimer d&eacute;finitivement
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
 </div>
 
 <script>
@@ -665,9 +959,14 @@
         const panel = document.getElementById('profile-password-panel');
         const toggleButton = document.querySelector('[data-password-toggle]');
         const cancelButton = document.querySelector('[data-password-cancel]');
-        const deletePanel = document.getElementById('profile-delete-panel');
         const deleteToggleButton = document.querySelector('[data-delete-toggle]');
-        const deleteCancelButton = document.querySelector('[data-delete-cancel]');
+        const deleteModal = document.getElementById('profile-delete-modal');
+        const deleteCloseButtons = document.querySelectorAll('[data-delete-close], [data-delete-cancel]');
+        const deleteConfirmInput = document.getElementById('profileDeleteConfirmInput');
+        const deletePasswordInput = document.getElementById('profileDeletePasswordInput');
+        const deleteSubmitButton = document.getElementById('profileDeleteSubmitButton');
+        const successToast = document.querySelector('[data-profile-toast]');
+        const successToastClose = document.querySelector('.profile-success-toast-close');
 
         if (panel && toggleButton) {
             const syncExpanded = () => {
@@ -689,24 +988,93 @@
             syncExpanded();
         }
 
-        if (deletePanel && deleteToggleButton) {
-            const syncDeleteExpanded = () => {
-                deleteToggleButton.setAttribute('aria-expanded', deletePanel.classList.contains('is-open') ? 'true' : 'false');
+        if (deleteModal && deleteToggleButton) {
+            const deleteModalInitiallyOpen = deleteModal.classList.contains('is-open');
+
+            const syncDeleteState = () => {
+                const isOpen = deleteModal.classList.contains('is-open');
+                deleteToggleButton.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                deleteModal.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+            };
+
+            const syncDeleteSubmitState = () => {
+                if (!deleteConfirmInput || !deleteSubmitButton) {
+                    return;
+                }
+
+                const isPhraseValid = deleteConfirmInput.value === 'SUPPRIMER';
+                const hasPassword = deletePasswordInput ? deletePasswordInput.value.trim().length > 0 : true;
+                deleteSubmitButton.disabled = !(isPhraseValid && hasPassword);
+            };
+
+            const openDeleteModal = () => {
+                deleteModal.classList.add('is-open');
+                syncDeleteState();
+                syncDeleteSubmitState();
+                window.requestAnimationFrame(() => {
+                    if (deleteConfirmInput) {
+                        deleteConfirmInput.focus();
+                    }
+                });
+            };
+
+            const closeDeleteModal = () => {
+                deleteModal.classList.remove('is-open');
+                syncDeleteState();
             };
 
             deleteToggleButton.addEventListener('click', () => {
-                deletePanel.classList.toggle('is-open');
-                syncDeleteExpanded();
+                openDeleteModal();
             });
 
-            if (deleteCancelButton) {
-                deleteCancelButton.addEventListener('click', () => {
-                    deletePanel.classList.remove('is-open');
-                    syncDeleteExpanded();
+            deleteCloseButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    closeDeleteModal();
                 });
+            });
+
+            deleteModal.addEventListener('click', (event) => {
+                if (event.target === deleteModal) {
+                    closeDeleteModal();
+                }
+            });
+
+            if (deleteConfirmInput) {
+                deleteConfirmInput.addEventListener('input', syncDeleteSubmitState);
             }
 
-            syncDeleteExpanded();
+            if (deletePasswordInput) {
+                deletePasswordInput.addEventListener('input', syncDeleteSubmitState);
+            }
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && deleteModal.classList.contains('is-open')) {
+                    closeDeleteModal();
+                }
+            });
+
+            syncDeleteState();
+            syncDeleteSubmitState();
+
+            if (deleteModalInitiallyOpen) {
+                openDeleteModal();
+            }
+        }
+
+        if (successToast) {
+            const hideToast = () => {
+                successToast.classList.remove('is-visible');
+            };
+
+            window.requestAnimationFrame(() => {
+                successToast.classList.add('is-visible');
+            });
+
+            window.setTimeout(hideToast, 3000);
+
+            if (successToastClose) {
+                successToastClose.addEventListener('click', hideToast);
+            }
         }
     })();
 </script>

@@ -10,6 +10,8 @@
     var userCount = users.Count(u => RolePermissions.IsStandardUser(u.Role));
     var adminCount = users.Count(u => RolePermissions.IsAdmin(u.Role));
     var superAdminCount = users.Count(u => RolePermissions.IsSuperAdmin(u.Role));
+    var showCityColumn = users.Any(u => !string.IsNullOrWhiteSpace(u.Ville));
+    var usersTableColumnCount = showCityColumn ? 8 : 7;
 
     string GetRoleBadgeClass(BoutiqueApp.Models.User user) => RolePermissions.NormalizeRoleForStorage(user.Role) switch
     {
@@ -77,26 +79,30 @@
         width: 100%;
         height: 100%;
         padding: 1rem;
-        border: 1px solid var(--users-border);
+        border: 1px solid rgba(0, 0, 0, 0.06);
         border-radius: 16px;
         background: #ffffff;
         box-shadow: var(--users-shadow);
         text-align: left;
         appearance: none;
         cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
     }
 
     .users-stat-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
-        border-color: var(--users-accent);
+        border-color: rgba(139, 69, 19, 0.2);
+    }
+
+    .users-stat-card:hover .users-stat-icon {
+        transform: translateY(-1px);
     }
 
     .users-stat-card.is-active {
-        border-color: rgba(200, 162, 122, 0.78);
-        box-shadow: 0 14px 28px rgba(107, 74, 47, 0.1);
-        background: linear-gradient(180deg, #fffdf9 0%, #f7efe5 100%);
+        border-color: rgba(0, 0, 0, 0.06);
+        box-shadow: var(--users-shadow);
+        background: #ffffff;
     }
 
     .users-stat-top {
@@ -111,12 +117,31 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 2.8rem;
-        height: 2.8rem;
-        border-radius: 999px;
-        background: #f3e7d7;
-        color: var(--users-primary);
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
         font-size: 1.05rem;
+        transition: transform 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .users-stat-icon-total {
+        background: rgba(139, 69, 19, 0.12);
+        color: #8B4513;
+    }
+
+    .users-stat-icon-user {
+        background: rgba(52, 152, 219, 0.12);
+        color: #2980b9;
+    }
+
+    .users-stat-icon-admin {
+        background: rgba(155, 89, 182, 0.12);
+        color: #8e44ad;
+    }
+
+    .users-stat-icon-superadmin {
+        background: rgba(231, 76, 60, 0.12);
+        color: #c0392b;
     }
 
     .users-stat-label {
@@ -218,7 +243,7 @@
     }
 
     .users-row-self td:first-child {
-        box-shadow: inset 4px 0 0 var(--users-accent);
+        box-shadow: inset 3px 0 0 #8B4513;
     }
 
     .users-row-self:hover td {
@@ -235,26 +260,33 @@
         display: inline-flex;
         align-items: center;
         width: fit-content;
-        min-height: 1.75rem;
-        padding: 0.25rem 0.65rem;
+        gap: 0.3rem;
+        min-height: 1.55rem;
+        padding: 0.12rem 0.5rem;
         border-radius: 999px;
-        background: #f6eee3;
-        color: var(--users-secondary);
-        font-size: 0.7rem;
-        font-weight: 800;
+        border: 1px solid rgba(139, 69, 19, 0.2);
+        background: rgba(139, 69, 19, 0.1);
+        color: #8B4513;
+        font-size: 10px;
+        font-weight: 600;
         letter-spacing: 0.06em;
         text-transform: uppercase;
     }
 
     .users-self-note i {
-        margin-right: 0.3rem;
-        color: var(--users-accent);
+        color: #8B4513;
+    }
+
+    .users-city-placeholder {
+        color: #bbb;
+        font-size: 12px;
     }
 
     .users-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 0.32rem;
         min-height: 1.9rem;
         padding: 0.34rem 0.72rem;
         border-radius: 999px;
@@ -265,46 +297,48 @@
     }
 
     .users-badge-user {
-        background: #e8dfd3;
-        color: var(--users-primary);
+        background: rgba(52, 152, 219, 0.12);
+        color: #2471a3;
+        border: 1px solid rgba(41, 128, 185, 0.25);
     }
 
     .users-badge-admin {
-        background: #f3e7d7;
-        color: var(--users-primary);
+        background: rgba(155, 89, 182, 0.15);
+        color: #7d3c98;
+        border: 1px solid rgba(155, 89, 182, 0.3);
     }
 
     .users-badge-superadmin {
-        background: linear-gradient(135deg, #f6ead7 0%, #e9cfaa 100%);
-        border: 1px solid rgba(200, 162, 122, 0.45);
-        color: #7a5939;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+        background: rgba(231, 76, 60, 0.12);
+        border: 1px solid rgba(192, 57, 43, 0.25);
+        color: #c0392b;
         gap: 0.35rem;
     }
 
     .users-table-tools {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
+        display: grid;
+        gap: 12px;
         padding: 1rem 1.05rem;
         border-bottom: 1px solid var(--users-border);
         background: linear-gradient(180deg, #fffdf9 0%, #f8f2ea 100%);
     }
 
     .users-tools-group {
-        display: flex;
-        flex: 1 1 38rem;
-        flex-wrap: wrap;
-        gap: 0.75rem;
+        display: grid;
+        gap: 12px;
+    }
+
+    .users-filters-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(180px, 220px)) minmax(0, 1fr);
         align-items: center;
+        gap: 12px;
     }
 
     .users-search-wrap {
         position: relative;
-        flex: 1 1 18rem;
-        min-width: 16rem;
+        width: 100%;
+        min-width: 0;
     }
 
     .users-search-icon {
@@ -335,6 +369,14 @@
     .users-filter-select {
         min-width: 10.5rem;
         padding: 0.72rem 2.4rem 0.72rem 0.95rem;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3.25 5.25 7 9l3.75-3.75' fill='none' stroke='%236b4a2f' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.7'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 0.95rem center;
+        background-size: 0.9rem;
     }
 
     .users-search-input:focus,
@@ -350,6 +392,7 @@
         align-items: center;
         justify-content: flex-end;
         flex: 0 0 auto;
+        min-width: 0;
     }
 
     .users-results-chip {
@@ -369,13 +412,26 @@
     }
 
     .users-badge-active {
-        background: #e6f4ea;
-        color: #2e7d32;
+        background: rgba(39, 174, 96, 0.12);
+        color: #1e8449;
+        border: 1px solid rgba(39, 174, 96, 0.2);
     }
 
     .users-badge-inactive {
-        background: #f8d7da;
-        color: #842029;
+        background: rgba(192, 57, 43, 0.1);
+        color: #922b21;
+        border: 1px solid rgba(192, 57, 43, 0.18);
+    }
+
+    .users-badge-suspended {
+        background: rgba(243, 156, 18, 0.12);
+        color: #b7770d;
+        border: 1px solid rgba(243, 156, 18, 0.22);
+    }
+
+    .users-status-dot {
+        font-size: 0.56rem;
+        line-height: 1;
     }
 
     .users-actions {
@@ -431,11 +487,11 @@
         max-width: min(18rem, calc(100vw - 1.5rem));
         max-height: min(24rem, calc(100vh - 6rem));
         overflow-y: auto;
-        padding: 0.5rem;
+        padding: 0.4rem;
         border: 1px solid var(--users-border);
-        border-radius: 18px;
-        background: #fffdf9;
-        box-shadow: 0 24px 42px rgba(41, 28, 18, 0.16);
+        border-radius: 10px;
+        background: #ffffff;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
         z-index: 20000;
         display: none;
         opacity: 0;
@@ -473,9 +529,9 @@
         align-items: center;
         gap: 0.72rem;
         width: 100%;
-        padding: 0.76rem 0.88rem;
+        padding: 10px 16px;
         border: 0;
-        border-radius: 13px;
+        border-radius: 8px;
         background: transparent;
         color: #4f4339;
         font-size: 0.82rem;
@@ -496,7 +552,7 @@
 
     .users-action-item:hover,
     .users-action-item:focus {
-        background: rgba(139, 107, 76, 0.12);
+        background: #faf8f5;
         color: var(--users-primary);
         text-decoration: none;
         transform: translateX(1px);
@@ -507,13 +563,13 @@
     }
 
     .users-action-item-danger {
-        color: #842029;
+        color: #c0392b;
     }
 
     .users-action-item-danger:hover,
     .users-action-item-danger:focus {
-        background: rgba(214, 106, 106, 0.12);
-        color: #842029;
+        background: rgba(192,57,43,0.06);
+        color: #c0392b;
     }
 
     .users-action-divider {
@@ -611,6 +667,40 @@
         line-height: 1.5;
     }
 
+    .users-muted-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: #8B4513;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .users-muted-link:hover,
+    .users-muted-link:focus {
+        color: #8B4513;
+        text-decoration: underline;
+        text-underline-offset: 0.16rem;
+    }
+
+    .users-btn-profile-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: #8B4513;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+    }
+
+    .users-btn-profile-link:hover,
+    .users-btn-profile-link:focus {
+        color: #8B4513;
+        text-decoration: underline;
+        text-underline-offset: 0.16rem;
+    }
+
     .users-empty {
         padding: 2rem 1.2rem;
         text-align: center;
@@ -650,9 +740,39 @@
         font-size: 1.7rem;
     }
 
+    .users-no-results-reset {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        color: #8B4513;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .users-no-results-reset:hover,
+    .users-no-results-reset:focus {
+        color: #8B4513;
+        text-decoration: underline;
+        text-underline-offset: 0.16rem;
+    }
+
+    .users-btn-dashboard {
+        border: 1px solid rgba(139, 69, 19, 0.3);
+        background: rgba(255, 255, 255, 0.92);
+    }
+
+    .users-btn-dashboard:hover,
+    .users-btn-dashboard:focus {
+        background: rgba(139, 69, 19, 0.06);
+        border-color: #8B4513;
+        color: #8B4513;
+    }
+
     .users-modal .modal-content {
         border: 1px solid var(--users-border);
-        border-radius: 20px;
+        border-radius: 10px;
         background: #fffdf9;
         box-shadow: 0 18px 45px rgba(41, 28, 18, 0.16);
     }
@@ -703,6 +823,129 @@
         display: none;
     }
 
+    .users-delete-modal[hidden] {
+        display: none !important;
+    }
+
+    .users-delete-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 20050;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+    }
+
+    .users-delete-modal__backdrop {
+        position: absolute;
+        inset: 0;
+        background: rgba(30, 20, 14, 0.58);
+        backdrop-filter: blur(8px);
+    }
+
+    .users-delete-modal__dialog {
+        position: relative;
+        width: min(100%, 33rem);
+        border: 1px solid rgba(192, 57, 43, 0.18);
+        border-radius: 18px;
+        background: linear-gradient(180deg, #fffdf9 0%, #faf4ec 100%);
+        box-shadow: 0 24px 48px rgba(28, 18, 12, 0.22);
+        overflow: hidden;
+    }
+
+    .users-delete-modal__header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.15rem 1.2rem 1rem;
+        border-bottom: 1px solid rgba(139, 69, 19, 0.12);
+    }
+
+    .users-delete-modal__eyebrow {
+        margin: 0 0 0.3rem;
+        color: #c0392b;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .users-delete-modal__title {
+        margin: 0;
+        color: #4f2a1a;
+        font-size: 1.08rem;
+        font-weight: 800;
+    }
+
+    .users-delete-modal__close {
+        flex: 0 0 auto;
+        width: 2.3rem;
+        height: 2.3rem;
+        border: 1px solid rgba(139, 69, 19, 0.18);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.88);
+        color: #6b4a2f;
+        font-size: 1rem;
+    }
+
+    .users-delete-modal__body {
+        padding: 1rem 1.2rem 1.2rem;
+        color: #5c4f45;
+    }
+
+    .users-delete-modal__body p {
+        margin: 0 0 0.85rem;
+        line-height: 1.7;
+    }
+
+    .users-delete-modal__target {
+        color: #4f2a1a;
+        font-weight: 800;
+    }
+
+    .users-delete-modal__field {
+        display: grid;
+        gap: 0.45rem;
+        margin-top: 1rem;
+    }
+
+    .users-delete-modal__label {
+        color: #6b4a2f;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .users-delete-modal__input {
+        width: 100%;
+        min-height: 2.9rem;
+        padding: 0.72rem 0.9rem;
+        border: 1px solid rgba(139, 69, 19, 0.18);
+        border-radius: 12px;
+        background: #fff;
+        color: #3d3128;
+    }
+
+    .users-delete-modal__input:focus {
+        border-color: #8B4513;
+        box-shadow: 0 0 0 0.2rem rgba(139, 69, 19, 0.12);
+        outline: none;
+    }
+
+    .users-delete-modal__actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        padding: 0 1.2rem 1.2rem;
+    }
+
+    body.users-delete-modal-open {
+        overflow: hidden;
+    }
+
     @@keyframes users-spin {
         to {
             transform: rotate(360deg);
@@ -712,6 +955,10 @@
     @@media (max-width: 767px) {
         .users-table-tools {
             align-items: stretch;
+        }
+
+        .users-filters-row {
+            grid-template-columns: 1fr;
         }
 
         .users-tools-meta {
@@ -730,11 +977,27 @@
             min-width: min(16rem, calc(100vw - 1.5rem));
             max-width: calc(100vw - 1.5rem);
         }
+
+        .users-delete-modal__actions {
+            flex-direction: column-reverse;
+        }
+
+        .users-delete-modal__actions .users-btn,
+        .users-delete-modal__actions .users-btn-secondary,
+        .users-delete-modal__actions .users-btn-danger {
+            width: 100%;
+        }
     }
 
     @@media (max-width: 575px) {
         .users-shell {
             padding-top: 0.8rem;
+        }
+
+        .users-search-wrap,
+        .users-filter-select,
+        .users-results-chip {
+            width: 100%;
         }
 
         .users-table thead th,
@@ -756,7 +1019,7 @@
             <div class="col-md-3 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter is-active" data-users-stat-filter="all" aria-pressed="true">
                     <div class="users-stat-top">
-                        <span class="users-stat-icon"><i class="bi bi-person-lines-fill"></i></span>
+                        <span class="users-stat-icon users-stat-icon-total"><i class="bi bi-person-lines-fill"></i></span>
                         <span class="users-stat-label">Total</span>
                     </div>
                     <p class="users-stat-value">@totalUsers</p>
@@ -765,7 +1028,7 @@
             <div class="col-md-3 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="user" aria-pressed="false">
                     <div class="users-stat-top">
-                        <span class="users-stat-icon"><i class="bi bi-person"></i></span>
+                        <span class="users-stat-icon users-stat-icon-user"><i class="bi bi-person"></i></span>
                         <span class="users-stat-label">Users</span>
                     </div>
                     <p class="users-stat-value">@userCount</p>
@@ -774,7 +1037,7 @@
             <div class="col-md-3 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="admin" aria-pressed="false">
                     <div class="users-stat-top">
-                        <span class="users-stat-icon"><i class="bi bi-shield-check"></i></span>
+                        <span class="users-stat-icon users-stat-icon-admin"><i class="bi bi-shield-check"></i></span>
                         <span class="users-stat-label">Admins</span>
                     </div>
                     <p class="users-stat-value">@adminCount</p>
@@ -783,7 +1046,7 @@
             <div class="col-md-3 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="superadmin" aria-pressed="false">
                     <div class="users-stat-top">
-                        <span class="users-stat-icon"><i class="bi bi-stars"></i></span>
+                        <span class="users-stat-icon users-stat-icon-superadmin"><i class="bi bi-stars"></i></span>
                         <span class="users-stat-label">SuperAdmins</span>
                     </div>
                     <p class="users-stat-value">@superAdminCount</p>
@@ -817,25 +1080,27 @@
                             <input type="search" class="form-control users-search-input" placeholder="Rechercher par nom ou email" aria-label="Rechercher un utilisateur" data-users-search />
                         </div>
 
-                        <select class="form-select users-filter-select" aria-label="Filtrer par role" data-users-role-filter>
-                            <option value="all">Tous les roles</option>
-                            <option value="user">User</option>
-                            <option value="admin">Admin</option>
-                            <option value="superadmin">SuperAdmin</option>
-                        </select>
+                        <div class="users-filters-row">
+                            <select class="form-select users-filter-select" aria-label="Filtrer par role" data-users-role-filter>
+                                <option value="all">Tous les roles</option>
+                                <option value="user">User</option>
+                                <option value="admin">Admin</option>
+                                <option value="superadmin">SuperAdmin</option>
+                            </select>
 
-                        <select class="form-select users-filter-select" aria-label="Filtrer par statut" data-users-status-filter>
-                            <option value="all">Tous les statuts</option>
-                            <option value="active">Actif</option>
-                            <option value="suspended">Suspendu</option>
-                        </select>
-                    </div>
+                            <select class="form-select users-filter-select" aria-label="Filtrer par statut" data-users-status-filter>
+                                <option value="all">Tous les statuts</option>
+                                <option value="active">Actif</option>
+                                <option value="suspended">Suspendu</option>
+                            </select>
 
-                    <div class="users-tools-meta">
-                        <span class="users-results-chip">
-                            <i class="bi bi-funnel"></i>
-                            <span><span data-users-visible-count>@totalUsers</span> / @totalUsers visibles</span>
-                        </span>
+                            <div class="users-tools-meta">
+                                <span class="users-results-chip">
+                                    <i class="bi bi-funnel"></i>
+                                    <span><span data-users-visible-count>@totalUsers</span> / @totalUsers visibles</span>
+                                </span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -846,7 +1111,10 @@
                                 <th>Nom</th>
                                 <th>Email</th>
                                 <th>T&eacute;l&eacute;phone</th>
-                                <th>Ville</th>
+                                @if (showCityColumn)
+                                {
+                                    <th>Ville</th>
+                                }
                                 <th>R&ocirc;le</th>
                                 <th>Statut</th>
                                 <th>Inscription</th>
@@ -871,18 +1139,30 @@
                                             <strong>@user.Prenom @user.Nom</strong>
                                             @if (isSelf)
                                             {
-                                                <span class="users-self-note"><i class="bi bi-person-check"></i>Votre compte</span>
+                                                <span class="users-self-note"><i class="bi bi-person-circle"></i>Votre compte</span>
                                             }
                                         </div>
                                     </td>
                                     <td>@user.Email</td>
                                     <td>@(user.Telephone ?? "-")</td>
-                                    <td>@(user.Ville ?? "-")</td>
+                                    @if (showCityColumn)
+                                    {
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(user.Ville))
+                                            {
+                                                @user.Ville
+                                            }
+                                            else
+                                            {
+                                                <span class="users-city-placeholder">Non renseign&eacute;e</span>
+                                            }
+                                        </td>
+                                    }
                                     <td>
                                         <span class="users-badge @GetRoleBadgeClass(user)">
                                             @if (normalizedRole == RolePermissions.SuperAdminRole)
                                             {
-                                                <i class="bi bi-stars"></i>
+                                                <span aria-hidden="true">&#128081;</span>
                                             }
                                             @RolePermissions.GetDisplayRoleLabel(normalizedRole)
                                         </span>
@@ -890,11 +1170,11 @@
                                     <td>
                                         @if (user.Actif)
                                         {
-                                            <span class="users-badge users-badge-active">Actif</span>
+                                            <span class="users-badge users-badge-active"><span class="users-status-dot" aria-hidden="true">&#9679;</span>Actif</span>
                                         }
                                         else
                                         {
-                                            <span class="users-badge users-badge-inactive">Suspendu</span>
+                                            <span class="users-badge users-badge-suspended"><span class="users-status-dot" aria-hidden="true">&#9679;</span>Suspendu</span>
                                         }
                                     </td>
                                     <td>@user.DateCreation.ToString("dd/MM/yyyy")</td>
@@ -908,22 +1188,22 @@
                                                 <div class="users-action-dropdown" data-users-menu>
                                                 @if (canEdit)
                                                 {
-                                                    <a asp-action="Edit" asp-route-id="@user.Id" class="users-action-item" title="Modifier">
-                                                        <i class="bi bi-pencil"></i> Modifier
+                                                    <a asp-action="Edit" asp-route-id="@user.Id" class="users-action-item" title="Voir le profil">
+                                                        <i class="bi bi-eye"></i> Voir le profil
                                                     </a>
                                                 }
 
                                                 @if (canPromote)
                                                 {
                                                     <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#promote-modal-@user.Id">
-                                                        <i class="bi bi-shield-plus"></i> Promouvoir en Admin
+                                                        <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
                                                     </button>
                                                 }
 
                                                 @if (canDemote)
                                                 {
                                                     <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#demote-modal-@user.Id">
-                                                        <i class="bi bi-arrow-down-circle"></i> R&eacute;trograder en User
+                                                        <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
                                                     </button>
                                                 }
 
@@ -931,15 +1211,20 @@
                                                 {
                                                     <button type="button" class="users-action-item @(user.Actif ? "users-action-item-danger" : string.Empty)" data-bs-toggle="modal" data-bs-target="#status-modal-@user.Id">
                                                         <i class="bi @(user.Actif ? "bi-slash-circle" : "bi-check-circle")"></i>
-                                                        @(user.Actif ? "Suspendre le compte" : "R&eacute;activer le compte")
+                                                        @(user.Actif ? "Suspendre" : "R&eacute;activer")
                                                     </button>
                                                 }
 
                                                 @if (canDelete)
                                                 {
                                                     <div class="users-action-divider"></div>
-                                                    <button type="button" class="users-action-item users-action-item-danger" data-bs-toggle="modal" data-bs-target="#delete-modal-@user.Id">
-                                                        <i class="bi bi-trash"></i> Supprimer le compte
+                                                    <button
+                                                        type="button"
+                                                        class="users-action-item users-action-item-danger"
+                                                        data-users-delete-trigger
+                                                        data-user-id="@user.Id"
+                                                        data-user-name="@($"{user.Prenom} {user.Nom}")">
+                                                        <i class="bi bi-trash"></i> Supprimer
                                                     </button>
                                                 }
                                             </div>
@@ -947,19 +1232,29 @@
                                         }
                                         else
                                         {
-                                            <span class="users-muted-note">
-                                                @(isSelf ? "Gerez ce compte depuis votre profil." : "Aucune action autorisee sur ce compte.")
-                                            </span>
+                                            @if (isSelf)
+                                            {
+                                                <a href="/Users/Profile" class="users-btn-profile-link">
+                                                    <i class="bi bi-arrow-up-right"></i> Mon profil
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <span class="users-muted-note">Aucune action autorisee sur ce compte.</span>
+                                            }
                                         }
                                     </td>
                                 </tr>
                             }
                             <tr class="users-no-results-row" data-users-empty-row hidden>
-                                <td colspan="8">
+                                <td colspan="@usersTableColumnCount">
                                     <span class="users-no-results-copy">
                                         <i class="bi bi-search"></i>
-                                        <strong>Aucun utilisateur ne correspond &agrave; vos filtres.</strong>
+                                        <strong>Aucun utilisateur ne correspond &agrave; votre recherche.</strong>
                                         <span>Ajustez la recherche, le r&ocirc;le ou le statut pour voir plus de r&eacute;sultats.</span>
+                                        <a href="#" class="users-no-results-reset" data-users-reset-inline>
+                                            <i class="bi bi-arrow-counterclockwise"></i> R&eacute;initialiser les filtres
+                                        </a>
                                     </span>
                                 </td>
                             </tr>
@@ -969,7 +1264,7 @@
             </div>
         }
 
-        <a href="/Admin" class="users-btn-secondary">
+        <a href="/Admin" class="users-btn-secondary users-btn-dashboard">
             <i class="bi bi-arrow-left"></i> Retour au Dashboard
         </a>
     </div>
@@ -1077,36 +1372,42 @@
         </div>
     }
 
-    if (canDelete)
-    {
-        <div class="modal fade users-modal" id="delete-modal-@user.Id" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="bi bi-trash"></i> Supprimer ce compte</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                    </div>
-                    <div class="modal-body">
-                        Confirmez-vous la suppression d&eacute;finitive de <strong>@user.Prenom @user.Nom</strong> ?
-                        <div class="users-muted-note mt-2">Cette action supprime le compte et est enregistr&eacute;e dans l'historique des activit&eacute;s.</div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                        <form asp-action="Delete" method="post" data-loading-form>
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="id" value="@user.Id" />
-                            <button type="submit" class="users-btn-danger users-submit-btn" data-loading-button>
-                                <span class="users-submit-spinner" aria-hidden="true"></span>
-                                <i class="bi bi-trash users-submit-icon"></i>
-                                <span class="users-submit-label">Confirmer la suppression</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
+}
+
+<div class="users-delete-modal" data-users-delete-modal hidden aria-hidden="true">
+    <div class="users-delete-modal__backdrop" data-users-delete-close></div>
+    <div class="users-delete-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="users-delete-modal-title">
+        <div class="users-delete-modal__header">
+            <div>
+                <p class="users-delete-modal__eyebrow">Zone sensible</p>
+                <h2 class="users-delete-modal__title" id="users-delete-modal-title">&#9888;&#65039; Confirmer la suppression</h2>
+            </div>
+            <button type="button" class="users-delete-modal__close" data-users-delete-close aria-label="Fermer">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="users-delete-modal__body">
+            <p>Cette action est irr&eacute;versible.</p>
+            <p>Le compte <span class="users-delete-modal__target" data-users-delete-name>cet utilisateur</span> et toutes ses donn&eacute;es seront d&eacute;finitivement supprim&eacute;s.</p>
+            <div class="users-delete-modal__field">
+                <label class="users-delete-modal__label" for="users-delete-confirm-input">Tapez &quot;SUPPRIMER&quot; pour confirmer</label>
+                <input id="users-delete-confirm-input" class="users-delete-modal__input" type="text" autocomplete="off" data-users-delete-input />
             </div>
         </div>
-    }
-}
+        <div class="users-delete-modal__actions">
+            <button type="button" class="users-btn-secondary" data-users-delete-close>Annuler</button>
+            <form asp-action="Delete" method="post" data-loading-form data-users-delete-form>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="" data-users-delete-id />
+                <button type="submit" class="users-btn-danger users-submit-btn" data-loading-button data-users-delete-submit disabled>
+                    <span class="users-submit-spinner" aria-hidden="true"></span>
+                    <i class="bi bi-trash users-submit-icon"></i>
+                    <span class="users-submit-label">Supprimer d&eacute;finitivement</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
 
 <script>
     (() => {
@@ -1119,9 +1420,19 @@
         const statFilters = Array.from(document.querySelectorAll('[data-users-stat-filter]'));
         const loadingForms = Array.from(document.querySelectorAll('[data-loading-form]'));
         const menuToggles = Array.from(document.querySelectorAll('[data-users-menu-toggle]'));
+        const resetInlineButtons = Array.from(document.querySelectorAll('[data-users-reset-inline]'));
+        const deleteTriggers = Array.from(document.querySelectorAll('[data-users-delete-trigger]'));
+        const deleteModal = document.querySelector('[data-users-delete-modal]');
+        const deleteName = deleteModal?.querySelector('[data-users-delete-name]');
+        const deleteInput = deleteModal?.querySelector('[data-users-delete-input]');
+        const deleteIdInput = deleteModal?.querySelector('[data-users-delete-id]');
+        const deleteSubmit = deleteModal?.querySelector('[data-users-delete-submit]');
+        const deleteCloseButtons = Array.from(document.querySelectorAll('[data-users-delete-close]'));
         const menuOffset = 10;
         const viewportPadding = 12;
+        const deleteConfirmText = 'SUPPRIMER';
         let activeMenuState = null;
+        let lastDeleteTrigger = null;
 
         const normalize = (value) => (value || '').toString().trim().toLowerCase();
 
@@ -1167,6 +1478,80 @@
             }
 
             activeMenuState = null;
+        };
+
+        const syncDeleteSubmitState = () => {
+            if (!(deleteInput instanceof HTMLInputElement) || !(deleteSubmit instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            deleteSubmit.disabled = deleteInput.value.trim() !== deleteConfirmText;
+        };
+
+        const closeDeleteModal = () => {
+            if (!(deleteModal instanceof HTMLElement)) {
+                return;
+            }
+
+            deleteModal.hidden = true;
+            deleteModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('users-delete-modal-open');
+
+            if (deleteInput instanceof HTMLInputElement) {
+                deleteInput.value = '';
+            }
+
+            if (deleteIdInput instanceof HTMLInputElement) {
+                deleteIdInput.value = '';
+            }
+
+            if (deleteName instanceof HTMLElement) {
+                deleteName.textContent = 'cet utilisateur';
+            }
+
+            syncDeleteSubmitState();
+
+            if (lastDeleteTrigger instanceof HTMLElement) {
+                lastDeleteTrigger.focus();
+            }
+
+            lastDeleteTrigger = null;
+        };
+
+        const openDeleteModal = (trigger) => {
+            if (!(deleteModal instanceof HTMLElement)) {
+                return;
+            }
+
+            closeActiveMenu();
+
+            const userId = trigger.getAttribute('data-user-id') || '';
+            const userName = trigger.getAttribute('data-user-name') || 'cet utilisateur';
+
+            if (deleteIdInput instanceof HTMLInputElement) {
+                deleteIdInput.value = userId;
+            }
+
+            if (deleteName instanceof HTMLElement) {
+                deleteName.textContent = userName;
+            }
+
+            if (deleteInput instanceof HTMLInputElement) {
+                deleteInput.value = '';
+            }
+
+            syncDeleteSubmitState();
+
+            deleteModal.hidden = false;
+            deleteModal.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('users-delete-modal-open');
+            lastDeleteTrigger = trigger;
+
+            window.requestAnimationFrame(() => {
+                if (deleteInput instanceof HTMLInputElement) {
+                    deleteInput.focus();
+                }
+            });
         };
 
         const positionMenu = (toggle, menu) => {
@@ -1289,6 +1674,11 @@
 
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') {
+                if (deleteModal instanceof HTMLElement && !deleteModal.hidden) {
+                    closeDeleteModal();
+                    return;
+                }
+
                 closeActiveMenu();
             }
         });
@@ -1370,6 +1760,38 @@
                 card.classList.toggle('is-active', isAllCard);
                 card.setAttribute('aria-pressed', isAllCard ? 'true' : 'false');
             });
+        }
+
+        resetInlineButtons.forEach((button) => {
+            button.addEventListener('click', (event) => {
+                event.preventDefault();
+
+                if (!(searchInput instanceof HTMLInputElement) || !(roleFilter instanceof HTMLSelectElement) || !(statusFilter instanceof HTMLSelectElement)) {
+                    return;
+                }
+
+                searchInput.value = '';
+                roleFilter.value = 'all';
+                statusFilter.value = 'all';
+                applyFilters();
+                searchInput.focus();
+            });
+        });
+
+        deleteTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+                openDeleteModal(trigger);
+            });
+        });
+
+        deleteCloseButtons.forEach((button) => {
+            button.addEventListener('click', () => {
+                closeDeleteModal();
+            });
+        });
+
+        if (deleteInput instanceof HTMLInputElement) {
+            deleteInput.addEventListener('input', syncDeleteSubmitState);
         }
 
         loadingForms.forEach((form) => {

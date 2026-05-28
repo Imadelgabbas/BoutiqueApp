@@ -81,6 +81,10 @@
         || layoutController == "paiement"
         || (layoutController == "users" && layoutAction == "index")
         || layoutController == "log";
+    var layoutIsAccountArea = layoutIsProfilePage
+        || layoutIsOrdersPage
+        || layoutIsSupportPage
+        || layoutIsAdminArea;
     var layoutBodyClasses = new List<string>
     {
         "maison-cuir-app",
@@ -800,18 +804,19 @@
             background: linear-gradient(180deg, #fffdfa 0%, #faf4ea 100%);
             overflow: hidden;
             box-shadow: 0 12px 22px rgba(31, 23, 18, 0.06);
-            transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+            transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
 
         .wishlist-card:hover,
         .wishlist-card:focus-within {
             transform: translateY(-4px);
             border-color: rgba(111, 75, 51, 0.14);
+            box-shadow: 0 20px 34px rgba(31, 23, 18, 0.14);
         }
 
         .wishlist-card-media {
             position: relative;
-            aspect-ratio: 1 / 1;
+            height: 220px;
             background:
                 radial-gradient(circle at top, rgba(255, 255, 255, 0.3), transparent 46%),
                 linear-gradient(180deg, #f4e8d8 0%, #eadac7 100%);
@@ -854,6 +859,7 @@
             font-weight: 700;
             line-height: 1.24;
             min-height: calc(1.24em * 2);
+            max-height: calc(1.24em * 2);
             display: -webkit-box;
             -webkit-box-orient: vertical;
             -webkit-line-clamp: 2;
@@ -1021,7 +1027,9 @@
             align-items: center;
             padding: 1.15rem 1.25rem 1rem;
             background:
-                linear-gradient(180deg, rgba(255, 252, 247, 0.98) 0%, rgba(247, 239, 227, 0.96) 100%);
+                linear-gradient(180deg, rgba(18, 14, 13, 0.98) 0%, rgba(28, 21, 19, 0.96) 100%);
+            border-bottom: 1px solid rgba(234, 182, 118, 0.16);
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
             backdrop-filter: blur(4px);
         }
 
@@ -1043,8 +1051,9 @@
             min-height: 2rem;
             padding: 0.4rem 0.72rem;
             border-radius: 999px;
-            background: rgba(183, 149, 98, 0.16);
-            color: #6f4b33;
+            border: 1px solid rgba(234, 182, 118, 0.18);
+            background: rgba(234, 182, 118, 0.12);
+            color: var(--mc-cream);
             font-size: 0.75rem;
             font-weight: 800;
             letter-spacing: 0.08em;
@@ -1052,16 +1061,20 @@
         }
 
         .wishlist-modal-count-pill i {
-            color: #9c7548;
+            color: var(--mc-gold);
             font-size: 0.86rem;
         }
 
         .wishlist-modal .wishlist-modal-subtitle {
             max-width: 42rem;
+            color: rgba(254, 250, 224, 0.82);
         }
 
         .wishlist-modal .wishlist-modal-close {
             flex-shrink: 0;
+            position: sticky;
+            top: 0.85rem;
+            align-self: flex-start;
         }
 
         .wishlist-modal .wishlist-modal-body {
@@ -1134,11 +1147,17 @@
             transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
         }
 
+        .wishlist-card-dismiss.active {
+            background: rgba(123, 23, 34, 0.92);
+            color: #ffdfe3;
+            box-shadow: 0 10px 20px rgba(123, 23, 34, 0.24);
+        }
+
         .wishlist-card-dismiss:hover,
         .wishlist-card-dismiss:focus-visible {
             transform: translateY(-1px) scale(1.02);
-            background: #fff6f1;
-            color: #a03d30;
+            background: #912638;
+            color: #fff1f3;
             outline: none;
         }
 
@@ -1171,9 +1190,9 @@
             min-height: 2.65rem;
             padding: 0.68rem 0.9rem;
             border-radius: 999px;
-            border: 1px solid rgba(111, 75, 51, 0.14);
-            background: rgba(255, 250, 243, 0.96);
-            color: var(--color-brown-deep);
+            border: 1px solid rgba(245, 240, 232, 0.26);
+            background: rgba(245, 240, 232, 0.08);
+            color: #fff8ef;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1181,15 +1200,15 @@
             font: inherit;
             font-size: 0.82rem;
             font-weight: 700;
-            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.08);
             transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
         }
 
         .wishlist-card-cart:hover,
         .wishlist-card-cart:focus-visible {
-            color: var(--color-brown-deep);
-            border-color: rgba(111, 75, 51, 0.22);
-            background: #fffdf8;
+            color: #ffffff;
+            border-color: rgba(234, 182, 118, 0.44);
+            background: rgba(245, 240, 232, 0.14);
             transform: translateY(-1px);
             outline: none;
         }
@@ -1895,8 +1914,8 @@
         }
 
         .navbar-custom .navbar-shell {
-            width: min(100% - 1.35rem, 1420px);
-            max-width: 1420px;
+            width: min(100% - 1.35rem, 1440px);
+            max-width: 1440px;
         }
 
         .navbar-custom .navbar-frame {
@@ -2300,12 +2319,15 @@
             margin-top: 0.85rem;
             min-width: 15rem;
             max-width: min(92vw, 20rem);
+            max-height: min(78vh, 34rem);
             padding: 0.56rem;
             border: 1px solid rgba(234, 182, 118, 0.14);
             border-radius: 22px;
             background: linear-gradient(180deg, rgba(17, 13, 12, 0.98) 0%, rgba(10, 8, 8, 0.98) 100%);
             box-shadow: 0 30px 64px rgba(0, 0, 0, 0.34);
-            overflow: hidden;
+            overflow-x: hidden;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
         }
 
         .navbar-custom .dropdown-menu-header {
@@ -2388,39 +2410,159 @@
             border-color: rgba(234, 182, 118, 0.28);
         }
 
-        @@media (min-width: 1200px) and (max-width: 1370px) {
+        @@media (min-width: 1200px) {
+            .navbar-custom .navbar-frame {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr);
+                align-items: center;
+                column-gap: clamp(0.55rem, 0.9vw, 0.92rem);
+                row-gap: 0;
+                flex-wrap: nowrap;
+            }
+
+            .navbar-custom .navbar-brand {
+                min-width: 0;
+                align-self: center;
+                white-space: nowrap;
+                gap: 0.62rem;
+                padding-right: 0.1rem;
+            }
+
+            .navbar-custom .brand-mark {
+                width: 42px;
+                height: 42px;
+                border-radius: 14px;
+            }
+
+            .navbar-custom .brand-name {
+                font-size: 1.4rem;
+            }
+
+            .navbar-custom .brand-note {
+                font-size: 0.5rem;
+            }
+
             .navbar-custom .navbar-collapse {
-                gap: 1rem;
+                width: 100%;
+                min-width: 0;
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) auto;
+                align-items: center;
+                column-gap: clamp(0.5rem, 0.9vw, 0.88rem);
+                row-gap: 0;
             }
 
             .navbar-custom .navbar-primary-shell {
-                justify-content: flex-start;
+                min-width: 0;
+                width: 100%;
+                justify-content: center;
+                overflow: hidden;
+            }
+
+            .navbar-custom .navbar-utility-shell {
+                min-width: 0;
+                justify-content: flex-end;
+            }
+
+            .navbar-custom .navbar-nav {
+                display: flex;
+                flex-wrap: nowrap;
+                width: auto;
             }
 
             .navbar-custom .nav-primary {
-                gap: 0.44rem;
-                margin: 0 !important;
+                justify-content: center;
+                gap: clamp(0.08rem, 0.38vw, 0.42rem);
+                margin: 0 auto !important;
+            }
+
+            .navbar-custom .nav-utility {
+                gap: clamp(0.3rem, 0.45vw, 0.6rem);
             }
 
             .navbar-custom .navbar-nav .nav-link {
-                padding-inline: 0.78rem !important;
-                letter-spacing: 0.1em;
+                min-height: 2.58rem;
+                padding: 0.5rem 0.74rem !important;
+                font-size: 0.71rem;
+                letter-spacing: 0.095em;
+            }
+
+            .navbar-custom .navbar-nav .nav-link-button,
+            .navbar-custom .navbar-nav .nav-link-outline,
+            .navbar-custom .navbar-nav .nav-wishlist-trigger,
+            .navbar-custom .navbar-nav .user-menu-toggle {
+                min-height: 2.68rem;
+                padding: 0.5rem 0.74rem !important;
+            }
+
+            .navbar-custom .nav-wishlist-copy,
+            .navbar-custom .nav-cart-copy {
+                gap: 0.42rem;
+            }
+
+            .navbar-custom .wishlist-count-badge,
+            .navbar-custom .cart-count-badge {
+                min-width: 1.54rem;
+                min-height: 1.54rem;
+            }
+
+            .navbar-custom .user-avatar {
+                width: 1.98rem;
+                height: 1.98rem;
+            }
+
+            .navbar-custom .user-name {
+                max-width: 6.3rem;
+                font-size: 0.78rem;
+            }
+        }
+
+        @@media (min-width: 1200px) and (max-width: 1370px) {
+            .navbar-custom .navbar-collapse {
+                column-gap: 0.56rem;
+            }
+
+            .navbar-custom .navbar-primary-shell {
+                justify-content: center;
+            }
+
+            .navbar-custom .nav-primary {
+                gap: 0.12rem;
+                margin: 0 auto !important;
+            }
+
+            .navbar-custom .nav-utility {
+                gap: 0.26rem;
+            }
+
+            .navbar-custom .navbar-nav .nav-link {
+                padding-inline: 0.56rem !important;
+                font-size: 0.68rem;
+                letter-spacing: 0.07em;
+            }
+
+            .navbar-custom .navbar-nav .nav-link-button,
+            .navbar-custom .navbar-nav .nav-link-outline,
+            .navbar-custom .navbar-nav .nav-wishlist-trigger,
+            .navbar-custom .navbar-nav .user-menu-toggle {
+                padding-inline: 0.64rem !important;
             }
 
             .navbar-custom .brand-note {
                 display: none;
             }
 
-            .navbar-custom .nav-link-orders .nav-label-full {
+            .navbar-custom .nav-action-text,
+            .navbar-custom .user-menu-copy {
                 display: none;
             }
 
-            .navbar-custom .nav-link-orders .nav-label-short {
-                display: inline;
+            .navbar-custom .navbar-nav .dropdown-toggle::after {
+                margin-left: 0.34rem;
             }
 
             .navbar-custom .user-name {
-                max-width: 6.4rem;
+                max-width: 0;
             }
         }
 
@@ -2453,36 +2595,56 @@
                 flex: 1 1 100%;
                 width: 100%;
                 margin-top: 0.52rem;
-                padding: 0.82rem 0 0.06rem;
+                padding: 0.82rem 0 0.12rem;
                 border: 0;
                 border-top: 1px solid rgba(234, 182, 118, 0.1);
                 border-radius: 0;
                 background: transparent;
                 box-shadow: none;
-                max-height: calc(100vh - 120px);
+                max-height: calc(100vh - 112px);
                 overflow-y: auto;
                 overflow-x: hidden;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
             }
 
             .navbar-custom .navbar-collapse.is-open {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 0.62rem;
             }
 
             .navbar-custom .navbar-primary-shell,
             .navbar-custom .navbar-utility-shell {
                 width: 100%;
-                display: block;
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
+                min-width: 0;
+                max-width: 100%;
+                overflow-x: hidden;
             }
 
             .navbar-custom .navbar-nav {
+                display: flex;
+                flex-direction: column;
                 width: 100%;
+                min-width: 0;
+                max-width: 100%;
                 align-items: stretch;
                 gap: 0.36rem;
+                overflow-x: hidden;
             }
 
             .navbar-custom .nav-primary,
             .navbar-custom .nav-utility {
+                display: flex;
+                flex-direction: column;
+                align-items: stretch;
                 width: 100%;
+                min-width: 0;
+                max-width: 100%;
                 gap: 0.36rem;
                 padding-left: 0;
                 margin: 0 !important;
@@ -2495,7 +2657,17 @@
 
             .navbar-custom .nav-primary .nav-item,
             .navbar-custom .nav-utility .nav-item {
+                display: block;
+                width: 100%;
                 min-width: 0;
+                max-width: 100%;
+            }
+
+            .navbar-custom .navbar-nav .dropdown {
+                display: block;
+                width: 100%;
+                min-width: 0;
+                max-width: 100%;
             }
 
             .navbar-custom .navbar-nav .nav-link,
@@ -2503,32 +2675,91 @@
             .navbar-custom .navbar-nav .nav-link-outline,
             .navbar-custom .navbar-nav .nav-wishlist-trigger,
             .navbar-custom .navbar-nav .user-menu-toggle {
+                display: flex;
+                align-items: center;
                 width: 100%;
+                min-width: 0;
+                max-width: 100%;
                 justify-content: space-between;
+                gap: 0.74rem;
                 min-height: 3.08rem;
                 padding: 0.72rem 0.84rem !important;
                 border-radius: 18px;
+                text-align: left;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
 
             .navbar-custom .nav-primary .nav-link::after {
                 display: none;
             }
 
+            .navbar-custom .nav-wishlist-copy,
+            .navbar-custom .nav-cart-copy,
+            .navbar-custom .user-menu-copy {
+                display: flex;
+                min-width: 0;
+                flex: 1 1 auto;
+                max-width: 100%;
+            }
+
+            .navbar-custom .nav-wishlist-copy,
+            .navbar-custom .nav-cart-copy {
+                align-items: center;
+                gap: 0.58rem;
+            }
+
+            .navbar-custom .user-menu-copy {
+                flex-direction: column;
+                align-items: flex-start;
+                justify-content: center;
+                gap: 0.12rem;
+            }
+
             .navbar-custom .dropdown-menu {
                 position: static !important;
+                inset: auto !important;
+                transform: none !important;
+                float: none !important;
                 width: 100%;
+                min-width: 0;
                 max-width: 100%;
-                margin-top: 0.42rem;
+                max-height: none;
+                margin: 0.42rem 0 0;
+                border-radius: 18px;
+                box-sizing: border-box;
+                overflow-x: hidden;
+                overflow-y: visible;
                 box-shadow: inset 0 1px 0 rgba(254, 250, 224, 0.02);
             }
 
+            .navbar-custom .dropdown-menu.show {
+                display: block;
+            }
+
             .navbar-custom .dropdown-menu-header {
+                width: 100%;
+                box-sizing: border-box;
                 padding-left: 0.72rem;
                 padding-right: 0.72rem;
             }
 
+            .navbar-custom .dropdown-item {
+                width: 100%;
+                box-sizing: border-box;
+                min-width: 0;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+
+            .navbar-custom .navbar-nav .dropdown-toggle::after {
+                margin-left: auto;
+            }
+
             .navbar-custom .user-name {
                 max-width: none;
+                white-space: normal;
+                overflow-wrap: anywhere;
             }
         }
 
@@ -2720,6 +2951,21 @@
             background: rgba(234, 182, 118, 0.1);
         }
 
+        .wishlist-modal .wishlist-modal-title {
+            color: #fff8ef;
+            text-shadow: 0 0 18px rgba(234, 182, 118, 0.14);
+        }
+
+        .wishlist-modal .wishlist-modal-subtitle {
+            color: rgba(254, 250, 224, 0.82);
+        }
+
+        .wishlist-modal .wishlist-modal-count-pill {
+            border-color: rgba(234, 182, 118, 0.22);
+            background: rgba(234, 182, 118, 0.14);
+            color: #fff8ef;
+        }
+
         .wishlist-modal-close,
         .wishlist-card-remove,
         .wishlist-card-dismiss {
@@ -2751,6 +2997,34 @@
         .wishlist-empty-card i {
             background: rgba(234, 182, 118, 0.12);
             color: var(--mc-gold);
+        }
+
+        @@media (min-width: 768px) and (max-width: 991px) {
+            .wishlist-modal .wishlist-grid,
+            .wishlist-modal .wishlist-grid[data-columns="2"],
+            .wishlist-modal .wishlist-grid[data-columns="3"] {
+                max-width: 100%;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .wishlist-modal .wishlist-grid,
+            .wishlist-modal .wishlist-grid[data-columns="2"],
+            .wishlist-modal .wishlist-grid[data-columns="3"] {
+                max-width: 680px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @@media (max-width: 479px) {
+            .wishlist-modal .wishlist-grid,
+            .wishlist-modal .wishlist-grid[data-columns="1"],
+            .wishlist-modal .wishlist-grid[data-columns="2"],
+            .wishlist-modal .wishlist-grid[data-columns="3"] {
+                max-width: 360px;
+                grid-template-columns: minmax(0, 1fr);
+            }
         }
     </style>
 </head>
@@ -2809,7 +3083,7 @@
                                 <button type="button" class="nav-link nav-wishlist-trigger@(layoutIsWishlistPage ? " is-current" : string.Empty)" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false">
                                     <span class="nav-wishlist-copy">
                                         <i class="bi bi-heart"></i>
-                                        <span>Wishlist</span>
+                                        <span class="nav-action-text">Wishlist</span>
                                     </span>
                                     <span class="wishlist-count-badge@(layoutWishlistCount == 0 ? " is-empty" : string.Empty)" id="wishlistCountBadge">@layoutWishlistCount</span>
                                 </button>
@@ -2820,48 +3094,13 @@
                                     <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index">
                                         <span class="nav-cart-copy">
                                             <i class="bi bi-cart3"></i>
-                                            <span>Panier</span>
+                                            <span class="nav-action-text">Panier</span>
                                         </span>
                                         <span class="cart-count-badge@(layoutCartCount == 0 ? " is-empty" : string.Empty)" id="cartCountBadge">@layoutCartCount</span>
                                     </a>
                                 </li>
-                                <li class="nav-item">
-                                    <a class="nav-link nav-link-orders@(layoutIsOrdersPage ? " is-current" : string.Empty)" asp-controller="Commandes" asp-action="Index">
-                                        <i class="bi bi-box-seam"></i>
-                                        <span class="nav-label-full">Mes Commandes</span>
-                                        <span class="nav-label-short">Commandes</span>
-                                    </a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutIsSupportPage ? " is-current" : string.Empty)" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a>
-                                </li>
-                                @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
-                                {
-                                    <li class="nav-item dropdown">
-                                        <a class="nav-link dropdown-toggle user-menu-toggle admin-menu-toggle@(layoutIsAdminArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <span class="user-avatar admin-avatar" aria-hidden="true"><i class="bi bi-stars"></i></span>
-                                            <span class="user-menu-copy">
-                                                <span class="user-menu-label">Console</span>
-                                                <span class="user-name">Admin</span>
-                                            </span>
-                                        </a>
-                                        <ul class="dropdown-menu dropdown-menu-end admin-dropdown-menu">
-                                            <li class="dropdown-menu-header">
-                                                <span class="dropdown-menu-title">Maison Cuir Admin</span>
-                                                <span class="dropdown-menu-subtitle">Pilotage de la boutique</span>
-                                            </li>
-                                            <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
-                                        </ul>
-                                    </li>
-                                }
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsProfilePage ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         <span class="user-avatar" aria-hidden="true">@layoutUserInitials</span>
                                         <span class="user-menu-copy">
                                             <span class="user-menu-label">Compte</span>
@@ -2874,6 +3113,19 @@
                                             <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
                                         </li>
                                         <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
+                                        <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                        @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
+                                        {
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard admin</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
+                                        }
                                         <li><hr class="dropdown-divider"></li>
                                         <li><a class="dropdown-item" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> D&eacute;connexion</a></li>
                                     </ul>
@@ -2949,12 +3201,31 @@
             const isMobileViewport = () => mobileQuery.matches;
             const isMenuOpen = () => navbarCollapse.classList.contains(openClassName);
 
+            const closeOpenMobileDropdowns = () => {
+                navbarCollapse.querySelectorAll('.dropdown.show').forEach((dropdownElement) => {
+                    dropdownElement.classList.remove('show');
+                });
+
+                navbarCollapse.querySelectorAll('.dropdown-menu.show').forEach((menuElement) => {
+                    menuElement.classList.remove('show');
+                });
+
+                navbarCollapse.querySelectorAll('.dropdown-toggle[aria-expanded="true"]').forEach((toggleElement) => {
+                    toggleElement.setAttribute('aria-expanded', 'false');
+                    toggleElement.classList.remove('show');
+                });
+            };
+
             const setMenuState = (shouldOpen) => {
                 const canOpen = isMobileViewport() && shouldOpen;
                 navbarCollapse.classList.toggle(openClassName, canOpen);
                 navbarToggle.classList.toggle(openClassName, canOpen);
                 navbarToggle.setAttribute('aria-expanded', canOpen ? 'true' : 'false');
                 document.body.classList.toggle(bodyOpenClassName, canOpen);
+
+                if (!canOpen) {
+                    closeOpenMobileDropdowns();
+                }
             };
 
             const closeMenu = () => {
@@ -3960,8 +4231,8 @@
                         <article class="wishlist-card" data-wishlist-card="${identity}">
                             <div class="wishlist-card-media">
                                 <div class="wishlist-card-toolbar">
-                                    <button type="button" class="wishlist-card-dismiss" data-wishlist-remove="${identity}" aria-label="Retirer ${title} de la wishlist">
-                                        <i class="bi bi-heartbreak-fill"></i>
+                                    <button type="button" class="wishlist-card-dismiss active" data-wishlist-remove="${identity}" aria-label="Retirer ${title} de la wishlist">
+                                        <i class="bi bi-heart-fill"></i>
                                     </button>
                                 </div>
                                 <img src="${imageSrc}" alt="${imageAlt}" loading="lazy" onerror="this.onerror=null;this.src='${escapeHtml(wishlistApi.defaultImage || '/images/default-shoe.jpg')}';">

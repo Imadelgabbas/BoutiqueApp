@@ -99,7 +99,7 @@ namespace BoutiqueApp.Controllers
         // POST: Commandes/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(string adresseLivraison, string villeLivraison, string codePostalLivraison, string? notes)
+        public async Task<IActionResult> Create(CheckoutViewModel model)
         {
             var userId = HttpContext.Session.GetString("UserId");
             if (string.IsNullOrEmpty(userId))
@@ -114,10 +114,41 @@ namespace BoutiqueApp.Controllers
                 return RedirectToAction("Index", "Panier");
             }
 
+            var settings = await _settingsService.GetSettingsAsync() ?? new Settings();
+            model = await BuildCheckoutViewModelAsync(userId, panier, settings, model);
+
+            if (!ModelState.IsValid)
+            {
+                return View("~/Views/Panier/Checkout.cshtml", model);
+            }
+
             var user = await _userService.GetByIdAsync(userId);
-            
-            // Get current delivery settings
-            var settings = await _settingsService.GetSettingsAsync();
+            var stockValidationErrors = new List<string>();
+
+            foreach (var item in panier.Items)
+            {
+                var produit = await _produitService.GetByIdAsync(item.ProduitId);
+                if (produit == null)
+                {
+                    stockValidationErrors.Add($"Le produit '{item.NomProduit}' est introuvable.");
+                    continue;
+                }
+
+                produit.NormalizeInventoryData();
+                var stockDisponible = produit.GetStockForVariant(item.Couleur, item.Taille);
+                if (stockDisponible < item.Quantite)
+                {
+                    stockValidationErrors.Add(
+                        $"Stock insuffisant pour '{item.NomProduit}' ({BuildVariantLabel(item.Couleur, item.Taille)}). Disponible: {stockDisponible}.");
+                }
+            }
+
+            if (stockValidationErrors.Count > 0)
+            {
+                ModelState.AddModelError(string.Empty, stockValidationErrors[0]);
+                return View("~/Views/Panier/Checkout.cshtml", model);
+            }
+
             var fraisLivraison = panier.Total >= settings.MontantMinLivraisonGratuite 
                 ? 0 
                 : settings.FraisLivraisonDefault;
@@ -127,11 +158,11 @@ namespace BoutiqueApp.Controllers
                 UserId = userId,
                 NomClient = $"{user?.Prenom} {user?.Nom}",
                 EmailClient = user?.Email,
-                TelephoneClient = user?.Telephone,
-                AdresseLivraison = adresseLivraison,
-                VilleLivraison = villeLivraison,
-                CodePostalLivraison = codePostalLivraison,
-                Notes = notes,
+                TelephoneClient = model.Telephone.Trim(),
+                AdresseLivraison = model.AdresseLivraison.Trim(),
+                VilleLivraison = model.VilleLivraison.Trim(),
+                CodePostalLivraison = string.IsNullOrWhiteSpace(model.CodePostalLivraison) ? null : model.CodePostalLivraison.Trim(),
+                Notes = string.IsNullOrWhiteSpace(model.Notes) ? null : model.Notes.Trim(),
                 Items = panier.Items.Select(i => new CommandeItem
                 {
                     ProduitId = i.ProduitId,
@@ -180,6 +211,21 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
+            if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = string.Equals(commande.Statut, "Approuvee", StringComparison.OrdinalIgnoreCase)
+                    ? "Cette commande est deja approuvee."
+                    : "Cette commande a deja ete traitee et ne peut plus etre approuvee.";
+                return RedirectToAction("Pending");
+            }
+
+            var approvalResult = await TryApproveCommandeStockAsync(commande);
+            if (!approvalResult.Success)
+            {
+                TempData["Error"] = approvalResult.ErrorMessage;
+                return RedirectToAction("Pending");
+            }
+
             await _commandeService.UpdateStatutAsync(id, "Approuvee");
 
             await _logService.CreateAsync(new Log
@@ -210,6 +256,12 @@ namespace BoutiqueApp.Controllers
             if (commande == null)
             {
                 return NotFound();
+            }
+
+            if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["Error"] = "Cette commande a deja ete traitee et ne peut plus etre refusee.";
+                return RedirectToAction("Pending");
             }
 
             commande.Statut = "Refusee";
@@ -246,17 +298,34 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            // Mettre Ã  jour le statut de la commande
-            await _commandeService.UpdateStatutAsync(id, statut);
-
-            // Si livrÃ©, rÃ©duire le stock et confirmer le paiement
-            if (statut == "Livree")
+            if (string.Equals(statut, "Approuvee", StringComparison.OrdinalIgnoreCase))
             {
-                // RÃ©duire le stock
-                foreach (var item in commande.Items)
+                if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
                 {
-                    await _produitService.UpdateStockAsync(item.ProduitId, -item.Quantite);
+                    TempData["Error"] = string.Equals(commande.Statut, "Approuvee", StringComparison.OrdinalIgnoreCase)
+                        ? "Cette commande est deja approuvee."
+                        : "Cette commande a deja ete traitee et ne peut plus etre approuvee.";
+                    return RedirectToAction("All");
                 }
+
+                var approvalResult = await TryApproveCommandeStockAsync(commande);
+                if (!approvalResult.Success)
+                {
+                    TempData["Error"] = approvalResult.ErrorMessage;
+                    return RedirectToAction("All");
+                }
+
+                await _commandeService.UpdateStatutAsync(id, statut);
+            }
+            else if (statut == "Livree")
+            {
+                if (string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Error"] = "La commande doit etre approuvee avant d'etre marquee comme livree.";
+                    return RedirectToAction("All");
+                }
+
+                await _commandeService.UpdateStatutAsync(id, statut);
 
                 // Toujours mettre Ã  jour le statut de paiement de la commande Ã  "Paye"
                 // Car si c'est livrÃ©, c'est que le paiement a Ã©tÃ© confirmÃ© (soit en ligne, soit sur place Ã  la livraison)
@@ -281,6 +350,10 @@ namespace BoutiqueApp.Controllers
                         await _paiementService.UpdateAsync(paiement.Id, paiement);
                     }
                 }
+            }
+            else
+            {
+                await _commandeService.UpdateStatutAsync(id, statut);
             }
 
             await _logService.CreateAsync(new Log
@@ -383,6 +456,182 @@ namespace BoutiqueApp.Controllers
 
             TempData["Success"] = $"Prix de livraison modifiÃ©: {ancienPrix} DH â†’ {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
             return RedirectToAction("ManageLivraison", new { id });
+        }
+
+        private static string BuildVariantLabel(string? couleur, string? taille)
+        {
+            var parts = new List<string>();
+
+            if (!string.IsNullOrWhiteSpace(couleur))
+            {
+                parts.Add($"couleur {couleur.Trim()}");
+            }
+
+            if (!string.IsNullOrWhiteSpace(taille))
+            {
+                parts.Add($"taille {taille.Trim()}");
+            }
+
+            return parts.Count > 0 ? string.Join(" / ", parts) : "stock global";
+        }
+
+        private async Task<(bool Success, string? ErrorMessage)> TryApproveCommandeStockAsync(Commande commande)
+        {
+            var stockValidationErrors = await ValidateCommandeStockAsync(commande);
+            if (stockValidationErrors.Count > 0)
+            {
+                return (false, stockValidationErrors[0]);
+            }
+
+            var decrementedRequests = new List<CommandeStockRequest>();
+            foreach (var request in BuildCommandeStockRequests(commande))
+            {
+                var stockUpdated = await _produitService.DecrementVariantStockAsync(
+                    request.ProduitId,
+                    request.Couleur,
+                    request.Taille,
+                    request.Quantite);
+
+                if (stockUpdated)
+                {
+                    decrementedRequests.Add(request);
+                    continue;
+                }
+
+                foreach (var decrementedRequest in decrementedRequests.AsEnumerable().Reverse())
+                {
+                    await _produitService.IncrementVariantStockAsync(
+                        decrementedRequest.ProduitId,
+                        decrementedRequest.Couleur,
+                        decrementedRequest.Taille,
+                        decrementedRequest.Quantite);
+                }
+
+                var produit = await _produitService.GetByIdAsync(request.ProduitId);
+                if (produit == null)
+                {
+                    return (false, $"Le produit '{request.NomProduit}' est introuvable.");
+                }
+
+                produit.NormalizeInventoryData();
+                var stockDisponible = produit.GetStockForVariant(request.Couleur, request.Taille);
+                return (false, BuildStockInsufficientMessage(request.NomProduit, request.Couleur, request.Taille, stockDisponible));
+            }
+
+            return (true, null);
+        }
+
+        private async Task<List<string>> ValidateCommandeStockAsync(Commande commande)
+        {
+            var stockValidationErrors = new List<string>();
+
+            foreach (var request in BuildCommandeStockRequests(commande))
+            {
+                var produit = await _produitService.GetByIdAsync(request.ProduitId);
+                if (produit == null)
+                {
+                    stockValidationErrors.Add($"Le produit '{request.NomProduit}' est introuvable.");
+                    continue;
+                }
+
+                produit.NormalizeInventoryData();
+                var stockDisponible = produit.GetStockForVariant(request.Couleur, request.Taille);
+                if (stockDisponible < request.Quantite)
+                {
+                    stockValidationErrors.Add(BuildStockInsufficientMessage(
+                        request.NomProduit,
+                        request.Couleur,
+                        request.Taille,
+                        stockDisponible));
+                }
+            }
+
+            return stockValidationErrors;
+        }
+
+        private static List<CommandeStockRequest> BuildCommandeStockRequests(Commande commande)
+        {
+            var requestsByKey = new Dictionary<string, CommandeStockRequest>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in commande.Items ?? new List<CommandeItem>())
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.ProduitId) || item.Quantite <= 0)
+                {
+                    continue;
+                }
+
+                var normalizedColor = NormalizeOrderValue(item.Couleur);
+                var normalizedSize = NormalizeOrderValue(item.Taille);
+                var key = $"{item.ProduitId}::{normalizedColor}::{normalizedSize}";
+
+                if (!requestsByKey.TryGetValue(key, out var request))
+                {
+                    request = new CommandeStockRequest
+                    {
+                        ProduitId = item.ProduitId,
+                        NomProduit = item.NomProduit,
+                        Couleur = normalizedColor,
+                        Taille = normalizedSize,
+                        Quantite = 0
+                    };
+                    requestsByKey[key] = request;
+                }
+
+                request.Quantite += item.Quantite;
+            }
+
+            return requestsByKey.Values.ToList();
+        }
+
+        private static string BuildStockInsufficientMessage(string nomProduit, string? couleur, string? taille, int stockDisponible)
+        {
+            var variantLabel = BuildVariantLabel(couleur, taille);
+            return string.Equals(variantLabel, "stock global", StringComparison.OrdinalIgnoreCase)
+                ? $"Stock insuffisant pour '{nomProduit}'. Disponible: {stockDisponible}."
+                : $"Stock insuffisant pour {variantLabel} sur '{nomProduit}'. Disponible: {stockDisponible}.";
+        }
+
+        private static string NormalizeOrderValue(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? string.Empty
+                : string.Join(" ", value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim();
+        }
+
+        private async Task<CheckoutViewModel> BuildCheckoutViewModelAsync(
+            string userId,
+            Panier panier,
+            Settings? settings,
+            CheckoutViewModel model)
+        {
+            var user = await _userService.GetByIdAsync(userId);
+            var resolvedSettings = settings ?? new Settings();
+
+            model.Panier = panier;
+            model.FraisLivraison = panier.Total >= resolvedSettings.MontantMinLivraisonGratuite
+                ? 0m
+                : resolvedSettings.FraisLivraisonDefault;
+            model.MontantMinLivraisonGratuite = resolvedSettings.MontantMinLivraisonGratuite;
+
+            if (string.IsNullOrWhiteSpace(model.Telephone) && !string.IsNullOrWhiteSpace(user?.Telephone))
+            {
+                model.Telephone = user.Telephone.Trim();
+            }
+
+            return model;
+        }
+
+        private sealed class CommandeStockRequest
+        {
+            public string ProduitId { get; set; } = string.Empty;
+
+            public string NomProduit { get; set; } = string.Empty;
+
+            public string? Couleur { get; set; }
+
+            public string? Taille { get; set; }
+
+            public int Quantite { get; set; }
         }
     }
 }

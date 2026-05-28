@@ -51,12 +51,18 @@ namespace BoutiqueApp.Services
             await _context.Paniers.ReplaceOneAsync(p => p.Id == panier.Id, panier);
         }
 
-        public async Task UpdateItemQuantityAsync(string userId, string produitId, int quantite)
+        public async Task UpdateItemQuantityAsync(string userId, string produitId, int quantite, string? taille = null, string? couleur = null)
         {
             var panier = await GetByUserIdAsync(userId);
             if (panier != null)
             {
-                var item = panier.Items.FirstOrDefault(i => i.ProduitId == produitId);
+                var matchExactVariant = !string.IsNullOrWhiteSpace(taille) || !string.IsNullOrWhiteSpace(couleur);
+                var item = matchExactVariant
+                    ? panier.Items.FirstOrDefault(i =>
+                        i.ProduitId == produitId
+                        && string.Equals(i.Taille ?? string.Empty, taille ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(i.Couleur ?? string.Empty, couleur ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                    : panier.Items.FirstOrDefault(i => i.ProduitId == produitId);
                 if (item != null)
                 {
                     if (quantite <= 0)
@@ -73,12 +79,17 @@ namespace BoutiqueApp.Services
             }
         }
 
-        public async Task RemoveItemAsync(string userId, string produitId)
+        public async Task RemoveItemAsync(string userId, string produitId, string? taille = null, string? couleur = null)
         {
             var panier = await GetByUserIdAsync(userId);
             if (panier != null)
             {
-                panier.Items.RemoveAll(i => i.ProduitId == produitId);
+                var matchExactVariant = !string.IsNullOrWhiteSpace(taille) || !string.IsNullOrWhiteSpace(couleur);
+                panier.Items.RemoveAll(i =>
+                    i.ProduitId == produitId
+                    && (!matchExactVariant
+                        || (string.Equals(i.Taille ?? string.Empty, taille ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(i.Couleur ?? string.Empty, couleur ?? string.Empty, StringComparison.OrdinalIgnoreCase))));
                 panier.DateModification = DateTime.Now;
                 await _context.Paniers.ReplaceOneAsync(p => p.Id == panier.Id, panier);
             }

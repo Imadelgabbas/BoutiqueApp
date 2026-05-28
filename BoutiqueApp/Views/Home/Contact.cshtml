@@ -2,10 +2,29 @@
     ViewData["Title"] = "Contactez-nous";
 }
 
+<style>
+    .contact-page-header h1,
+    .maps-title {
+        color: #f8ead8 !important;
+        text-shadow: 0 0 18px rgba(234, 182, 118, 0.18);
+        opacity: 1;
+    }
+
+    .contact-page-header h1 i {
+        color: #eab676;
+    }
+
+    .contact-page-header .lead,
+    .maps-subtitle {
+        color: rgba(255, 245, 235, 0.82) !important;
+        opacity: 1;
+    }
+</style>
+
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-10">
-            <div class="text-center mb-5">
+            <div class="text-center mb-5 contact-page-header">
                 <h1><i class="bi bi-envelope-heart me-2"></i>Contactez-nous</h1>
                 <p class="lead text-muted">Nous sommes là pour vous aider. N'hésitez pas à nous contacter!</p>
             </div>
@@ -149,19 +168,451 @@
                 </div>
             </div>
 
-            <!-- Map placeholder -->
-            <div class="card mt-4 shadow">
-                <div class="card-body p-0">
-                    <div class="ratio ratio-21x9 bg-light">
-                        <div class="d-flex align-items-center justify-content-center">
-                            <div class="text-center text-muted">
-                                <i class="bi bi-map" style="font-size: 4rem;"></i>
-                                <p class="mt-2">Carte Google Maps</p>
-                            </div>
+            <!-- Premium Google Maps Section -->
+            <div class="premium-maps-section mt-5">
+                <!-- Badge & Header -->
+                <div class="maps-header text-center mb-4">
+                    <span class="maps-badge">
+                        <i class="bi bi-building"></i>
+                        Maison Cuir
+                    </span>
+                    <h2 class="maps-title mt-3 mb-2">Notre showroom</h2>
+                    <p class="maps-subtitle">Retrouvez Maison Cuir dans un espace pensé pour une expérience plus raffinée.</p>
+                </div>
+
+                <!-- Google Maps Card -->
+                <div class="maps-card-container">
+                    <div class="maps-card fade-in">
+                        <div class="maps-inner">
+                            <!-- Google Maps Embed -->
+                            <iframe 
+                                class="maps-iframe"
+                                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3326.123456789!2d-7.5898200!3d33.5731100!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xda7d3!2d-7.5898200!3d33.5731100!5e0!3m2!1sfr!2sma!4v1234567890"
+                                width="100%" 
+                                height="420" 
+                                style="border: none; border-radius: 24px;"
+                                allowfullscreen="" 
+                                loading="lazy" 
+                                referrerpolicy="no-referrer-when-downgrade"
+                                title="Localisation Maison Cuir - Casablanca">
+                            </iframe>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <style>
+                /* Premium Maps Section Styles */
+                .premium-maps-section {
+                    animation: fadeInUp 0.8s ease-out;
+                }
+
+                .maps-header {
+                    margin-bottom: 40px;
+                }
+
+                .maps-badge {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    font-size: 0.85rem;
+                    font-weight: 600;
+                    letter-spacing: 0.5px;
+                    color: #b79562;
+                    background: rgba(111, 75, 51, 0.05);
+                    padding: 8px 16px;
+                    border-radius: 20px;
+                    border: 1px solid rgba(183, 149, 98, 0.3);
+                    text-transform: uppercase;
+                    transition: all 0.3s ease;
+                }
+
+                .maps-badge:hover {
+                    background: rgba(111, 75, 51, 0.08);
+                    border-color: rgba(183, 149, 98, 0.5);
+                }
+
+                .maps-badge i {
+                    font-size: 1rem;
+                }
+
+                .maps-title {
+                    font-size: 2rem;
+                    font-weight: 700;
+                    color: #1f1712;
+                    letter-spacing: -0.5px;
+                    margin-bottom: 12px;
+                }
+
+                .maps-subtitle {
+                    font-size: 1.05rem;
+                    color: #6f6257;
+                    max-width: 600px;
+                    margin: 0 auto;
+                    line-height: 1.6;
+                }
+
+                .maps-card-container {
+                    position: relative;
+                    display: flex;
+                    justify-content: center;
+                }
+
+                .maps-card {
+                    width: 100%;
+                    max-width: 100%;
+                    background: #1f1712;
+                    border-radius: 28px;
+                    border: 1.5px solid rgba(183, 149, 98, 0.4);
+                    overflow: hidden;
+                    box-shadow: 
+                        0 0 30px rgba(111, 75, 51, 0.15),
+                        0 0 60px rgba(31, 23, 18, 0.1),
+                        inset 0 1px 2px rgba(255, 250, 244, 0.1);
+                    backdrop-filter: blur(10px);
+                    transition: all 0.5s ease;
+                }
+
+                .maps-card:hover {
+                    box-shadow: 
+                        0 0 40px rgba(111, 75, 51, 0.25),
+                        0 0 80px rgba(31, 23, 18, 0.15),
+                        inset 0 1px 2px rgba(255, 250, 244, 0.15);
+                    border-color: rgba(183, 149, 98, 0.6);
+                }
+
+                .maps-inner {
+                    padding: 16px;
+                    height: 420px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+
+                .maps-iframe {
+                    width: 100% !important;
+                    height: 100% !important;
+                    border-radius: 24px !important;
+                }
+
+                /* Animations */
+                @@keyframes fadeInUp {
+                    from {
+                        opacity: 0;
+                        transform: translateY(20px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateY(0);
+                    }
+                }
+
+                .fade-in {
+                    animation: fadeIn 0.8s ease-out 0.2s both;
+                }
+
+                @@keyframes fadeIn {
+                    from { opacity: 0; }
+                    to { opacity: 1; }
+                }
+
+                /* Responsive Design */
+                @@media (max-width: 768px) {
+                    .maps-title {
+                        font-size: 1.5rem;
+                    }
+
+                    .maps-subtitle {
+                        font-size: 0.95rem;
+                    }
+
+                    .maps-inner {
+                        height: 350px;
+                    }
+
+                    .maps-card {
+                        border-radius: 20px;
+                    }
+
+                    .maps-iframe {
+                        border-radius: 18px !important;
+                    }
+                }
+
+                @@media (max-width: 576px) {
+                    .maps-title {
+                        font-size: 1.25rem;
+                    }
+
+                    .maps-subtitle {
+                        font-size: 0.9rem;
+                    }
+
+                    .maps-inner {
+                        height: 300px;
+                        padding: 12px;
+                    }
+
+                    .maps-badge {
+                        font-size: 0.75rem;
+                        padding: 6px 12px;
+                    }
+
+                    .maps-card {
+                        border-radius: 16px;
+                        border-width: 1px;
+                    }
+
+                    .maps-iframe {
+                        border-radius: 14px !important;
+                    }
+                }
+
+                /* ========================================
+                   CONTACT PAGE PREMIUM STYLING
+                   ======================================== */
+
+                /* Page Header Styling */
+                .text-center h1 {
+                    color: #1f1712;
+                    font-weight: 700;
+                    letter-spacing: -0.5px;
+                }
+
+                .text-center > .lead {
+                    color: #6f6257 !important;
+                    font-size: 1.1rem;
+                    font-weight: 500;
+                    opacity: 0.85;
+                    letter-spacing: 0.3px;
+                }
+
+                /* Premium Dark Cards */
+                .card {
+                    background: rgba(31, 23, 18, 0.85) !important;
+                    border: 1.5px solid rgba(183, 149, 98, 0.35) !important;
+                    border-radius: 24px !important;
+                    backdrop-filter: blur(8px) !important;
+                    box-shadow: 
+                        0 8px 32px rgba(31, 23, 18, 0.2),
+                        inset 0 1px 2px rgba(255, 250, 244, 0.08) !important;
+                    transition: all 0.4s ease;
+                }
+
+                .card:hover {
+                    border-color: rgba(183, 149, 98, 0.55) !important;
+                    box-shadow: 
+                        0 12px 48px rgba(111, 75, 51, 0.2),
+                        inset 0 1px 2px rgba(255, 250, 244, 0.12) !important;
+                }
+
+                .card-body {
+                    color: #fffdf9;
+                }
+
+                .card-title {
+                    color: #fffdf9 !important;
+                    font-weight: 700;
+                    letter-spacing: 0.3px;
+                    font-size: 1.15rem;
+                }
+
+                /* Info Icons Background */
+                .card .rounded-circle {
+                    background: rgba(183, 149, 98, 0.15) !important;
+                    border: 1px solid rgba(183, 149, 98, 0.3) !important;
+                }
+
+                .card .bg-primary {
+                    background: rgba(183, 149, 98, 0.2) !important;
+                }
+
+                .card .bg-success {
+                    background: rgba(108, 148, 107, 0.2) !important;
+                }
+
+                .card .bg-info {
+                    background: rgba(119, 173, 199, 0.2) !important;
+                }
+
+                .card .bg-warning {
+                    background: rgba(183, 149, 98, 0.2) !important;
+                }
+
+                .card .rounded-circle i {
+                    color: #b79562;
+                    font-size: 1.25rem;
+                }
+
+                /* Contact Info Text */
+                .card h6 {
+                    color: #fffdf9 !important;
+                    font-weight: 600;
+                    letter-spacing: 0.2px;
+                }
+
+                .card .text-muted {
+                    color: #c6a47a !important;
+                    font-weight: 400;
+                }
+
+                .card hr {
+                    background: rgba(183, 149, 98, 0.2);
+                    border: none;
+                    height: 1px;
+                }
+
+                /* Form Labels */
+                .form-label {
+                    color: #fffdf9 !important;
+                    font-weight: 600;
+                    font-size: 0.95rem;
+                    letter-spacing: 0.2px;
+                }
+
+                /* Form Controls - Dark with Tan Border */
+                .form-control,
+                .form-select {
+                    background: rgba(31, 23, 18, 0.6) !important;
+                    border: 1.5px solid rgba(183, 149, 98, 0.35) !important;
+                    color: #fffdf9 !important;
+                    border-radius: 12px !important;
+                    font-size: 0.95rem;
+                    transition: all 0.3s ease;
+                    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+                }
+
+                .form-control::placeholder,
+                .form-select::placeholder {
+                    color: rgba(255, 250, 244, 0.5) !important;
+                }
+
+                .form-control:focus,
+                .form-select:focus {
+                    background: rgba(31, 23, 18, 0.8) !important;
+                    border-color: rgba(183, 149, 98, 0.65) !important;
+                    color: #fffdf9 !important;
+                    box-shadow: 
+                        0 0 0 0.2rem rgba(183, 149, 98, 0.25),
+                        inset 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+                }
+
+                .form-control:hover,
+                .form-select:hover {
+                    border-color: rgba(183, 149, 98, 0.55) !important;
+                }
+
+                /* Option styling for select */
+                .form-select option {
+                    background: #1f1712;
+                    color: #fffdf9;
+                }
+
+                /* Form Buttons */
+                .btn-primary {
+                    background: linear-gradient(135deg, #b79562 0%, #c6a47a 100%) !important;
+                    border: none !important;
+                    color: #1f1712 !important;
+                    font-weight: 700;
+                    letter-spacing: 0.5px;
+                    border-radius: 12px !important;
+                    transition: all 0.4s ease;
+                    box-shadow: 0 8px 20px rgba(183, 149, 98, 0.25);
+                }
+
+                .btn-primary:hover {
+                    background: linear-gradient(135deg, #c6a47a 0%, #d4b886 100%) !important;
+                    box-shadow: 0 12px 32px rgba(183, 149, 98, 0.35);
+                    transform: translateY(-2px);
+                }
+
+                .btn-primary:active,
+                .btn-primary:focus {
+                    background: linear-gradient(135deg, #b79562 0%, #c6a47a 100%) !important;
+                    box-shadow: 0 4px 12px rgba(183, 149, 98, 0.25) !important;
+                }
+
+                /* Social Buttons */
+                .btn-outline-primary,
+                .btn-outline-info,
+                .btn-outline-danger,
+                .btn-outline-success {
+                    color: #b79562 !important;
+                    border-color: rgba(183, 149, 98, 0.4) !important;
+                    background: transparent;
+                    transition: all 0.3s ease;
+                }
+
+                .btn-outline-primary:hover,
+                .btn-outline-info:hover,
+                .btn-outline-danger:hover,
+                .btn-outline-success:hover {
+                    background: rgba(183, 149, 98, 0.15) !important;
+                    border-color: rgba(183, 149, 98, 0.65) !important;
+                    color: #fffdf9 !important;
+                }
+
+                /* Maps Section Spacing */
+                .premium-maps-section {
+                    margin-top: 60px !important;
+                    padding-top: 20px;
+                    border-top: 1px solid rgba(183, 149, 98, 0.15);
+                }
+
+                /* Responsive Adjustments */
+                @@media (max-width: 768px) {
+                    .text-center > .lead {
+                        font-size: 1rem;
+                    }
+
+                    .card {
+                        margin-bottom: 20px;
+                    }
+
+                    .card-title {
+                        font-size: 1rem;
+                    }
+
+                    .form-control,
+                    .form-select {
+                        font-size: 0.9rem;
+                    }
+
+                    .btn-primary {
+                        font-size: 0.95rem;
+                        padding: 0.6rem 1rem;
+                    }
+                }
+
+                @@media (max-width: 576px) {
+                    .text-center h1 {
+                        font-size: 1.75rem;
+                    }
+
+                    .card {
+                        border-radius: 16px !important;
+                    }
+
+                    .form-label {
+                        font-size: 0.9rem;
+                    }
+
+                    .form-control,
+                    .form-select {
+                        font-size: 0.85rem;
+                        border-radius: 8px !important;
+                    }
+
+                    .btn-primary {
+                        font-size: 0.9rem;
+                        border-radius: 8px !important;
+                    }
+
+                    .premium-maps-section {
+                        margin-top: 40px !important;
+                    }
+                }
+            </style>
         </div>
     </div>
 </div>
