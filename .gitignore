@@ -31,6 +31,10 @@ bld/
 [Oo]bj/
 [Oo]ut/
 [Ll]og/
+!Views/Log/
+!Views/Log/**
+!BoutiqueApp/Views/Log/
+!BoutiqueApp/Views/Log/**
 [Ll]ogs/
 
 # Visual Studio 2015/2017 cache/options directory

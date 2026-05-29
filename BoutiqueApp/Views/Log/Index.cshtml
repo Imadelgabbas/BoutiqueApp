@@ -1,0 +1,528 @@
+@model List<BoutiqueApp.Models.Log>
+@{
+    ViewData["Title"] = "Historique des Logs";
+
+    var logs = Model ?? new List<BoutiqueApp.Models.Log>();
+    var totalLogs = logs.Count;
+    var infoCount = logs.Count(l => l.Niveau == "Info");
+    var warningCount = logs.Count(l => l.Niveau == "Warning");
+    var errorCount = logs.Count(l => l.Niveau == "Error");
+}
+
+<style>
+    .logs-page {
+        --logs-primary: #6b4a2f;
+        --logs-secondary: #8b6b4c;
+        --logs-bg: #f5f1ea;
+        --logs-accent: #c8a27a;
+        --logs-success: #6fa36f;
+        --logs-warning: #e0a800;
+        --logs-danger: #d66a6a;
+        --logs-border: #e0d6c8;
+        --logs-soft: #e8dfd3;
+        --logs-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        background: var(--logs-bg);
+        color: var(--logs-primary);
+    }
+
+    .logs-shell {
+        padding: 1rem 0 1.35rem;
+    }
+
+    .logs-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .logs-title {
+        margin: 0;
+        color: var(--logs-primary);
+        font-size: clamp(1.9rem, 3vw, 2.4rem);
+        font-weight: 800;
+    }
+
+    .logs-title i {
+        margin-right: 0.45rem;
+        color: var(--logs-accent);
+    }
+
+    .logs-subtitle {
+        margin: 0.45rem 0 0;
+        color: #77685c;
+        line-height: 1.6;
+    }
+
+    .logs-filter-card,
+    .logs-card {
+        border: 1px solid var(--logs-border);
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: var(--logs-shadow);
+        overflow: hidden;
+    }
+
+    .logs-filter-card {
+        margin-bottom: 1rem;
+        padding: 1rem;
+    }
+
+    .logs-filter-label {
+        margin-bottom: 0.45rem;
+        color: var(--logs-primary);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .logs-input,
+    .logs-select {
+        border: 1px solid var(--logs-border);
+        border-radius: 14px;
+        background: #ffffff;
+        color: #4f4339;
+        box-shadow: none;
+        min-height: 2.75rem;
+    }
+
+    .logs-input:focus,
+    .logs-select:focus {
+        border-color: var(--logs-secondary);
+        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+    }
+
+    .logs-stats {
+        --bs-gutter-x: 1rem;
+        --bs-gutter-y: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .logs-stat-card {
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid var(--logs-border);
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: var(--logs-shadow);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .logs-stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        border-color: var(--logs-accent);
+    }
+
+    .logs-stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .logs-stat-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.8rem;
+        height: 2.8rem;
+        border-radius: 999px;
+        background: #f3e7d7;
+        color: var(--logs-primary);
+        font-size: 1.05rem;
+    }
+
+    .logs-stat-label {
+        color: var(--logs-secondary);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+    }
+
+    .logs-stat-value {
+        margin: 0;
+        color: var(--logs-primary);
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .logs-card-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.05rem;
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+    }
+
+    .logs-card-title {
+        font-size: 0.9rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .logs-card-subtitle {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.82);
+    }
+
+    .logs-search {
+        min-width: min(100%, 18rem);
+    }
+
+    .logs-search .logs-input {
+        min-height: 2.55rem;
+        border-color: rgba(255, 255, 255, 0.22);
+        background: rgba(255, 255, 255, 0.14);
+        color: #ffffff;
+    }
+
+    .logs-search .logs-input::placeholder {
+        color: rgba(255, 255, 255, 0.78);
+    }
+
+    .logs-search .logs-input:focus {
+        border-color: rgba(255, 255, 255, 0.35);
+        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.12);
+    }
+
+    .logs-table {
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .logs-table thead th {
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--logs-border);
+        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        color: #ffffff;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .logs-table tbody td {
+        padding: 0.9rem 1rem;
+        border-color: var(--logs-border);
+        background: #fffdf9;
+        color: #4f4339;
+        vertical-align: middle;
+    }
+
+    .logs-table tbody tr {
+        transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .logs-table tbody tr:hover td {
+        background: rgba(139, 107, 76, 0.08);
+    }
+
+    .logs-table tbody tr:hover {
+        transform: translateY(-1px);
+    }
+
+    .logs-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+    }
+
+    .logs-badge-entity,
+    .logs-badge-info {
+        background: #e8dfd3;
+        color: var(--logs-primary);
+    }
+
+    .logs-badge-warning {
+        background: rgba(224, 168, 0, 0.16);
+        color: #8b6b4c;
+    }
+
+    .logs-badge-error {
+        background: #f8d7da;
+        color: #842029;
+    }
+
+    .logs-btn,
+    .logs-btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.6rem;
+        padding: 0.68rem 0.98rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .logs-btn {
+        background: #6b4a2f;
+        border-color: #6b4a2f;
+        color: #ffffff;
+    }
+
+    .logs-btn:hover,
+    .logs-btn:focus {
+        color: #ffffff;
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--logs-shadow);
+        background: #5a3d28;
+        border-color: #5a3d28;
+    }
+
+    .logs-btn-secondary {
+        background: #e8dfd3;
+        border-color: var(--logs-border);
+        color: var(--logs-primary);
+    }
+
+    .logs-btn-secondary:hover,
+    .logs-btn-secondary:focus {
+        color: var(--logs-primary);
+        text-decoration: none;
+        transform: translateY(-1px);
+        box-shadow: var(--logs-shadow);
+    }
+
+    .logs-empty {
+        padding: 2rem 1.2rem;
+        text-align: center;
+        color: #77685c;
+    }
+
+    .logs-empty i {
+        display: block;
+        margin-bottom: 0.75rem;
+        color: var(--logs-accent);
+        font-size: 2.4rem;
+    }
+
+    @@media (max-width: 767px) {
+        .logs-topbar,
+        .logs-card-header {
+            align-items: stretch;
+        }
+
+        .logs-search {
+            min-width: 100%;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .logs-shell {
+            padding-top: 0.8rem;
+        }
+
+        .logs-table thead th,
+        .logs-table tbody td {
+            padding-left: 0.82rem;
+            padding-right: 0.82rem;
+        }
+    }
+</style>
+
+<div class="logs-page">
+    <div class="container-fluid logs-shell">
+        <div class="logs-topbar">
+            <div>
+                <h2 class="logs-title"><i class="bi bi-journal-text"></i>Historique des Activit&eacute;s</h2>
+                <p class="logs-subtitle">Suivez les actions, filtres et &eacute;v&eacute;nements du back office dans une interface plus lisible et plus premium.</p>
+            </div>
+            <a href="/Admin" class="logs-btn-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Retour Admin
+            </a>
+        </div>
+
+        <div class="logs-filter-card">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label logs-filter-label">Entit&eacute;</label>
+                    <select name="entite" class="form-select logs-select">
+                        <option value="">Toutes les entit&eacute;s</option>
+                        @{
+                            var entites = new[] { ("Produit", "Produit"), ("Commande", "Commande"), ("Paiement", "Paiement"), ("User", "Utilisateur"), ("SupportTicket", "Support") };
+                            foreach (var e in entites)
+                            {
+                                if (ViewBag.Entite == e.Item1)
+                                {
+                                    <option value="@e.Item1" selected>@e.Item2</option>
+                                }
+                                else
+                                {
+                                    <option value="@e.Item1">@e.Item2</option>
+                                }
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label logs-filter-label">Date d&eacute;but</label>
+                    <input type="date" name="dateDebut" class="form-control logs-input" value="@ViewBag.DateDebut" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label logs-filter-label">Date fin</label>
+                    <input type="date" name="dateFin" class="form-control logs-input" value="@ViewBag.DateFin" />
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="logs-btn w-100">
+                        <i class="bi bi-funnel me-2"></i>Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="row logs-stats">
+            <div class="col-md-3">
+                <div class="logs-stat-card">
+                    <div class="logs-stat-top">
+                        <span class="logs-stat-icon"><i class="bi bi-journal-text"></i></span>
+                        <span class="logs-stat-label">Total</span>
+                    </div>
+                    <p class="logs-stat-value">@totalLogs</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="logs-stat-card">
+                    <div class="logs-stat-top">
+                        <span class="logs-stat-icon"><i class="bi bi-info-circle"></i></span>
+                        <span class="logs-stat-label">Infos</span>
+                    </div>
+                    <p class="logs-stat-value">@infoCount</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="logs-stat-card">
+                    <div class="logs-stat-top">
+                        <span class="logs-stat-icon"><i class="bi bi-exclamation-circle"></i></span>
+                        <span class="logs-stat-label">Warnings</span>
+                    </div>
+                    <p class="logs-stat-value">@warningCount</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="logs-stat-card">
+                    <div class="logs-stat-top">
+                        <span class="logs-stat-icon"><i class="bi bi-x-octagon"></i></span>
+                        <span class="logs-stat-label">Erreurs</span>
+                    </div>
+                    <p class="logs-stat-value">@errorCount</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="logs-card">
+            <div class="logs-card-header">
+                <div>
+                    <div class="logs-card-title">Journal des activit&eacute;s</div>
+                    <div class="logs-card-subtitle">@totalLogs entr&eacute;e(s) actuellement disponibles</div>
+                </div>
+                <div class="logs-search">
+                    <input type="text" id="searchLogs" class="form-control logs-input" placeholder="Rechercher..." />
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table logs-table table-sm mb-0" id="logsTable">
+                    <thead>
+                        <tr>
+                            <th>Date/Heure</th>
+                            <th>Utilisateur</th>
+                            <th>Action</th>
+                            <th>Entit&eacute;</th>
+                            <th>Description</th>
+                            <th>Niveau</th>
+                            <th>IP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in logs.OrderByDescending(l => l.DateAction))
+                        {
+                            <tr>
+                                <td>
+                                    <small>@log.DateAction.ToString("dd/MM/yyyy")</small><br />
+                                    <small class="text-muted">@log.DateAction.ToString("HH:mm:ss")</small>
+                                </td>
+                                <td>@(log.UserName ?? "Systeme")</td>
+                                <td><strong>@log.Action</strong></td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(log.Entite))
+                                    {
+                                        <span class="logs-badge logs-badge-entity">@log.Entite</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">-</span>
+                                    }
+                                </td>
+                                <td><small>@log.Description</small></td>
+                                <td>
+                                    @switch (log.Niveau)
+                                    {
+                                        case "Info":
+                                            <span class="logs-badge logs-badge-info">Info</span>
+                                            break;
+                                        case "Warning":
+                                            <span class="logs-badge logs-badge-warning">Warning</span>
+                                            break;
+                                        case "Error":
+                                            <span class="logs-badge logs-badge-error">Erreur</span>
+                                            break;
+                                        default:
+                                            <span class="logs-badge logs-badge-entity">@log.Niveau</span>
+                                            break;
+                                    }
+                                </td>
+                                <td><small class="text-muted">@(log.AdresseIP ?? "-")</small></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (!logs.Any())
+            {
+                <div class="logs-empty">
+                    <i class="bi bi-journal"></i>
+                    Aucun log trouv&eacute;
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('searchLogs').addEventListener('keyup', function() {
+        var filter = this.value.toLowerCase();
+        var rows = document.querySelectorAll('#logsTable tbody tr');
+        rows.forEach(function(row) {
+            var text = row.textContent.toLowerCase();
+            row.style.display = text.includes(filter) ? '' : 'none';
+        });
+    });
+</script>
