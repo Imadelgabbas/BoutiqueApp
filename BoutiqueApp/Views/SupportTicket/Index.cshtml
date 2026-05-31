@@ -28,28 +28,32 @@
 
 <style>
     .st-page {
-        --st-cream: #f7f3ee;
-        --st-ivory: #ffffff;
-        --st-beige: #efe3d1;
-        --st-sand: #dcc1a0;
-        --st-gold: #b28a5c;
-        --st-brown: #6f4b33;
-        --st-brown-deep: #241710;
-        --st-brown-soft: #8e6b4c;
-        --st-line: rgba(36, 23, 16, 0.08);
-        --st-shadow: 0 18px 36px rgba(31, 23, 18, 0.08);
-        --st-soft-shadow: 0 12px 24px rgba(31, 23, 18, 0.05);
-        --st-success-bg: #dde8db;
-        --st-success-text: #425646;
-        --st-danger-bg: #f0ddd8;
-        --st-danger-text: #8a5b53;
-        --st-warm-bg: #efe0c7;
-        --st-warm-text: #6a4b2d;
-        --st-muted-bg: #ece4d8;
-        --st-muted-text: #64574c;
-        --st-soft-bg: #f2ece4;
-        --st-soft-text: #7b6d62;
-        background: var(--st-cream);
+        --st-cream: #fefae0;
+        --st-ivory: rgba(18, 15, 13, 0.92);
+        --st-beige: rgba(248, 234, 216, 0.08);
+        --st-sand: rgba(234, 182, 118, 0.14);
+        --st-gold: #eab676;
+        --st-brown: #c17767;
+        --st-brown-deep: #f8ead8;
+        --st-brown-soft: rgba(255, 245, 235, 0.68);
+        --st-line: rgba(234, 182, 118, 0.14);
+        --st-shadow: 0 24px 48px rgba(0, 0, 0, 0.3);
+        --st-soft-shadow: 0 16px 32px rgba(0, 0, 0, 0.22);
+        --st-success-bg: rgba(73, 150, 102, 0.16);
+        --st-success-text: #8bd4a0;
+        --st-danger-bg: rgba(193, 119, 103, 0.16);
+        --st-danger-text: #f2a393;
+        --st-warm-bg: rgba(234, 182, 118, 0.16);
+        --st-warm-text: #f0c387;
+        --st-muted-bg: rgba(248, 234, 216, 0.1);
+        --st-muted-text: rgba(255, 245, 235, 0.72);
+        --st-soft-bg: rgba(255, 245, 235, 0.08);
+        --st-soft-text: rgba(255, 245, 235, 0.62);
+        min-height: 100vh;
+        background:
+            radial-gradient(circle at 14% 12%, rgba(193, 119, 103, 0.12) 0%, transparent 26%),
+            radial-gradient(circle at 86% 84%, rgba(234, 182, 118, 0.08) 0%, transparent 24%),
+            linear-gradient(135deg, #0c0a09 0%, #14100f 50%, #1a1411 100%);
         color: var(--st-brown-deep);
     }
 
@@ -63,12 +67,13 @@
         margin-bottom: 1.2rem;
         padding: 1.5rem 1.55rem 1.35rem;
         border-radius: 30px;
-        border: 1px solid var(--st-line);
+        border: 1px solid rgba(193, 119, 103, 0.18);
         background:
-            radial-gradient(circle at top right, rgba(178, 138, 92, 0.18), transparent 28%),
-            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.07), transparent 24%),
-            linear-gradient(180deg, #fcf9f4 0%, #f2e8dc 100%);
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
+            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.12), transparent 24%),
+            linear-gradient(145deg, rgba(16, 13, 11, 0.96) 0%, rgba(23, 18, 15, 0.97) 52%, rgba(12, 10, 9, 0.98) 100%);
         box-shadow: var(--st-shadow);
+        backdrop-filter: blur(18px);
     }
 
     .st-hero::before,
@@ -84,7 +89,7 @@
         right: -34px;
         width: 164px;
         height: 164px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 72%);
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.2) 0%, rgba(234, 182, 118, 0) 72%);
     }
 
     .st-hero::after {
@@ -92,7 +97,7 @@
         left: 20px;
         width: 136px;
         height: 136px;
-        background: radial-gradient(circle, rgba(178, 138, 92, 0.18) 0%, rgba(178, 138, 92, 0) 72%);
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.16) 0%, rgba(193, 119, 103, 0) 72%);
     }
 
     .st-hero-content {
@@ -121,20 +126,24 @@
         content: "";
         width: 2.8rem;
         height: 1px;
-        background: linear-gradient(90deg, var(--st-gold), rgba(178, 138, 92, 0.14));
+        background: linear-gradient(90deg, var(--st-gold), rgba(234, 182, 118, 0.08));
     }
 
     .st-hero-copy h1 {
         margin: 0;
         font-size: clamp(2rem, 3vw, 2.65rem);
         line-height: 1.02;
-        color: var(--st-brown-deep);
+        color: var(--st-cream);
+        font-family: 'Playfair Display', 'Georgia', serif;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        text-shadow: 0 0 24px rgba(234, 182, 118, 0.08);
     }
 
     .st-hero-copy p {
         max-width: 38rem;
         margin: 0.6rem 0 0;
-        color: #6d5f54;
+        color: rgba(255, 245, 235, 0.74);
         font-size: 0.96rem;
         line-height: 1.65;
     }
@@ -166,45 +175,52 @@
     }
 
     .st-btn {
-        background: linear-gradient(135deg, var(--st-brown-deep) 0%, #5d3d2b 100%);
-        border-color: var(--st-brown);
-        color: #fff7eb;
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #1a120f;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
     .st-btn:hover,
     .st-btn:focus {
-        color: #fff7eb;
+        color: #1a120f;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: 0 14px 22px rgba(31, 23, 18, 0.12);
+        box-shadow: 0 20px 32px rgba(0, 0, 0, 0.24);
+        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
     }
 
     .st-btn-admin {
-        background: #f6ede0;
-        border-color: rgba(111, 75, 51, 0.12);
-        color: var(--st-brown);
+        background: rgba(21, 17, 15, 0.82);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f8ead8;
+        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.16);
     }
 
     .st-btn-admin:hover,
     .st-btn-admin:focus {
-        color: var(--st-brown-deep);
+        color: #fefae0;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: 0 12px 18px rgba(31, 23, 18, 0.08);
+        box-shadow: 0 18px 28px rgba(0, 0, 0, 0.2);
+        background: rgba(32, 25, 22, 0.94);
+        border-color: rgba(193, 119, 103, 0.24);
     }
 
     .st-btn-secondary {
-        background: linear-gradient(135deg, #b28a5c 0%, #d0aa7f 100%);
-        border-color: rgba(111, 75, 51, 0.14);
-        color: #fffaf1;
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #1a120f;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
     .st-btn-secondary:hover,
     .st-btn-secondary:focus {
-        color: #fffaf1;
+        color: #1a120f;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: 0 14px 22px rgba(178, 138, 92, 0.22);
+        box-shadow: 0 20px 32px rgba(0, 0, 0, 0.24);
+        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
     }
 
     .st-alert {
@@ -215,9 +231,9 @@
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
         border-radius: 20px;
-        border: 1px solid rgba(111, 75, 51, 0.08);
-        background: linear-gradient(180deg, #f7fbf6 0%, #ecf4ea 100%);
-        color: var(--st-success-text);
+        border: 1px solid rgba(124, 214, 159, 0.14);
+        background: linear-gradient(135deg, rgba(21, 36, 28, 0.96) 0%, rgba(18, 29, 24, 0.96) 100%);
+        color: #dff6e7;
         box-shadow: var(--st-soft-shadow);
     }
 
@@ -230,6 +246,7 @@
 
     .st-alert .btn-close {
         opacity: 0.7;
+        filter: invert(1) brightness(1.8);
     }
 
     .st-stats {
@@ -242,16 +259,17 @@
         height: 100%;
         padding: 1.08rem 1.08rem 1rem;
         border-radius: 24px;
-        border: 1px solid var(--st-line);
-        background: var(--st-ivory);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(20, 17, 15, 0.78);
         box-shadow: var(--st-soft-shadow);
+        backdrop-filter: blur(14px);
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
     }
 
     .st-stat-card:hover {
         transform: translateY(-3px);
-        border-color: rgba(111, 75, 51, 0.12);
-        box-shadow: 0 18px 30px rgba(31, 23, 18, 0.08);
+        border-color: rgba(193, 119, 103, 0.22);
+        box-shadow: 0 20px 34px rgba(0, 0, 0, 0.24);
     }
 
     .st-stat-top {
@@ -262,7 +280,7 @@
     }
 
     .st-stat-label {
-        color: var(--st-brown-soft);
+        color: rgba(255, 245, 235, 0.62);
         font-size: 0.73rem;
         font-weight: 800;
         letter-spacing: 0.16em;
@@ -271,7 +289,7 @@
 
     .st-stat-value {
         margin: 0.34rem 0 0;
-        color: var(--st-brown-deep);
+        color: var(--st-cream);
         font-size: 1.5rem;
         font-weight: 800;
         line-height: 1;
@@ -285,9 +303,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--st-brown);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(193, 119, 103, 0.12) 100%);
+        color: var(--st-gold);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
     }
 
     .st-stat-icon i {
@@ -296,17 +314,18 @@
 
     .st-card {
         border-radius: 28px;
-        border: 1px solid var(--st-line);
-        background: var(--st-ivory);
+        border: 1px solid rgba(193, 119, 103, 0.16);
+        background: linear-gradient(145deg, rgba(18, 15, 13, 0.92) 0%, rgba(24, 19, 17, 0.92) 100%);
         box-shadow: var(--st-shadow);
         overflow: hidden;
+        backdrop-filter: blur(18px);
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
     }
 
     .st-card:hover {
         transform: translateY(-2px);
-        border-color: rgba(111, 75, 51, 0.1);
-        box-shadow: 0 22px 38px rgba(31, 23, 18, 0.09);
+        border-color: rgba(234, 182, 118, 0.22);
+        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.34);
     }
 
     .st-card-header {
@@ -316,8 +335,9 @@
         justify-content: space-between;
         gap: 0.8rem;
         padding: 1rem 1.08rem;
-        background: linear-gradient(135deg, #6a4e3b 0%, #8c6a4a 100%);
+        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(42, 30, 24, 0.96) 100%);
         color: #fff8ee;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
     }
 
     .st-card-title {
@@ -328,10 +348,11 @@
         font-weight: 800;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+        font-family: 'Playfair Display', 'Georgia', serif;
     }
 
     .st-card-subtitle {
-        color: rgba(255, 248, 238, 0.78);
+        color: rgba(255, 245, 235, 0.68);
         font-size: 0.8rem;
         font-weight: 600;
     }
@@ -344,13 +365,16 @@
 
     .st-table {
         margin: 0;
+        border-collapse: separate;
+        border-spacing: 0 0.7rem;
     }
 
     .st-table thead th {
         padding: 0.82rem 0.95rem;
-        border: 0;
-        background: linear-gradient(180deg, #fbf7f1 0%, #f2e6d5 100%);
-        color: var(--st-brown-deep);
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(38, 29, 25, 0.96) 100%);
+        color: #f8ead8;
         font-size: 0.75rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -358,32 +382,57 @@
         white-space: nowrap;
     }
 
+    .st-table thead th:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+
+    .st-table thead th:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 16px;
+        border-bottom-right-radius: 16px;
+    }
+
     .st-table tbody td {
         padding: 0.84rem 0.95rem;
         vertical-align: middle;
-        border-color: rgba(111, 75, 51, 0.08);
-        color: #4f4339;
+        border-top: 1px solid rgba(234, 182, 118, 0.14);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.14);
+        color: rgba(255, 245, 235, 0.84);
         font-size: 0.9rem;
-        background: #fffdfa;
+        background: rgba(20, 15, 12, 0.75);
     }
 
     .st-table tbody tr {
         transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
+    .st-table tbody td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.14);
+        border-top-left-radius: 18px;
+        border-bottom-left-radius: 18px;
+    }
+
+    .st-table tbody td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.14);
+        border-top-right-radius: 18px;
+        border-bottom-right-radius: 18px;
+    }
+
     .st-table tbody tr:hover td {
-        background: #faf4ec;
+        background: rgba(31, 24, 20, 0.92);
     }
 
     .st-table tbody tr:hover {
         transform: translateY(-1px);
-        box-shadow: inset 3px 0 0 rgba(178, 138, 92, 0.72), 0 10px 18px rgba(31, 23, 18, 0.03);
+        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.16);
     }
 
     .st-subline {
         display: block;
         margin-top: 0.18rem;
-        color: #85766a;
+        color: rgba(255, 245, 235, 0.62);
         font-size: 0.8rem;
     }
 
@@ -442,46 +491,50 @@
         min-height: 2.2rem;
         padding: 0.42rem 0.62rem;
         border-radius: 999px;
-        background: #fffefb;
-        border-color: rgba(111, 75, 51, 0.14);
-        color: var(--st-brown-deep);
+        background: rgba(21, 17, 15, 0.82);
+        border-color: rgba(234, 182, 118, 0.14);
+        color: #f8ead8;
+        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.16);
     }
 
     .st-btn-icon:hover,
     .st-btn-icon:focus {
-        color: var(--st-brown-deep);
+        color: #fefae0;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: 0 10px 16px rgba(31, 23, 18, 0.08);
+        box-shadow: 0 18px 28px rgba(0, 0, 0, 0.2);
+        background: rgba(32, 25, 22, 0.94);
+        border-color: rgba(193, 119, 103, 0.24);
     }
 
     .st-btn-icon-primary {
-        background: linear-gradient(135deg, var(--st-brown-deep) 0%, #5d3d2b 100%);
-        border-color: var(--st-brown);
-        color: #fff7eb;
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #1a120f;
     }
 
     .st-btn-icon-primary:hover,
     .st-btn-icon-primary:focus {
-        color: #fff7eb;
+        color: #1a120f;
+        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
     }
 
     .st-btn-icon-secondary {
-        background: #f6ede0;
-        border-color: rgba(111, 75, 51, 0.1);
-        color: var(--st-brown);
+        background: rgba(21, 17, 15, 0.82);
+        border-color: rgba(234, 182, 118, 0.14);
+        color: #f8ead8;
     }
 
     .st-btn-icon-danger {
-        background: #fbf2ef;
-        border-color: rgba(138, 91, 83, 0.14);
-        color: var(--st-danger-text);
+        background: rgba(55, 24, 22, 0.78);
+        border-color: rgba(242, 163, 147, 0.16);
+        color: #f2a393;
     }
 
     .st-empty {
         padding: 2rem 1.25rem;
         text-align: center;
-        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
+        background: linear-gradient(180deg, rgba(18, 15, 13, 0.94) 0%, rgba(24, 19, 17, 0.94) 100%);
     }
 
     .st-empty-icon {
@@ -492,9 +545,9 @@
         height: 84px;
         margin-bottom: 1rem;
         border-radius: 24px;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--st-brown);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.18) 0%, rgba(193, 119, 103, 0.12) 100%);
+        color: #eab676;
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08), 0 16px 28px rgba(0, 0, 0, 0.18);
     }
 
     .st-empty-icon i {
@@ -503,14 +556,16 @@
 
     .st-empty h2 {
         margin: 0;
-        color: var(--st-brown-deep);
+        color: #f8ead8;
+        font-family: 'Playfair Display', 'Georgia', serif;
+        font-weight: 700;
         font-size: 1.35rem;
     }
 
     .st-empty p {
         max-width: 32rem;
         margin: 0.7rem auto 1.15rem;
-        color: #7b6d62;
+        color: rgba(255, 245, 235, 0.74);
         line-height: 1.7;
     }
 

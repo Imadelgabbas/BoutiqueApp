@@ -2,100 +2,766 @@
     ViewData["Title"] = "Initialisation de la Base de Donnees";
 }
 
-<div class="container mt-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow">
-                <div class="card-header bg-info text-white">
-                    <h4 class="mb-0"><i class="bi bi-database"></i> Initialisation de la Base de Donnees</h4>
+<style>
+    .init-page {
+        --init-bg: #0c0a09;
+        --init-surface: rgba(20, 15, 12, 0.82);
+        --init-surface-strong: rgba(16, 12, 10, 0.94);
+        --init-surface-soft: rgba(255, 255, 255, 0.04);
+        --init-border: rgba(234, 182, 118, 0.15);
+        --init-border-strong: rgba(234, 182, 118, 0.28);
+        --init-title: #f8ead8;
+        --init-text: rgba(255, 245, 235, 0.86);
+        --init-muted: rgba(255, 245, 235, 0.62);
+        --init-primary: #eab676;
+        --init-secondary: #c17767;
+        --init-success: #7ed4a2;
+        --init-success-bg: rgba(39, 174, 96, 0.15);
+        --init-danger: #f0b0ab;
+        --init-danger-bg: rgba(192, 57, 43, 0.14);
+        --init-shadow: 0 24px 56px rgba(0, 0, 0, 0.32);
+        min-height: 100vh;
+        padding: 1.35rem 0 3rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 28%),
+            radial-gradient(circle at 84% 18%, rgba(234, 182, 118, 0.09), transparent 24%),
+            linear-gradient(180deg, #0c0a09 0%, #120d0b 38%, #090706 100%);
+        color: var(--init-text);
+    }
+
+    .init-shell {
+        width: min(1180px, calc(100% - 2rem));
+        margin: 0 auto;
+    }
+
+    .init-breadcrumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.9rem 1.1rem;
+        margin-bottom: 1.2rem;
+        border-radius: 999px;
+        border: 1px solid var(--init-border);
+        background: linear-gradient(135deg, rgba(26, 20, 17, 0.9), rgba(12, 9, 8, 0.82));
+        box-shadow: var(--init-shadow);
+        color: var(--init-muted);
+        backdrop-filter: blur(16px);
+    }
+
+    .init-breadcrumb a {
+        color: var(--init-text);
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .init-breadcrumb a:hover {
+        color: var(--init-primary);
+    }
+
+    .init-breadcrumb .current {
+        color: var(--init-primary);
+        font-weight: 700;
+    }
+
+    .init-hero {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.7fr);
+        gap: 1.4rem;
+        padding: clamp(1.4rem, 1rem + 2vw, 2.2rem);
+        margin-bottom: 1.2rem;
+        border-radius: 30px;
+        border: 1px solid var(--init-border);
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow: var(--init-shadow);
+        backdrop-filter: blur(18px);
+    }
+
+    .init-hero::before,
+    .init-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
+    }
+
+    .init-hero::before {
+        top: -18%;
+        right: -6%;
+        width: 280px;
+        height: 280px;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.24), transparent 70%);
+    }
+
+    .init-hero::after {
+        left: 12%;
+        bottom: -30%;
+        width: 260px;
+        height: 260px;
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.14), transparent 68%);
+    }
+
+    .init-hero-copy,
+    .init-hero-aside {
+        position: relative;
+        z-index: 1;
+    }
+
+    .init-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.5rem 0.9rem;
+        margin-bottom: 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.08);
+        color: var(--init-primary);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .init-hero h1 {
+        margin: 0;
+        color: var(--init-title);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2.05rem, 2vw + 1.5rem, 3.15rem);
+        line-height: 1.06;
+        letter-spacing: 0.01em;
+        text-wrap: balance;
+    }
+
+    .init-hero p {
+        margin: 0.9rem 0 0;
+        color: var(--init-muted);
+        font-size: 1rem;
+        line-height: 1.75;
+        max-width: 700px;
+    }
+
+    .init-hero-metric {
+        display: grid;
+        gap: 0.9rem;
+    }
+
+    .init-metric-card {
+        padding: 1rem 1.05rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .init-metric-label {
+        display: block;
+        margin-bottom: 0.4rem;
+        color: var(--init-muted);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .init-metric-value {
+        display: block;
+        color: var(--init-title);
+        font-size: 1.35rem;
+        font-weight: 800;
+        line-height: 1.2;
+    }
+
+    .init-feedback {
+        display: grid;
+        gap: 0.8rem;
+        margin-bottom: 1rem;
+    }
+
+    .init-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        padding: 1rem 1.1rem;
+        border-radius: 18px;
+        border: 1px solid var(--init-border);
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+        backdrop-filter: blur(12px);
+    }
+
+    .init-alert i {
+        margin-top: 0.1rem;
+        font-size: 1.15rem;
+    }
+
+    .init-alert-success {
+        border-color: rgba(39, 174, 96, 0.24);
+        background: var(--init-success-bg);
+        color: #d9f4e4;
+    }
+
+    .init-alert-success i {
+        color: var(--init-success);
+    }
+
+    .init-alert-danger {
+        border-color: rgba(192, 57, 43, 0.24);
+        background: var(--init-danger-bg);
+        color: #f6d6d3;
+    }
+
+    .init-alert-danger i {
+        color: var(--init-danger);
+    }
+
+    .init-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr);
+        gap: 1.3rem;
+        align-items: start;
+    }
+
+    .init-main-card,
+    .init-side-card,
+    .init-step-card {
+        border: 1px solid var(--init-border);
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow: var(--init-shadow);
+        backdrop-filter: blur(18px);
+    }
+
+    .init-main-card {
+        overflow: hidden;
+    }
+
+    .init-main-header,
+    .init-side-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 1.15rem 1.2rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
+        background: linear-gradient(90deg, rgba(65, 43, 27, 0.96), rgba(35, 24, 18, 0.96));
+    }
+
+    .init-main-header h2,
+    .init-side-header h2 {
+        margin: 0;
+        color: var(--init-title);
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .init-main-header i,
+    .init-side-header i {
+        color: var(--init-primary);
+        font-size: 1.05rem;
+    }
+
+    .init-main-body,
+    .init-side-body {
+        padding: 1.2rem;
+    }
+
+    .init-steps {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .init-step-card {
+        overflow: hidden;
+        transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .init-step-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--init-border-strong);
+        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.3);
+    }
+
+    .init-step-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.9rem;
+        padding: 1.15rem 1.2rem 0.95rem;
+    }
+
+    .init-step-titlewrap {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        min-width: 0;
+    }
+
+    .init-step-badge {
+        min-width: 3rem;
+        height: 3rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 18px;
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.24), rgba(234, 182, 118, 0.18));
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        color: var(--init-title);
+        font-size: 0.92rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        flex-shrink: 0;
+    }
+
+    .init-step-titlewrap i {
+        color: var(--init-primary);
+        font-size: 1.1rem;
+        margin-top: 0.15rem;
+        flex-shrink: 0;
+    }
+
+    .init-step-head h3 {
+        margin: 0;
+        color: var(--init-title);
+        font-size: 1.08rem;
+        font-weight: 800;
+        line-height: 1.35;
+    }
+
+    .init-step-body {
+        padding: 0 1.2rem 1.2rem;
+    }
+
+    .init-step-body p {
+        margin: 0;
+        color: var(--init-muted);
+        line-height: 1.72;
+    }
+
+    .init-step-divider {
+        height: 1px;
+        margin: 1rem 0;
+        background: linear-gradient(90deg, rgba(234, 182, 118, 0.18), rgba(234, 182, 118, 0.04));
+    }
+
+    .init-subcategory-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .init-subcategory-list li {
+        padding: 0.9rem 0.95rem;
+        border-radius: 18px;
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--init-text);
+        line-height: 1.6;
+    }
+
+    .init-subcategory-list strong {
+        color: var(--init-title);
+    }
+
+    .init-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.8rem;
+        margin-top: 1rem;
+    }
+
+    .init-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        min-height: 3rem;
+        padding: 0.82rem 1.2rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.84rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+        cursor: pointer;
+    }
+
+    .init-btn:hover {
+        transform: translateY(-2px);
+        text-decoration: none;
+    }
+
+    .init-btn-primary {
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        color: #1a120d;
+        box-shadow: 0 18px 34px rgba(193, 119, 103, 0.24);
+    }
+
+    .init-btn-primary:hover {
+        color: #120d0b;
+        box-shadow: 0 22px 42px rgba(193, 119, 103, 0.28);
+    }
+
+    .init-btn-secondary {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: var(--init-border);
+        color: var(--init-text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .init-btn-secondary:hover {
+        color: var(--init-text);
+        border-color: var(--init-border-strong);
+        background: rgba(234, 182, 118, 0.08);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .init-side-stack {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .init-instructions {
+        margin: 0;
+        padding-left: 1.2rem;
+        display: grid;
+        gap: 0.75rem;
+        color: var(--init-text);
+        line-height: 1.65;
+    }
+
+    .init-instructions li::marker {
+        color: var(--init-primary);
+        font-weight: 700;
+    }
+
+    .init-link {
+        color: var(--init-primary);
+        text-decoration: none;
+    }
+
+    .init-link:hover {
+        color: #f8ead8;
+        text-decoration: underline;
+    }
+
+    .init-quick-list {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .init-quick-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.8rem;
+        padding: 0.9rem 0.95rem;
+        border-radius: 18px;
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .init-quick-item i {
+        color: var(--init-primary);
+        margin-top: 0.15rem;
+        font-size: 1.05rem;
+    }
+
+    .init-quick-item strong {
+        display: block;
+        margin-bottom: 0.2rem;
+        color: var(--init-title);
+        font-size: 0.92rem;
+    }
+
+    .init-quick-item span {
+        display: block;
+        color: var(--init-muted);
+        font-size: 0.88rem;
+        line-height: 1.55;
+    }
+
+    .init-back {
+        margin-top: 1rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .init-hero,
+        .init-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .init-page {
+            padding-top: 1rem;
+        }
+
+        .init-shell {
+            width: min(100%, calc(100% - 1rem));
+        }
+
+        .init-breadcrumb,
+        .init-hero,
+        .init-main-card,
+        .init-step-card,
+        .init-side-card {
+            border-radius: 22px;
+        }
+
+        .init-breadcrumb {
+            flex-wrap: wrap;
+            gap: 0.55rem;
+        }
+
+        .init-hero {
+            padding: 1.25rem;
+        }
+
+        .init-hero h1 {
+            font-size: clamp(1.9rem, 7vw, 2.45rem);
+        }
+
+        .init-hero p {
+            font-size: 0.95rem;
+        }
+
+        .init-main-header,
+        .init-side-header,
+        .init-main-body,
+        .init-side-body,
+        .init-step-head,
+        .init-step-body {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .init-step-head {
+            flex-direction: column;
+        }
+
+        .init-actions,
+        .init-back {
+            display: grid;
+        }
+
+        .init-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<section class="init-page">
+    <div class="init-shell">
+        <nav class="init-breadcrumb" aria-label="breadcrumb">
+            <a href="/Admin">Dashboard</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span class="current">Initialisation de la Base de Donnees</span>
+        </nav>
+
+        <header class="init-hero">
+            <div class="init-hero-copy">
+                <div class="init-eyebrow">
+                    <i class="bi bi-database"></i>
+                    Maison Cuir Setup
                 </div>
-                <div class="card-body">
-                    @if (TempData["Success"] != null)
-                    {
-                        <div class="alert alert-success alert-dismissible fade show" role="alert">
-                            <i class="bi bi-check-circle"></i> @TempData["Success"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
+                <h1>Initialisation de la Base de Donnees</h1>
+                <p>
+                    Lancez chaque etape de preparation du catalogue depuis une interface premium dark,
+                    sans toucher a la logique existante de MongoDB, des categories ou des sous-categories.
+                </p>
+            </div>
 
-                    @if (TempData["Error"] != null)
-                    {
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
-
-                    <div class="mb-4">
-                        <h5><i class="bi bi-shop"></i> Etape 0: Initialiser la Boutique</h5>
-                        <p class="text-muted">
-                            Cette action verifie la connexion MongoDB, cree des produits par defaut si la base est vide,
-                            puis initialise les categories et les sous-categories.
-                        </p>
-                        <form asp-action="SeedStoreData" method="post" style="display: inline;">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-dark">
-                                <i class="bi bi-lightning-charge"></i> Initialiser la Boutique
-                            </button>
-                        </form>
+            <aside class="init-hero-aside">
+                <div class="init-hero-metric">
+                    <div class="init-metric-card">
+                        <span class="init-metric-label">Etapes disponibles</span>
+                        <span class="init-metric-value">3 actions + 1 setup complet</span>
                     </div>
-
-                    <hr>
-
-                    <div class="mb-4">
-                        <h5><i class="bi bi-folder"></i> Etape 1: Creer les Categories Principales</h5>
-                        <p class="text-muted">
-                            Cette etape creera les categories principales:
-                            <strong>Femmes, Hommes, Chaussures</strong>
-                        </p>
-                        <form asp-action="SeedCategories" method="post" style="display: inline;">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-plus-circle"></i> Creer les Categories
-                            </button>
-                        </form>
+                    <div class="init-metric-card">
+                        <span class="init-metric-label">Zone cible</span>
+                        <span class="init-metric-value">Catalogue & taxonomie</span>
                     </div>
+                </div>
+            </aside>
+        </header>
 
-                    <hr>
+        <div class="init-feedback">
+            @if (TempData["Success"] != null)
+            {
+                <div class="init-alert init-alert-success" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <div>@TempData["Success"]</div>
+                </div>
+            }
 
-                    <div class="mb-4">
-                        <h5><i class="bi bi-tags"></i> Etape 2: Creer les Sous-Categories</h5>
-                        <p class="text-muted">
-                            Cette etape creera les sous-categories pour chaque categorie principale:
-                        </p>
-                        <ul class="small">
-                            <li><strong>Femmes:</strong> Jeans, T-shirt, Hoodie, Chaussures</li>
-                            <li><strong>Hommes:</strong> Jeans, T-shirt, Hoodie, Chaussures</li>
-                            <li><strong>Chaussures:</strong> Baskets, Talons, Plates-formes, Sandales</li>
-                        </ul>
-                        <form asp-action="InitializeSubcategories" method="post" style="display: inline;">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-success">
-                                <i class="bi bi-plus-circle"></i> Creer les Sous-Categories
-                            </button>
-                        </form>
-                    </div>
+            @if (TempData["Error"] != null)
+            {
+                <div class="init-alert init-alert-danger" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <div>@TempData["Error"]</div>
+                </div>
+            }
+        </div>
 
-                    <hr>
+        <div class="init-layout">
+            <div class="init-main-card">
+                <div class="init-main-header">
+                    <i class="bi bi-sliders2-vertical"></i>
+                    <h2>Etapes d’initialisation</h2>
+                </div>
 
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle"></i>
-                        <strong>Instructions:</strong>
-                        <ol class="mb-0 mt-2">
-                            <li>Cliquez sur "Initialiser la Boutique" pour creer les produits si la base est vide</li>
-                            <li>Utilisez ensuite les actions de categories si vous voulez relancer une etape precise</li>
-                            <li>Attendez le message de succes</li>
-                            <li>Accedez a <a href="/Produits">/Produits</a> pour verifier le catalogue</li>
-                        </ol>
-                    </div>
+                <div class="init-main-body">
+                    <div class="init-steps">
+                        <article class="init-step-card">
+                            <div class="init-step-head">
+                                <div class="init-step-titlewrap">
+                                    <span class="init-step-badge">0</span>
+                                    <div>
+                                        <h3><i class="bi bi-shop me-2"></i>Etape 0: Initialiser la Boutique</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="init-step-body">
+                                <p>
+                                    Cette action verifie la connexion MongoDB, cree des produits par defaut si la base est vide,
+                                    puis initialise les categories et les sous-categories.
+                                </p>
+                                <div class="init-actions">
+                                    <form asp-action="SeedStoreData" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="init-btn init-btn-primary">
+                                            <i class="bi bi-lightning-charge"></i>
+                                            Initialiser la Boutique
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
 
-                    <div class="mt-4">
-                        <a href="/Admin" class="btn btn-secondary">
-                            <i class="bi bi-arrow-left"></i> Retour au Dashboard
-                        </a>
+                        <article class="init-step-card">
+                            <div class="init-step-head">
+                                <div class="init-step-titlewrap">
+                                    <span class="init-step-badge">1</span>
+                                    <div>
+                                        <h3><i class="bi bi-folder me-2"></i>Etape 1: Creer les Categories Principales</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="init-step-body">
+                                <p>
+                                    Cette etape creera les categories principales:
+                                    <strong>Femmes, Hommes, Chaussures</strong>
+                                </p>
+                                <div class="init-step-divider"></div>
+                                <div class="init-actions">
+                                    <form asp-action="SeedCategories" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="init-btn init-btn-primary">
+                                            <i class="bi bi-plus-circle"></i>
+                                            Creer les Categories
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="init-step-card">
+                            <div class="init-step-head">
+                                <div class="init-step-titlewrap">
+                                    <span class="init-step-badge">2</span>
+                                    <div>
+                                        <h3><i class="bi bi-tags me-2"></i>Etape 2: Creer les Sous-Categories</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="init-step-body">
+                                <p>
+                                    Cette etape creera les sous-categories pour chaque categorie principale:
+                                </p>
+                                <div class="init-step-divider"></div>
+                                <ul class="init-subcategory-list">
+                                    <li><strong>Femmes:</strong> Jeans, T-shirt, Hoodie, Chaussures</li>
+                                    <li><strong>Hommes:</strong> Jeans, T-shirt, Hoodie, Chaussures</li>
+                                    <li><strong>Chaussures:</strong> Baskets, Talons, Plates-formes, Sandales</li>
+                                </ul>
+                                <div class="init-actions">
+                                    <form asp-action="InitializeSubcategories" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="init-btn init-btn-primary">
+                                            <i class="bi bi-plus-circle"></i>
+                                            Creer les Sous-Categories
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
                     </div>
                 </div>
             </div>
+
+            <aside class="init-side-stack">
+                <div class="init-side-card">
+                    <div class="init-side-header">
+                        <i class="bi bi-info-circle"></i>
+                        <h2>Instructions</h2>
+                    </div>
+                    <div class="init-side-body">
+                        <ol class="init-instructions">
+                            <li>Cliquez sur "Initialiser la Boutique" pour creer les produits si la base est vide</li>
+                            <li>Utilisez ensuite les actions de categories si vous voulez relancer une etape precise</li>
+                            <li>Attendez le message de succes</li>
+                            <li>Accedez a <a class="init-link" href="/Produits">/Produits</a> pour verifier le catalogue</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <div class="init-side-card">
+                    <div class="init-side-header">
+                        <i class="bi bi-stars"></i>
+                        <h2>Infos rapides</h2>
+                    </div>
+                    <div class="init-side-body">
+                        <div class="init-quick-list">
+                            <div class="init-quick-item">
+                                <i class="bi bi-diagram-3"></i>
+                                <div>
+                                    <strong>Taxonomie premium</strong>
+                                    <span>Les categories principales et leurs sous-categories sont preparees dans le bon ordre.</span>
+                                </div>
+                            </div>
+                            <div class="init-quick-item">
+                                <i class="bi bi-shield-check"></i>
+                                <div>
+                                    <strong>Actions existantes conservees</strong>
+                                    <span>Aucune logique d’initialisation n’est modifiee, seule l’experience visuelle evolue.</span>
+                                </div>
+                            </div>
+                            <div class="init-quick-item">
+                                <i class="bi bi-arrow-repeat"></i>
+                                <div>
+                                    <strong>Relance selective</strong>
+                                    <span>Chaque etape peut etre rejouee independamment selon votre besoin admin.</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="init-back">
+                            <a href="/Admin" class="init-btn init-btn-secondary">
+                                <i class="bi bi-arrow-left"></i>
+                                Retour au Dashboard
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </aside>
         </div>
     </div>
-</div>
+</section>

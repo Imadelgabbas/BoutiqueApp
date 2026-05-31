@@ -19,8 +19,10 @@
 
     string GetOrderStatusClass(string status) => status switch
     {
-        "EnAttente" => "ca-status-warm",
-        "Payee" or "Livree" => "ca-status-success",
+        "EnAttente" => "ca-status-pending",
+        "Approuvee" or "Payee" => "ca-status-approved",
+        "EnPreparation" or "Expediee" => "ca-status-processing",
+        "Livree" => "ca-status-success",
         "Refusee" or "Annulee" => "ca-status-danger",
         _ => "ca-status-muted"
     };
@@ -38,68 +40,195 @@
     {
         "Paye" => "ca-status-success",
         "NonPaye" => "ca-status-danger",
-        "EnAttente" => "ca-status-warm",
+        "EnAttente" => "ca-status-pending",
+        "Rembourse" => "ca-status-approved",
         _ => "ca-status-muted"
     };
 }
 
 <style>
     .ca-page {
-        --ca-primary: #6b4a2f;
-        --ca-secondary: #8b6b4c;
-        --ca-bg: #f5f1ea;
-        --ca-accent: #c8a27a;
-        --ca-success: #6fa36f;
-        --ca-danger: #d66a6a;
-        --ca-border: #e0d6c8;
-        --ca-soft: #e8dfd3;
-        --ca-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        --ca-text: #6b4a2f;
-        background: var(--ca-bg);
+        --ca-primary: #f8ead8;
+        --ca-secondary: #eab676;
+        --ca-bg: #0c0a09;
+        --ca-accent: #c17767;
+        --ca-success: #6ec48c;
+        --ca-danger: #ec8d86;
+        --ca-border: rgba(234, 182, 118, 0.16);
+        --ca-soft: rgba(255, 255, 255, 0.04);
+        --ca-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
+        --ca-text: #f8ead8;
+        position: relative;
+        overflow: hidden;
+        min-height: calc(100vh - 120px);
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
+            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
         color: var(--ca-text);
     }
 
+    .ca-page::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
+            linear-gradient(300deg, rgba(255, 255, 255, 0.016), transparent 20%);
+        pointer-events: none;
+    }
+
     .ca-shell {
-        padding: 1rem 0 1.35rem;
+        position: relative;
+        z-index: 1;
+        padding: 2rem 0 3.8rem;
+    }
+
+    .ca-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.92fr);
+        gap: 1.35rem;
+        align-items: stretch;
+        margin-bottom: 1.2rem;
+        padding: 1.55rem;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 30px;
+        background:
+            linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
+            rgba(12, 10, 9, 0.88);
+        box-shadow:
+            0 28px 62px rgba(0, 0, 0, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+        backdrop-filter: blur(24px);
+    }
+
+    .ca-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.48rem;
+        margin-bottom: 0.72rem;
+        color: rgba(234, 182, 118, 0.84);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+    }
+
+    .ca-kicker::before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.92;
     }
 
     .ca-title {
-        margin: 0 0 1rem;
-        color: var(--ca-primary);
-        font-size: clamp(1.95rem, 3vw, 2.5rem);
+        margin: 0;
+        color: #fdf2e0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2.1rem, 3.9vw, 3.2rem);
         font-weight: 800;
-        letter-spacing: 0.01em;
+        line-height: 1.04;
+        letter-spacing: 0.02em;
     }
 
     .ca-title i {
-        color: var(--ca-accent);
+        color: var(--ca-secondary);
         margin-right: 0.45rem;
+    }
+
+    .ca-subtitle {
+        max-width: 64ch;
+        margin: 0.95rem 0 0;
+        color: rgba(255, 245, 235, 0.78);
+        font-size: 0.98rem;
+        line-height: 1.78;
+    }
+
+    .ca-hero-side {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.2rem 1.25rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.035);
+    }
+
+    .ca-hero-note {
+        color: rgba(234, 182, 118, 0.8);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .ca-hero-side strong {
+        display: block;
+        margin-top: 0.55rem;
+        color: #fff4e6;
+        font-size: 1.06rem;
+        line-height: 1.55;
+        font-weight: 700;
+    }
+
+    .ca-hero-side p {
+        margin: 0;
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.92rem;
+        line-height: 1.65;
+    }
+
+    .ca-hero-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .ca-hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.08);
+        color: #f6dfbc;
+        font-size: 0.78rem;
+        font-weight: 700;
     }
 
     .ca-stats {
         --bs-gutter-x: 1rem;
         --bs-gutter-y: 1rem;
-        margin-bottom: 1.05rem;
+        margin-bottom: 1.15rem;
     }
 
     .ca-stat-card {
         height: 100%;
-        padding: 1rem;
-        border-radius: 18px;
-        border: 1px solid var(--ca-border);
-        background: #ffffff;
-        box-shadow: var(--ca-shadow);
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        padding: 1.05rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 22px 46px rgba(0, 0, 0, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .ca-stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: var(--ca-shadow);
-        border-color: var(--ca-accent);
+        transform: translateY(-4px);
+        box-shadow:
+            0 30px 54px rgba(0, 0, 0, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.2);
     }
 
     .ca-stat-label {
-        color: var(--ca-secondary);
+        color: rgba(234, 182, 118, 0.82);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.14em;
@@ -108,7 +237,7 @@
 
     .ca-stat-value {
         margin: 0.35rem 0 0;
-        color: var(--ca-primary);
+        color: #fff4e6;
         font-size: 1.5rem;
         font-weight: 800;
         line-height: 1;
@@ -116,15 +245,25 @@
 
     .ca-card,
     .ca-alert {
-        border: 1px solid var(--ca-border);
-        border-radius: 18px;
-        background: #ffffff;
-        box-shadow: var(--ca-shadow);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 22px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 24px 52px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
     }
 
     .ca-alert {
-        padding: 0.95rem 1rem;
-        color: var(--ca-text);
+        padding: 1rem 1.05rem;
+        color: rgba(255, 245, 235, 0.8);
+    }
+
+    .ca-alert i,
+    .ca-alert strong {
+        color: #fff1df;
     }
 
     .ca-card-header {
@@ -132,28 +271,39 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.8rem;
-        padding: 0.95rem 1.05rem;
+        padding: 1rem 1.1rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
         color: #ffffff;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
+            rgba(255, 255, 255, 0.02);
     }
 
     .ca-card-header strong {
-        font-size: 0.9rem;
+        color: #fff3e1;
+        font-size: 0.92rem;
         letter-spacing: 0.08em;
         text-transform: uppercase;
+    }
+
+    .ca-card-header span {
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.8rem;
     }
 
     .ca-table {
         margin: 0;
         border-collapse: separate;
-        border-spacing: 0;
+        border-spacing: 0 0.7rem;
     }
 
     .ca-table thead th {
-        padding: 0.92rem 1rem;
-        border-bottom: 1px solid var(--ca-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        padding: 0.95rem 1rem;
+        border: none;
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.16)),
+            rgba(20, 15, 12, 0.9);
+        color: #fff5e8;
         font-size: 0.75rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -161,141 +311,357 @@
         white-space: nowrap;
     }
 
+    .ca-table thead th:first-child {
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+
+    .ca-table thead th:last-child {
+        border-top-right-radius: 16px;
+        border-bottom-right-radius: 16px;
+    }
+
     .ca-table tbody td {
-        padding: 0.92rem 1rem;
+        padding: 1rem;
         vertical-align: middle;
-        border-color: var(--ca-border);
-        color: #4f4339;
-        background: #fffdf9;
+        border: none;
+        color: #f8ead8;
+        background: rgba(20, 15, 12, 0.75);
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+    }
+
+    .ca-table tbody td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 18px;
+        border-bottom-left-radius: 18px;
+    }
+
+    .ca-table tbody td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 18px;
+        border-bottom-right-radius: 18px;
     }
 
     .ca-table tbody tr {
-        transition: background 0.2s ease, transform 0.2s ease;
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
     }
 
     .ca-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+        background: rgba(28, 21, 17, 0.86);
     }
 
     .ca-table tbody tr:hover {
-        transform: translateY(-1px);
+        transform: translateY(-2px);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.16);
     }
 
     .ca-status {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 1.85rem;
-        padding: 0.34rem 0.72rem;
+        min-width: 92px;
+        min-height: 1.9rem;
+        padding: 0.36rem 0.78rem;
         border-radius: 999px;
         font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.04em;
+        border: 1px solid transparent;
+        text-align: center;
         white-space: nowrap;
     }
 
     .ca-status-success {
-        background: rgba(111, 163, 111, 0.14);
-        color: var(--ca-success);
+        background: rgba(39, 174, 96, 0.16);
+        border-color: rgba(39, 174, 96, 0.24);
+        color: #6ec48c;
     }
 
     .ca-status-danger {
-        background: rgba(214, 106, 106, 0.14);
-        color: var(--ca-danger);
+        background: rgba(192, 57, 43, 0.16);
+        border-color: rgba(192, 57, 43, 0.24);
+        color: #ec8d86;
     }
 
-    .ca-status-warm {
-        background: rgba(200, 162, 122, 0.22);
-        color: var(--ca-secondary);
+    .ca-status-pending {
+        background: rgba(243, 156, 18, 0.14);
+        border-color: rgba(243, 156, 18, 0.22);
+        color: #f0b14c;
+    }
+
+    .ca-status-approved {
+        background: rgba(52, 152, 219, 0.14);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f0d3a4;
+    }
+
+    .ca-status-processing {
+        background: rgba(52, 152, 219, 0.14);
+        border-color: rgba(52, 152, 219, 0.22);
+        color: #8fc2eb;
     }
 
     .ca-status-muted {
-        background: var(--ca-soft);
-        color: var(--ca-primary);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 245, 235, 0.72);
+    }
+
+    .ca-order-number {
+        color: #f0d3a4;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+    }
+
+    .ca-client-name {
+        color: #f8ead8;
+        font-weight: 700;
+    }
+
+    .ca-client-email {
+        color: rgba(255, 245, 235, 0.62) !important;
+    }
+
+    .ca-date {
+        color: rgba(255, 245, 235, 0.75);
+    }
+
+    .ca-total {
+        color: #ffffff;
+        font-weight: 800;
+        white-space: nowrap;
     }
 
     .ca-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.42rem;
+        gap: 0.5rem;
     }
 
-    .ca-btn-icon,
-    .ca-btn-success {
+    .ca-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 2.2rem;
-        min-height: 2.2rem;
-        padding: 0.42rem 0.62rem;
+        gap: 0.45rem;
+        min-height: 2.55rem;
+        padding: 0.7rem 0.92rem;
         border-radius: 999px;
-        border: 1px solid var(--ca-border);
+        border: 1px solid transparent;
         text-decoration: none;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
     }
 
-    .ca-btn-icon {
-        background: #ffffff;
-        color: var(--ca-primary);
+    .ca-btn-view {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.14);
+        color: #f8ead8;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
-    .ca-btn-icon:hover,
-    .ca-btn-icon:focus {
-        color: var(--ca-primary);
+    .ca-btn-view:hover,
+    .ca-btn-view:focus {
+        color: #fff4e7;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--ca-shadow);
-        border-color: var(--ca-accent);
+        transform: translateY(-2px);
+        border-color: rgba(234, 182, 118, 0.22);
+        background: rgba(255, 255, 255, 0.06);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
-    .ca-btn-icon-secondary {
-        background: #e8dfd3;
-        color: var(--ca-primary);
+    .ca-btn-delivery {
+        background: rgba(234, 182, 118, 0.09);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f2d6ad;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
-    .ca-btn-success {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+    .ca-btn-delivery:hover,
+    .ca-btn-delivery:focus {
+        color: #fff4e0;
+        text-decoration: none;
+        transform: translateY(-2px);
+        border-color: rgba(234, 182, 118, 0.24);
+        background: rgba(234, 182, 118, 0.14);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
-    .ca-btn-success:hover,
-    .ca-btn-success:focus {
-        color: #ffffff;
-        transform: translateY(-1px);
-        box-shadow: var(--ca-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+    .ca-btn-approve {
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.22);
+        color: #fffaf2;
+        box-shadow:
+            0 16px 30px rgba(193, 119, 103, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .ca-btn-approve:hover,
+    .ca-btn-approve:focus {
+        color: #fffdf8;
+        transform: translateY(-2px);
+        box-shadow:
+            0 22px 36px rgba(193, 119, 103, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
+        border-color: rgba(234, 182, 118, 0.26);
     }
 
     .ca-empty {
-        padding: 2rem 1.2rem;
+        padding: 2.2rem 1.3rem;
         text-align: center;
     }
 
     .ca-empty i {
         display: block;
-        margin-bottom: 0.65rem;
-        color: var(--ca-accent);
-        font-size: 2rem;
+        margin-bottom: 0.7rem;
+        color: var(--ca-secondary);
+        font-size: 2.2rem;
+    }
+
+    .ca-table-wrap {
+        padding: 0 1rem 1rem;
+    }
+
+    .ca-actions-cell {
+        min-width: 0;
+    }
+
+    .ca-action-form {
+        display: inline-flex;
+    }
+
+    @@media (max-width: 991.98px) {
+        .ca-hero {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .ca-shell {
+            padding-top: 1.35rem;
+            padding-bottom: 3rem;
+        }
+
+        .ca-hero,
+        .ca-alert,
+        .ca-card-header,
+        .ca-table-wrap {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .ca-table,
+        .ca-table thead,
+        .ca-table tbody,
+        .ca-table tr,
+        .ca-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .ca-table {
+            border-spacing: 0;
+        }
+
+        .ca-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .ca-table tbody tr {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border: 1px solid rgba(234, 182, 118, 0.15);
+            border-radius: 22px;
+            background: rgba(20, 15, 12, 0.78);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+        }
+
+        .ca-table tbody td {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.45rem 0;
+            border: none !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+        }
+
+        .ca-table tbody td::before {
+            content: attr(data-label);
+            flex: 0 0 104px;
+            color: rgba(234, 182, 118, 0.84);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .ca-actions-cell {
+            align-items: flex-start;
+        }
+
+        .ca-actions {
+            width: 100%;
+        }
+
+        .ca-actions .ca-btn,
+        .ca-actions .ca-action-form {
+            flex: 1 1 calc(50% - 0.25rem);
+        }
+
+        .ca-actions .ca-action-form .ca-btn {
+            width: 100%;
+        }
     }
 
     @@media (max-width: 575px) {
-        .ca-shell {
-            padding-top: 0.75rem;
+        .ca-actions {
+            flex-direction: column;
         }
 
-        .ca-table thead th,
-        .ca-table tbody td {
-            padding-left: 0.85rem;
-            padding-right: 0.85rem;
+        .ca-actions .ca-btn,
+        .ca-actions .ca-action-form {
+            width: 100%;
+            flex: 1 1 100%;
         }
     }
 </style>
 
 <div class="ca-page">
     <div class="container ca-shell">
-        <h1 class="ca-title"><i class="bi bi-box-seam"></i>Gestion des Commandes</h1>
+        <section class="ca-hero">
+            <div class="ca-hero-main">
+                <span class="ca-kicker">Pilotage commandes</span>
+                <h1 class="ca-title"><i class="bi bi-box-seam"></i>Gestion des Commandes</h1>
+                <p class="ca-subtitle">
+                    Supervisez l'ensemble des commandes, suivez les statuts et declenchez les actions
+                    d'approbation ou de livraison dans une interface premium, sombre et plus lisible.
+                </p>
+            </div>
+
+            <aside class="ca-hero-side">
+                <div>
+                    <span class="ca-hero-note">Vue globale</span>
+                    <strong>@commandes.Count commande(s) suivie(s) avec les memes actions et la meme logique metier.</strong>
+                </div>
+                <div class="ca-hero-tags">
+                    <span class="ca-hero-tag"><i class="bi bi-hourglass-split"></i> En attente</span>
+                    <span class="ca-hero-tag"><i class="bi bi-truck"></i> Livraison</span>
+                    <span class="ca-hero-tag"><i class="bi bi-wallet2"></i> Paiements</span>
+                </div>
+                <p>Le design evolue, mais toutes les actions existantes restent intactes.</p>
+            </aside>
+        </section>
 
         <div class="row ca-stats">
             <div class="col-md-3">
@@ -334,7 +700,11 @@
         else
         {
             <section class="ca-card">
-                <div class="table-responsive">
+                <div class="ca-card-header">
+                    <strong>Toutes les commandes</strong>
+                    <span>@commandes.Count commande(s)</span>
+                </div>
+                <div class="table-responsive ca-table-wrap">
                     <table class="table ca-table">
                         <thead>
                             <tr>
@@ -351,40 +721,46 @@
                             @foreach (var commande in commandes)
                             {
                                 <tr>
-                                    <td><strong>@commande.NumeroCommande</strong></td>
-                                    <td>
-                                        @commande.NomClient<br />
-                                        <small class="text-muted">@commande.EmailClient</small>
+                                    <td data-label="N° commande">
+                                        <strong class="ca-order-number">@commande.NumeroCommande</strong>
                                     </td>
-                                    <td>@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
-                                    <td><strong>@commande.Total.ToString("N2") DH</strong></td>
-                                    <td>
+                                    <td data-label="Client">
+                                        <div class="ca-client-name">@commande.NomClient</div>
+                                        <small class="ca-client-email">@commande.EmailClient</small>
+                                    </td>
+                                    <td data-label="Date">
+                                        <span class="ca-date">@commande.DateCommande.ToString("dd/MM/yyyy HH:mm")</span>
+                                    </td>
+                                    <td data-label="Total">
+                                        <strong class="ca-total">@commande.Total.ToString("N2") DH</strong>
+                                    </td>
+                                    <td data-label="Statut">
                                         <span class="ca-status @GetOrderStatusClass(commande.Statut)">
                                             @GetOrderStatusLabel(commande.Statut)
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-label="Paiement">
                                         <span class="ca-status @GetPaymentStatusClass(commande.StatutPaiement)">
                                             @GetPaymentStatusLabel(commande.StatutPaiement)
                                         </span>
                                     </td>
-                                    <td>
+                                    <td data-label="Actions" class="ca-actions-cell">
                                         <div class="ca-actions">
-                                            <a href="/Commandes/Details/@commande.Id" class="ca-btn-icon" title="Details">
-                                                <i class="bi bi-eye"></i>
+                                            <a href="/Commandes/Details/@commande.Id" class="ca-btn ca-btn-view" title="Details">
+                                                <i class="bi bi-eye"></i><span>Voir</span>
                                             </a>
                                             @if (!commande.Statut.Equals("EnAttente") && !commande.Statut.Equals("Refusee") && !commande.Statut.Equals("Annulee"))
                                             {
-                                                <a href="/Commandes/ManageLivraison/@commande.Id" class="ca-btn-icon ca-btn-icon-secondary" title="Gerer livraison">
-                                                    <i class="bi bi-truck"></i>
+                                                <a href="/Commandes/ManageLivraison/@commande.Id" class="ca-btn ca-btn-delivery" title="Gerer livraison">
+                                                    <i class="bi bi-truck"></i><span>Livraison</span>
                                                 </a>
                                             }
                                             @if (commande.Statut == "EnAttente")
                                             {
-                                                <form asp-action="Approve" asp-route-id="@commande.Id" method="post" class="d-inline">
+                                                <form asp-action="Approve" asp-route-id="@commande.Id" method="post" class="ca-action-form">
                                                     @Html.AntiForgeryToken()
-                                                    <button type="submit" class="ca-btn-success" title="Approuver">
-                                                        <i class="bi bi-check-lg"></i>
+                                                    <button type="submit" class="ca-btn ca-btn-approve" title="Approuver">
+                                                        <i class="bi bi-check-lg"></i><span>Valider</span>
                                                     </button>
                                                 </form>
                                             }

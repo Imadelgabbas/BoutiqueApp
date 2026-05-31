@@ -6,12 +6,17 @@
     var produitsActifs = ViewBag.ProduitsActifs is int pa ? pa : 0;
     var totalClients = ViewBag.TotalClients is int tcl ? tcl : 0;
     var totalPaiements = ViewBag.TotalPaiements is decimal tpa ? tpa : 0m;
+    var revenusReels = ViewBag.RevenusReels is decimal rr ? rr : 0m; // ✅ NOUVEAU
     var paiementsEnAttente = ViewBag.PaiementsEnAttente is int pea ? pea : 0;
     var ticketsOuverts = ViewBag.TicketsOuverts is int to ? to : 0;
     var messagesNonLus = ViewBag.MessagesNonLus is int mnl ? mnl : 0;
     var dernieresCommandes = ViewBag.DernieresCommandes as List<BoutiqueApp.Models.Commande> ?? new List<BoutiqueApp.Models.Commande>();
     var derniersTickets = ViewBag.DerniersTickets as List<BoutiqueApp.Models.SupportTicket> ?? new List<BoutiqueApp.Models.SupportTicket>();
     var derniersMessages = ViewBag.DerniersMessages as List<BoutiqueApp.Models.ContactMessage> ?? new List<BoutiqueApp.Models.ContactMessage>();
+    var produitsStockFaible = ViewBag.ProduitsStockFaible as List<BoutiqueApp.Models.Produit> ?? new List<BoutiqueApp.Models.Produit>(); // ✅ NOUVEAU
+    var produitsEpuises = ViewBag.ProduitsEpuises is int pe ? pe : 0; // ✅ NOUVEAU
+    var topProduitsVendus = ViewBag.TopProduitsVendus as List<dynamic> ?? new List<dynamic>(); // ✅ NOUVEAU
+    var alertesStock = ViewBag.AlertesStock is int ast ? ast : 0; // ✅ NOUVEAU
     var recentOrdersForChart = dernieresCommandes.OrderBy(c => c.DateCommande).ToList();
     var revenueChartMax = recentOrdersForChart.Any() ? recentOrdersForChart.Max(c => c.Total) : 1m;
     var todayOrders = dernieresCommandes.Count(c => c.DateCommande.Date == DateTime.Today);
@@ -141,30 +146,33 @@
 
 <style>
     .admin-dashboard {
-        --admin-cream: #f5f1ea;
-        --admin-ivory: #fffaf4;
-        --admin-beige: #e8dfd3;
-        --admin-sand: #e0d6c8;
-        --admin-gold: #c8a27a;
-        --admin-brown: #6b4a2f;
-        --admin-brown-deep: #6b4a2f;
-        --admin-brown-soft: #8b6b4c;
-        --admin-line: rgba(224, 214, 200, 0.72);
-        --admin-shadow: 0 18px 38px rgba(17, 12, 10, 0.06);
-        --admin-soft-shadow: 0 12px 28px rgba(17, 12, 10, 0.05);
-        --admin-success-bg: rgba(111, 163, 111, 0.14);
+        --admin-cream: #fffdf9;
+        --admin-ivory: #f8ead8;
+        --admin-beige: #c6a47a;
+        --admin-sand: #b79562;
+        --admin-gold: #b79562;
+        --admin-brown: #b79562;
+        --admin-brown-deep: #2a1a12;
+        --admin-brown-soft: #6f4b33;
+        --admin-line: rgba(183, 149, 98, 0.3);
+        --admin-shadow: 0 18px 38px rgba(31, 23, 18, 0.3);
+        --admin-soft-shadow: 0 12px 28px rgba(31, 23, 18, 0.25);
+        --admin-success-bg: rgba(111, 163, 111, 0.2);
         --admin-success-text: #6fa36f;
-        --admin-danger-bg: rgba(214, 106, 106, 0.14);
+        --admin-danger-bg: rgba(214, 106, 106, 0.2);
         --admin-danger-text: #d66a6a;
-        --admin-warm-bg: rgba(200, 162, 122, 0.2);
-        --admin-warm-text: #8b6b4c;
-        --admin-muted-bg: #e8dfd3;
-        --admin-muted-text: #6b4a2f;
-        background: linear-gradient(180deg, rgba(254, 250, 240, 0.12) 0%, rgba(254, 250, 240, 0.06) 100%);
-        border: 1px solid rgba(234, 182, 118, 0.08);
+        --admin-warm-bg: rgba(183, 149, 98, 0.25);
+        --admin-warm-text: #b79562;
+        --admin-muted-bg: rgba(139, 107, 76, 0.2);
+        --admin-muted-text: #d4b896;
+        background: radial-gradient(circle at 20% 50%, rgba(183, 149, 98, 0.08) 0%, transparent 50%), 
+                    radial-gradient(circle at 80% 80%, rgba(111, 75, 51, 0.08) 0%, transparent 50%),
+                    linear-gradient(135deg, #1f1712 0%, #2a1a12 100%);
+        border: 1px solid rgba(183, 149, 98, 0.25);
         border-radius: 34px;
-        box-shadow: inset 0 1px 0 rgba(255, 250, 243, 0.08);
-        color: var(--admin-brown-deep);
+        box-shadow: inset 0 1px 0 rgba(255, 253, 250, 0.05), 0 0 60px rgba(31, 23, 18, 0.4);
+        color: var(--admin-cream);
+        backdrop-filter: blur(10px);
     }
 
     .admin-shell {
@@ -181,10 +189,11 @@
         border-radius: 30px;
         border: 1px solid var(--admin-line);
         background:
-            radial-gradient(circle at top right, rgba(178, 138, 92, 0.18), transparent 28%),
-            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.07), transparent 24%),
-            linear-gradient(180deg, #fcf9f4 0%, #f2e8dc 100%);
+            radial-gradient(circle at top right, rgba(183, 149, 98, 0.15), transparent 28%),
+            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.1), transparent 24%),
+            linear-gradient(135deg, rgba(42, 26, 18, 0.95) 0%, rgba(31, 23, 18, 0.98) 100%);
         box-shadow: var(--admin-shadow);
+        backdrop-filter: blur(10px);
     }
 
     .admin-hero::before,
@@ -249,13 +258,16 @@
         margin: 0;
         font-size: clamp(2rem, 3vw, 2.8rem);
         line-height: 1;
-        color: var(--admin-brown-deep);
+        color: var(--admin-cream);
+        font-family: 'Playfair Display', 'Georgia', serif;
+        font-weight: 700;
+        letter-spacing: -0.02em;
     }
 
     .admin-hero p {
         max-width: 34rem;
         margin: 0.55rem 0 0;
-        color: #6d5f54;
+        color: rgba(255, 253, 249, 0.75);
         font-size: 0.98rem;
         line-height: 1.65;
     }
@@ -656,16 +668,18 @@
         padding: 1.12rem 1.1rem 1.02rem;
         border-radius: 26px;
         border: 1px solid var(--admin-line);
-        background: linear-gradient(180deg, rgba(255, 252, 247, 0.97) 0%, rgba(255, 248, 240, 0.93) 100%);
-        box-shadow: var(--admin-soft-shadow);
+        background: linear-gradient(135deg, rgba(42, 26, 18, 0.6) 0%, rgba(31, 23, 18, 0.7) 100%);
+        box-shadow: 0 20px 40px rgba(31, 23, 18, 0.35), inset 0 1px 0 rgba(183, 149, 98, 0.1);
         will-change: transform;
-        transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+        transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
+        backdrop-filter: blur(20px);
     }
 
     .admin-stat-card:hover {
         transform: translateY(-4px);
-        border-color: rgba(111, 75, 51, 0.14);
-        box-shadow: 0 18px 34px rgba(17, 12, 10, 0.08);
+        border-color: rgba(183, 149, 98, 0.5);
+        box-shadow: 0 24px 48px rgba(31, 23, 18, 0.45), inset 0 1px 0 rgba(183, 149, 98, 0.15);
+        background: linear-gradient(135deg, rgba(52, 36, 28, 0.7) 0%, rgba(42, 26, 18, 0.8) 100%);
     }
 
     .admin-stat-content {
@@ -1398,6 +1412,120 @@
         text-decoration: underline;
     }
 
+    .admin-orders-table {
+        border-collapse: separate;
+        border-spacing: 0 0.7rem;
+    }
+
+    .admin-orders-table thead th {
+        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(38, 29, 25, 0.96) 100%);
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        color: #f8ead8;
+    }
+
+    .admin-orders-table thead th:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+
+    .admin-orders-table thead th:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 16px;
+        border-bottom-right-radius: 16px;
+    }
+
+    .admin-orders-table tbody tr {
+        background: transparent;
+    }
+
+    .admin-orders-table tbody td {
+        background: rgba(20, 15, 12, 0.75);
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        color: rgba(248, 234, 216, 0.82);
+        box-shadow: none;
+        transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
+    }
+
+    .admin-orders-table tbody td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 18px;
+        border-bottom-left-radius: 18px;
+    }
+
+    .admin-orders-table tbody td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 18px;
+        border-bottom-right-radius: 18px;
+    }
+
+    .admin-orders-table tbody tr:hover td {
+        background: rgba(31, 24, 20, 0.92);
+        border-color: rgba(234, 182, 118, 0.22);
+    }
+
+    .admin-order-number {
+        color: #f0d3a4 !important;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .admin-order-number:hover,
+    .admin-order-number:focus {
+        color: #f8ead8 !important;
+        text-decoration: underline;
+        text-underline-offset: 0.16rem;
+    }
+
+    .admin-order-client {
+        color: #f8ead8;
+        font-weight: 700;
+    }
+
+    .admin-order-total {
+        color: #ffffff;
+        font-weight: 800;
+        white-space: nowrap;
+    }
+
+    .admin-order-date {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin-top: 0.24rem;
+        color: rgba(255, 245, 235, 0.75);
+        font-size: 0.78rem;
+        font-weight: 600;
+    }
+
+    .admin-orders-table .admin-mini-btn-soft {
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.18);
+        color: #1a120f;
+        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    .admin-orders-table .admin-mini-btn-soft:hover,
+    .admin-orders-table .admin-mini-btn-soft:focus {
+        background: linear-gradient(135deg, #d18c79 0%, #f0c387 100%);
+        color: #1a120f;
+    }
+
+    .admin-orders-table .admin-mini-btn-ghost {
+        background: rgba(23, 18, 16, 0.82);
+        border-color: rgba(234, 182, 118, 0.14);
+        color: #f8ead8;
+    }
+
+    .admin-orders-table .admin-mini-btn-ghost:hover,
+    .admin-orders-table .admin-mini-btn-ghost:focus {
+        background: rgba(33, 26, 22, 0.94);
+        border-color: rgba(234, 182, 118, 0.22);
+        color: #fefae0;
+    }
+
     .status-badge {
         display: inline-flex;
         align-items: center;
@@ -1431,6 +1559,11 @@
     .status-success {
         background: rgba(39, 174, 96, 0.15);
         color: #27ae60;
+    }
+
+    .status-delivered {
+        background: rgba(52, 152, 219, 0.16);
+        color: #8fd3ff;
     }
 
     .status-danger {
@@ -1553,6 +1686,434 @@
         font-size: 0.9rem;
         text-align: center;
         background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
+    }
+
+    /* Premium dark harmonization */
+    .admin-dashboard {
+        --admin-cream: #fefae0;
+        --admin-ivory: #f8ead8;
+        --admin-beige: #eab676;
+        --admin-sand: #c17767;
+        --admin-gold: #eab676;
+        --admin-brown: #c17767;
+        --admin-brown-deep: #1a120f;
+        --admin-brown-soft: #d6b390;
+        --admin-line: rgba(234, 182, 118, 0.16);
+        --admin-shadow: 0 26px 54px rgba(0, 0, 0, 0.34);
+        --admin-soft-shadow: 0 18px 36px rgba(0, 0, 0, 0.26);
+        --admin-success-bg: rgba(73, 150, 102, 0.18);
+        --admin-success-text: #8bd4a0;
+        --admin-danger-bg: rgba(193, 119, 103, 0.18);
+        --admin-danger-text: #f2a393;
+        --admin-warm-bg: rgba(193, 119, 103, 0.18);
+        --admin-warm-text: #eab676;
+        --admin-muted-bg: rgba(254, 250, 224, 0.08);
+        --admin-muted-text: rgba(248, 234, 216, 0.7);
+        --admin-chart-text: #f8ead8;
+        --admin-chart-muted: rgba(248, 234, 216, 0.7);
+        --admin-chart-grid: rgba(234, 182, 118, 0.14);
+        background:
+            radial-gradient(circle at 16% 18%, rgba(193, 119, 103, 0.14) 0%, transparent 34%),
+            radial-gradient(circle at 83% 82%, rgba(234, 182, 118, 0.09) 0%, transparent 28%),
+            linear-gradient(135deg, #0c0a09 0%, #14100f 48%, #1b1512 100%);
+        border: 1px solid rgba(193, 119, 103, 0.18);
+        box-shadow: inset 0 1px 0 rgba(254, 250, 224, 0.04), 0 0 80px rgba(0, 0, 0, 0.4);
+    }
+
+    .admin-hero {
+        border-color: rgba(193, 119, 103, 0.22);
+        background:
+            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
+            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.12), transparent 24%),
+            linear-gradient(145deg, rgba(16, 13, 11, 0.94) 0%, rgba(23, 18, 15, 0.97) 52%, rgba(12, 10, 9, 0.98) 100%);
+        box-shadow: 0 24px 52px rgba(0, 0, 0, 0.38);
+    }
+
+    .admin-hero::before {
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.24) 0%, rgba(234, 182, 118, 0) 72%);
+    }
+
+    .admin-hero::after {
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.16) 0%, rgba(193, 119, 103, 0) 72%);
+    }
+
+    .admin-hero h1,
+    .admin-panel-title,
+    .admin-insights-title {
+        font-family: 'Playfair Display', 'Georgia', serif;
+    }
+
+    .admin-hero p {
+        color: rgba(248, 234, 216, 0.78);
+    }
+
+    .admin-hero-meta,
+    .admin-search-shell,
+    .admin-notify-btn {
+        border-color: rgba(234, 182, 118, 0.16);
+        background: rgba(21, 17, 15, 0.78);
+        color: var(--admin-cream);
+        box-shadow: 0 16px 26px rgba(0, 0, 0, 0.18);
+        backdrop-filter: blur(16px);
+    }
+
+    .admin-hero-meta i,
+    .admin-search-shell i,
+    .admin-notify-btn i,
+    .admin-search-feedback i {
+        color: var(--admin-gold);
+    }
+
+    .admin-search-shell:focus-within,
+    .admin-notify-btn:hover,
+    .admin-notify-btn:focus {
+        border-color: rgba(193, 119, 103, 0.36);
+        background: rgba(28, 22, 19, 0.88);
+        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.24);
+    }
+
+    .admin-search-input {
+        color: var(--admin-cream);
+    }
+
+    .admin-search-input::placeholder,
+    .admin-search-feedback {
+        color: rgba(248, 234, 216, 0.6);
+    }
+
+    .admin-notify-badge {
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        color: #1a120f;
+        border-color: rgba(26, 18, 15, 0.9);
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.24);
+    }
+
+    .admin-notify-panel {
+        border-color: rgba(193, 119, 103, 0.18);
+        background: linear-gradient(180deg, rgba(18, 15, 13, 0.96) 0%, rgba(24, 19, 17, 0.96) 100%);
+        box-shadow: 0 26px 42px rgba(0, 0, 0, 0.3);
+    }
+
+    .admin-notify-panel::before {
+        border-top-color: rgba(193, 119, 103, 0.18);
+        border-left-color: rgba(193, 119, 103, 0.18);
+        background: #171311;
+    }
+
+    .admin-notify-panel-header,
+    .admin-notify-footer {
+        border-color: rgba(234, 182, 118, 0.1);
+    }
+
+    .admin-notify-panel-title strong,
+    .admin-notify-copy strong {
+        color: var(--admin-cream);
+    }
+
+    .admin-notify-panel-title small,
+    .admin-notify-copy small,
+    .admin-notify-meta,
+    .admin-notify-empty {
+        color: rgba(248, 234, 216, 0.64);
+    }
+
+    .admin-notify-panel-pill,
+    .admin-notify-icon,
+    .admin-notify-count {
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.14) 0%, rgba(193, 119, 103, 0.12) 100%);
+        color: var(--admin-gold);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
+    }
+
+    .admin-notify-item {
+        color: var(--admin-cream);
+    }
+
+    .admin-notify-item:hover,
+    .admin-notify-item:focus {
+        background: rgba(193, 119, 103, 0.08);
+        border-color: rgba(193, 119, 103, 0.16);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .admin-notify-all {
+        border-color: rgba(193, 119, 103, 0.22);
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        color: #1a120f;
+        box-shadow: 0 16px 26px rgba(0, 0, 0, 0.2);
+    }
+
+    .admin-notify-all:hover,
+    .admin-notify-all:focus {
+        color: #1a120f;
+        box-shadow: 0 20px 30px rgba(0, 0, 0, 0.24);
+        filter: saturate(1.04);
+    }
+
+    .admin-stat-card,
+    .admin-insights-panel,
+    .admin-panel {
+        border-color: rgba(193, 119, 103, 0.18);
+        background: linear-gradient(145deg, rgba(18, 15, 13, 0.92) 0%, rgba(24, 19, 17, 0.92) 100%);
+        box-shadow: 0 24px 42px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(254, 250, 224, 0.04);
+        backdrop-filter: blur(18px);
+    }
+
+    .admin-stat-card:hover,
+    .admin-insight-chip:hover,
+    .admin-panel:hover {
+        border-color: rgba(234, 182, 118, 0.3);
+        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(254, 250, 224, 0.06);
+    }
+
+    .admin-stat-label,
+    .admin-insight-label,
+    .admin-filter-field label {
+        color: rgba(248, 234, 216, 0.62);
+    }
+
+    .admin-stat-value,
+    .admin-insight-value,
+    .admin-panel-title,
+    .admin-insights-title,
+    .admin-bar-value,
+    .admin-donut-center strong,
+    .admin-legend-copy strong {
+        color: var(--admin-cream);
+    }
+
+    .admin-stat-value.is-muted,
+    .admin-empty,
+    .admin-feed-meta,
+    .admin-legend-copy small,
+    .admin-chart-note,
+    .admin-chart-fallback,
+    .admin-donut-center small,
+    .admin-bar-label {
+        color: rgba(248, 234, 216, 0.62);
+    }
+
+    .admin-stat-icon,
+    .admin-insight-icon,
+    .admin-action-icon {
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(193, 119, 103, 0.12) 100%);
+        color: var(--admin-gold);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
+    }
+
+    .admin-insights-header {
+        margin-bottom: 0.95rem;
+    }
+
+    .admin-insight-chip,
+    .admin-mix-legend-item,
+    .admin-action-card,
+    .admin-feed .list-group-item {
+        border-color: rgba(234, 182, 118, 0.1);
+        background: rgba(30, 24, 21, 0.76);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
+    }
+
+    .admin-action-card {
+        color: var(--admin-cream);
+    }
+
+    .admin-action-card strong,
+    .admin-action-card h3,
+    .admin-action-card .action-title {
+        color: #f8ead8 !important;
+        text-shadow: 0 0 16px rgba(234, 182, 118, 0.08);
+    }
+
+    .admin-action-card small,
+    .admin-action-card p,
+    .admin-action-card .action-description {
+        color: rgba(255, 245, 235, 0.78) !important;
+    }
+
+    .admin-action-card .admin-action-icon,
+    .admin-action-card i,
+    .admin-action-card svg {
+        color: #eab676 !important;
+    }
+
+    .admin-insight-chip:hover,
+    .admin-mix-legend-item:hover,
+    .admin-feed .list-group-item:hover {
+        background: rgba(36, 28, 24, 0.88);
+        border-color: rgba(193, 119, 103, 0.18);
+    }
+
+    .admin-action-card:hover,
+    .admin-action-card:focus {
+        background: rgba(40, 31, 27, 0.92);
+        border-color: rgba(234, 182, 118, 0.2);
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+    }
+
+    .admin-action-card:hover .admin-action-icon,
+    .admin-action-card:focus .admin-action-icon {
+        transform: translateY(-2px);
+        background: linear-gradient(135deg, rgba(234, 182, 118, 0.22) 0%, rgba(193, 119, 103, 0.16) 100%);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12), 0 12px 20px rgba(0, 0, 0, 0.18);
+    }
+
+    .admin-panel-header {
+        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
+        background: linear-gradient(135deg, rgba(35, 28, 24, 0.92) 0%, rgba(54, 41, 34, 0.92) 100%);
+        color: var(--admin-cream);
+    }
+
+    .admin-panel-header.soft-header {
+        background: linear-gradient(135deg, rgba(24, 19, 17, 0.94) 0%, rgba(33, 26, 22, 0.94) 100%);
+        color: var(--admin-cream);
+        border-bottom-color: rgba(234, 182, 118, 0.08);
+    }
+
+    .admin-orders-toolbar {
+        border-bottom-color: rgba(234, 182, 118, 0.08);
+        background: linear-gradient(180deg, rgba(18, 15, 13, 0.94) 0%, rgba(24, 19, 17, 0.94) 100%);
+    }
+
+    .admin-filter-select {
+        border-color: rgba(234, 182, 118, 0.14);
+        background: rgba(20, 17, 15, 0.88);
+        color: var(--admin-cream);
+        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.14);
+    }
+
+    .admin-filter-select:focus {
+        border-color: rgba(193, 119, 103, 0.32);
+        box-shadow: 0 0 0 0.2rem rgba(193, 119, 103, 0.12);
+    }
+
+    .admin-filter-reset,
+    .panel-link-btn,
+    .admin-mini-btn,
+    .admin-mini-btn-ghost {
+        border-color: rgba(234, 182, 118, 0.14);
+        background: rgba(23, 18, 16, 0.78);
+        color: var(--admin-ivory);
+        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.14);
+    }
+
+    .admin-filter-reset:hover,
+    .admin-filter-reset:focus,
+    .panel-link-btn:hover,
+    .panel-link-btn:focus,
+    .admin-mini-btn:hover,
+    .admin-mini-btn:focus,
+    .admin-mini-btn-ghost:hover,
+    .admin-mini-btn-ghost:focus {
+        border-color: rgba(193, 119, 103, 0.26);
+        background: rgba(33, 26, 22, 0.92);
+        color: var(--admin-cream);
+    }
+
+    .panel-link-btn,
+    .admin-mini-btn-soft {
+        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #1a120f;
+    }
+
+    .panel-link-btn:hover,
+    .panel-link-btn:focus,
+    .admin-mini-btn-soft:hover,
+    .admin-mini-btn-soft:focus {
+        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
+        color: #1a120f;
+    }
+
+    .admin-chart-surface,
+    .admin-donut-stage,
+    .admin-bar-track,
+    .admin-empty {
+        border-color: rgba(234, 182, 118, 0.1);
+        background: linear-gradient(180deg, rgba(20, 17, 15, 0.94) 0%, rgba(30, 24, 21, 0.94) 100%);
+        box-shadow: inset 0 0 0 1px rgba(254, 250, 224, 0.03);
+    }
+
+    .admin-mix-meter {
+        background: rgba(254, 250, 224, 0.08);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
+    }
+
+    .admin-table thead th {
+        background: linear-gradient(135deg, #261d19 0%, #3a2b24 100%);
+        color: var(--admin-ivory);
+    }
+
+    .admin-table tbody tr {
+        background: rgba(17, 14, 12, 0.88);
+    }
+
+    .admin-table tbody td {
+        border-color: rgba(234, 182, 118, 0.08);
+        color: rgba(248, 234, 216, 0.88);
+    }
+
+    .admin-table tbody tr:hover {
+        background: rgba(193, 119, 103, 0.08);
+    }
+
+    .admin-table a,
+    .admin-feed-title {
+        color: var(--admin-gold);
+    }
+
+    .admin-table a:hover,
+    .admin-table a:focus,
+    .admin-feed-title:hover,
+    .admin-feed-title:focus {
+        color: var(--admin-cream);
+    }
+
+    .status-badge {
+        border: 1px solid transparent;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+
+    .status-warm {
+        background: rgba(234, 182, 118, 0.12);
+        color: #f0c387;
+        border-color: rgba(234, 182, 118, 0.16);
+    }
+
+    .status-info {
+        background: rgba(193, 119, 103, 0.16);
+        color: #f0b3a5;
+        border-color: rgba(193, 119, 103, 0.18);
+    }
+
+    .status-muted {
+        border-color: rgba(254, 250, 224, 0.1);
+    }
+
+    .status-success {
+        background: rgba(73, 150, 102, 0.18);
+        color: #8bd4a0;
+        border-color: rgba(73, 150, 102, 0.18);
+    }
+
+    .status-danger {
+        background: rgba(193, 119, 103, 0.16);
+        color: #f2a393;
+        border-color: rgba(193, 119, 103, 0.18);
+    }
+
+    .status-brand {
+        background: rgba(234, 182, 118, 0.16);
+        color: var(--admin-gold);
+        border-color: rgba(234, 182, 118, 0.18);
+    }
+
+    .admin-feed .list-group-item:last-child {
+        border-bottom: 0;
+    }
+
+    .admin-dashboard-loading .admin-dashboard .skeleton-target::after {
+        background: linear-gradient(90deg, rgba(234, 182, 118, 0), rgba(234, 182, 118, 0.16), rgba(234, 182, 118, 0));
     }
 
     .admin-dashboard-loading .admin-dashboard .skeleton-target {
@@ -1818,8 +2379,8 @@
                 <article class="admin-stat-card skeleton-target">
                     <div class="admin-stat-content">
                         <div class="admin-stat-copy">
-                            <div class="admin-stat-label">Revenus</div>
-                            <p class="admin-stat-value">@totalPaiements.ToString("N2") DH</p>
+                            <div class="admin-stat-label">Revenus réels</div>
+                            <p class="admin-stat-value">@revenusReels.ToString("N2") DH</p>
                             <span class="admin-stat-note @(paiementsEnAttente == 0 ? "note-muted" : "note-gold")">
                                 @(paiementsEnAttente == 0 ? "Aucun paiement en attente" : $"{paiementsEnAttente} paiements en attente")
                             </span>
@@ -1837,8 +2398,15 @@
                         <div class="admin-stat-copy">
                             <div class="admin-stat-label">Produits</div>
                             <p class="admin-stat-value">@totalProduits</p>
-                            <span class="admin-stat-note @(produitsActifs == 0 ? "note-muted" : "note-success")">
-                                @(produitsActifs == 0 ? "Aucun produit actif" : $"{produitsActifs} actifs")
+                            <span class="admin-stat-note @(alertesStock == 0 ? "note-success" : "note-danger")">
+                                @if (alertesStock > 0)
+                                {
+                                    <text>@alertesStock en alerte stock</text>
+                                }
+                                else
+                                {
+                                    <text>@produitsActifs actifs · Stock OK</text>
+                                }
                             </span>
                         </div>
                         <span class="admin-stat-icon">
@@ -2120,13 +2688,6 @@
                         </div>
                     </a>
 
-                    <a href="/Initialization" class="admin-action-card js-admin-searchable" data-search="initialisation base boutique">
-                        <span class="admin-action-icon"><i class="bi bi-database"></i></span>
-                        <div>
-                            <strong>Initialisation</strong>
-                            <small>V&eacute;rifier l'&eacute;tat de base de la boutique.</small>
-                        </div>
-                    </a>
                 </div>
             </div>
         </section>
@@ -2175,7 +2736,7 @@
                         </div>
 
                         <div class="table-responsive">
-                            <table class="table table-hover admin-table">
+                            <table class="table table-hover admin-table admin-orders-table">
                                 <thead>
                                     <tr>
                                         <th>N&deg;</th>
@@ -2191,9 +2752,15 @@
                                         @foreach (var cmd in dernieresCommandes)
                                         {
                                             <tr class="js-admin-searchable js-order-row" data-status="@cmd.Statut" data-date="@cmd.DateCommande.ToString("yyyy-MM-dd")" data-href="/Commandes/Details/@cmd.Id" data-search="@($"{cmd.NumeroCommande} {cmd.NomClient} {cmd.Statut} {cmd.Total}")">
-                                                <td><a href="/Commandes/Details/@cmd.Id">@cmd.NumeroCommande</a></td>
-                                                <td>@cmd.NomClient</td>
-                                                <td>@cmd.Total.ToString("N2") DH</td>
+                                                <td>
+                                                    <a href="/Commandes/Details/@cmd.Id" class="admin-order-number">@cmd.NumeroCommande</a>
+                                                    <span class="admin-order-date">
+                                                        <i class="bi bi-calendar3"></i>
+                                                        @cmd.DateCommande.ToString("dd/MM/yyyy")
+                                                    </span>
+                                                </td>
+                                                <td><span class="admin-order-client">@cmd.NomClient</span></td>
+                                                <td><span class="admin-order-total">@cmd.Total.ToString("N2") DH</span></td>
                                                 <td>
                                                     @switch (cmd.Statut)
                                                     {
@@ -2201,7 +2768,7 @@
                                                             <span class="status-badge status-warm">En attente</span>
                                                             break;
                                                         case "Approuvee":
-                                                            <span class="status-badge status-info">Approuv&eacute;e</span>
+                                                            <span class="status-badge status-success">Approuv&eacute;e</span>
                                                             break;
                                                         case "Payee":
                                                             <span class="status-badge status-info">En cours</span>
@@ -2213,10 +2780,10 @@
                                                             <span class="status-badge status-info">En cours</span>
                                                             break;
                                                         case "Livree":
-                                                            <span class="status-badge status-success">Livr&eacute;e</span>
+                                                            <span class="status-badge status-delivered">Livr&eacute;e</span>
                                                             break;
                                                         case "Refusee":
-                                                            <span class="status-badge status-danger">Annul&eacute;e</span>
+                                                            <span class="status-badge status-danger">Refus&eacute;e</span>
                                                             break;
                                                         case "Annulee":
                                                             <span class="status-badge status-danger">Annul&eacute;e</span>
@@ -2335,6 +2902,172 @@
                             else
                             {
                                 <li class="admin-empty">Aucun message</li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- ✅ NOUVEAU: Stock faible + Top produits vendus -->
+        <div class="row admin-analytics-row">
+            <div class="col-lg-4">
+                <section class="admin-panel skeleton-target">
+                    <div class="admin-panel-header soft-header">
+                        <span class="admin-panel-title">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Stock faible
+                        </span>
+                        <span class="panel-link-btn">@produitsStockFaible.Count produit(s)</span>
+                    </div>
+
+                    <div class="admin-panel-body flush-body">
+                        <ul class="list-group list-group-flush admin-feed">
+                            @if (produitsStockFaible.Any())
+                            {
+                                @foreach (var prod in produitsStockFaible)
+                                {
+                                    <li class="list-group-item">
+                                        <div class="admin-feed-row">
+                                            <div>
+                                                <a href="/Produits/Edit/@prod.Id" class="admin-feed-title">@prod.Nom</a>
+                                                <span class="admin-feed-meta">Stock: @prod.StockTotal unité(s)</span>
+                                            </div>
+                                            @if (prod.StockTotal <= 1)
+                                            {
+                                                <span class="status-badge status-danger">Critique</span>
+                                            }
+                                            else if (prod.StockTotal <= 3)
+                                            {
+                                                <span class="status-badge status-warm">Faible</span>
+                                            }
+                                        </div>
+                                    </li>
+                                }
+                            }
+                            else if (produitsEpuises > 0)
+                            {
+                                <li class="list-group-item">
+                                    <div class="admin-feed-row">
+                                        <div>
+                                            <span class="admin-feed-title">@produitsEpuises produit(s) épuisé(s)</span>
+                                            <span class="admin-feed-meta">À réapprovisionner rapidement</span>
+                                        </div>
+                                        <span class="status-badge status-danger">Urgent</span>
+                                    </div>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="admin-empty">Aucun stock faible - Tout va bien!</li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-4">
+                <section class="admin-panel skeleton-target">
+                    <div class="admin-panel-header soft-header">
+                        <span class="admin-panel-title">
+                            <i class="bi bi-star"></i>
+                            Top 5 produits vendus
+                        </span>
+                        <span class="panel-link-btn">Commandes livrées</span>
+                    </div>
+
+                    <div class="admin-panel-body flush-body">
+                        <ul class="list-group list-group-flush admin-feed">
+                            @if (topProduitsVendus.Any())
+                            {
+                                @foreach (var top in topProduitsVendus)
+                                {
+                                    <li class="list-group-item">
+                                        <div class="admin-feed-row">
+                                            <div>
+                                                <a href="/Produits/Edit/@top.ProduitId" class="admin-feed-title">@top.Nom</a>
+                                                <span class="admin-feed-meta">@top.QuantiteVendue unité(s) · @top.RevenueGenere.ToString("N2") DH</span>
+                                            </div>
+                                            <span class="admin-notify-pill">@top.QuantiteVendue</span>
+                                        </div>
+                                    </li>
+                                }
+                            }
+                            else
+                            {
+                                <li class="admin-empty">Aucune vente enregistrée</li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-lg-4">
+                <section class="admin-panel skeleton-target">
+                    <div class="admin-panel-header soft-header">
+                        <span class="admin-panel-title">
+                            <i class="bi bi-bell-fill"></i>
+                            Alertes importantes
+                        </span>
+                        <span class="panel-link-btn">Voir tout</span>
+                    </div>
+
+                    <div class="admin-panel-body flush-body">
+                        <ul class="list-group list-group-flush admin-feed">
+                            @if (commandesEnAttente > 0)
+                            {
+                                <li class="list-group-item">
+                                    <div class="admin-feed-row">
+                                        <div>
+                                            <span class="admin-feed-title">Commandes en attente</span>
+                                            <span class="admin-feed-meta">À approuver ou refuser</span>
+                                        </div>
+                                        <span class="status-badge status-warm">@commandesEnAttente</span>
+                                    </div>
+                                </li>
+                            }
+                            @if (produitsEpuises > 0)
+                            {
+                                <li class="list-group-item">
+                                    <div class="admin-feed-row">
+                                        <div>
+                                            <span class="admin-feed-title">Produits épuisés</span>
+                                            <span class="admin-feed-meta">Signaler ou désactiver</span>
+                                        </div>
+                                        <span class="status-badge status-danger">@produitsEpuises</span>
+                                    </div>
+                                </li>
+                            }
+                            @if (produitsStockFaible.Any())
+                            {
+                                <li class="list-group-item">
+                                    <div class="admin-feed-row">
+                                        <div>
+                                            <span class="admin-feed-title">Stock faible</span>
+                                            <span class="admin-feed-meta">À surveiller</span>
+                                        </div>
+                                        <span class="status-badge status-warm">@produitsStockFaible.Count</span>
+                                    </div>
+                                </li>
+                            }
+                            @if (ticketsOuverts > 0)
+                            {
+                                <li class="list-group-item">
+                                    <div class="admin-feed-row">
+                                        <div>
+                                            <span class="admin-feed-title">Tickets support</span>
+                                            <span class="admin-feed-meta">En attente de réponse</span>
+                                        </div>
+                                        <span class="status-badge status-info">@ticketsOuverts</span>
+                                    </div>
+                                </li>
+                            }
+                            @if (commandesEnAttente == 0 && produitsEpuises == 0 && !produitsStockFaible.Any() && ticketsOuverts == 0)
+                            {
+                                <li class="admin-empty">
+                                    <i class="bi bi-check-circle" style="font-size: 1.5rem; color: #6fa36f; margin-bottom: 0.5rem;"></i>
+                                    Aucune alerte - Dashboard sain!
+                                </li>
                             }
                         </ul>
                     </div>
@@ -2487,7 +3220,9 @@
             const warm = styles.getPropertyValue('--admin-warm-text').trim() || '#6a4b2d';
             const success = styles.getPropertyValue('--admin-success-text').trim() || '#425646';
             const muted = styles.getPropertyValue('--admin-muted-text').trim() || '#64574c';
-            const line = styles.getPropertyValue('--admin-line').trim() || 'rgba(36, 23, 16, 0.08)';
+            const chartText = styles.getPropertyValue('--admin-chart-text').trim() || '#f8ead8';
+            const chartMuted = styles.getPropertyValue('--admin-chart-muted').trim() || 'rgba(248, 234, 216, 0.7)';
+            const line = styles.getPropertyValue('--admin-chart-grid').trim() || 'rgba(234, 182, 118, 0.14)';
 
             if (revenueCanvas && revenueLabels.length && !revenueChart) {
                 revenueChart = new Chart(revenueCanvas, {
@@ -2573,7 +3308,7 @@
                                     display: false
                                 },
                                 ticks: {
-                                    color: muted,
+                                    color: chartMuted,
                                     font: {
                                         weight: '700'
                                     }
@@ -2585,7 +3320,7 @@
                                     color: line
                                 },
                                 ticks: {
-                                    color: brownDeep,
+                                    color: chartText,
                                     callback: (value) => value + ' DH'
                                 }
                             },

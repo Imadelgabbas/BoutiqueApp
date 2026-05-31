@@ -1,148 +1,386 @@
 @model List<BoutiqueApp.Models.ContactMessage>
 @{
     ViewData["Title"] = "Messages de Contact";
+    var messages = Model ?? new List<BoutiqueApp.Models.ContactMessage>();
+    var unreadCount = messages.Count(m => !m.Lu);
+
+    string GetStatusClass(bool isRead) => isRead ? "cm-status-read" : "cm-status-new";
+    string GetStatusLabel(bool isRead) => isRead ? "Lu" : "Nouveau";
+    string GetMessagePreview(string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return "Aucun contenu";
+        }
+
+        return message.Length > 90 ? $"{message.Substring(0, 90)}..." : message;
+    }
 }
 
 <style>
     .cm-page {
-        --cm-primary: #6b4a2f;
-        --cm-secondary: #8b6b4c;
-        --cm-bg: #f5f1ea;
-        --cm-accent: #c8a27a;
-        --cm-success: #6fa36f;
-        --cm-danger: #d66a6a;
-        --cm-border: #e0d6c8;
-        --cm-soft: #e8dfd3;
-        --cm-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--cm-bg);
-        color: var(--cm-primary);
+        --cm-bg: #0c0a09;
+        --cm-surface: rgba(20, 15, 12, 0.88);
+        --cm-surface-strong: rgba(25, 19, 16, 0.94);
+        --cm-border: rgba(234, 182, 118, 0.14);
+        --cm-border-strong: rgba(234, 182, 118, 0.22);
+        --cm-cream: #f8ead8;
+        --cm-cream-soft: rgba(255, 245, 235, 0.78);
+        --cm-cream-muted: rgba(255, 245, 235, 0.58);
+        --cm-gold: #eab676;
+        --cm-cognac: #c17767;
+        --cm-success: #9bd0ac;
+        --cm-success-bg: rgba(39, 174, 96, 0.16);
+        --cm-danger: #f3a29a;
+        --cm-danger-bg: rgba(192, 57, 43, 0.16);
+        --cm-warm: #f4c98c;
+        --cm-warm-bg: rgba(234, 182, 118, 0.16);
+        min-height: calc(100vh - 120px);
+        padding: 1.7rem 0 4rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.14), transparent 34%),
+            radial-gradient(circle at 90% 8%, rgba(234, 182, 118, 0.12), transparent 20%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 56%, #090706 100%);
+        color: var(--cm-cream);
     }
 
     .cm-shell {
-        padding: 1rem 0 1.35rem;
+        position: relative;
+    }
+
+    .cm-hero,
+    .cm-panel,
+    .cm-mobile-card,
+    .cm-modal .modal-content {
+        border: 1px solid var(--cm-border);
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.88);
+        box-shadow:
+            0 26px 58px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        backdrop-filter: blur(18px);
+    }
+
+    .cm-hero {
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 1.2rem;
+        padding: 1.4rem 1.45rem;
+    }
+
+    .cm-hero::before,
+    .cm-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .cm-hero::before {
+        top: -50px;
+        right: -32px;
+        width: 162px;
+        height: 162px;
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.18), transparent 68%);
+    }
+
+    .cm-hero::after {
+        bottom: -54px;
+        left: 18px;
+        width: 136px;
+        height: 136px;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.16), transparent 72%);
+    }
+
+    .cm-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .cm-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.72rem;
+        color: rgba(234, 182, 118, 0.82);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    .cm-kicker::before {
+        content: "";
+        width: 24px;
+        height: 1px;
+        background: currentColor;
     }
 
     .cm-title {
         margin: 0;
-        color: var(--cm-primary);
-        font-size: clamp(1.9rem, 3vw, 2.45rem);
-        font-weight: 800;
-    }
-
-    .cm-title i {
-        margin-right: 0.45rem;
-        color: var(--cm-accent);
+        color: var(--cm-cream);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2rem, 3.2vw, 2.9rem);
+        line-height: 1.03;
     }
 
     .cm-subtitle {
-        margin: 0.4rem 0 0;
-        color: #7a6a5f;
+        max-width: 42rem;
+        margin: 0.72rem 0 0;
+        color: var(--cm-cream-soft);
+        font-size: 0.96rem;
+        line-height: 1.75;
+    }
+
+    .cm-hero-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.8rem;
     }
 
     .cm-count {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
-        padding: 0.6rem 0.9rem;
+        padding: 0.7rem 1rem;
         border-radius: 999px;
-        background: #e8dfd3;
-        color: var(--cm-primary);
-        font-size: 0.82rem;
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.24), rgba(234, 182, 118, 0.18));
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        color: #fff5e7;
+        font-size: 0.8rem;
         font-weight: 800;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
     .cm-alert {
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
-        border: 1px solid var(--cm-border);
         border-radius: 18px;
-        box-shadow: var(--cm-shadow);
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--cm-cream-soft);
     }
 
     .cm-alert-success {
-        background: rgba(111, 163, 111, 0.12);
-        color: #557d55;
+        border-color: rgba(39, 174, 96, 0.18);
+        background: rgba(20, 55, 35, 0.36);
+        color: #dff7e4;
     }
 
     .cm-alert-empty {
-        background: #fffdf9;
-        color: #5f5146;
+        text-align: center;
+        padding: 1.5rem 1.1rem;
     }
 
-    .cm-card {
-        border: 1px solid var(--cm-border);
-        border-radius: 24px;
-        background: #ffffff;
-        box-shadow: var(--cm-shadow);
+    .cm-empty-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin-bottom: 0.9rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background: rgba(234, 182, 118, 0.08);
+        color: var(--cm-gold);
+        font-size: 1.7rem;
+    }
+
+    .cm-empty-title {
+        margin: 0;
+        color: var(--cm-cream);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.7rem;
+    }
+
+    .cm-empty-copy {
+        max-width: 34rem;
+        margin: 0.7rem auto 1rem;
+        color: var(--cm-cream-soft);
+        line-height: 1.7;
+    }
+
+    .cm-panel {
         overflow: hidden;
+    }
+
+    .cm-panel-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.05rem 1.2rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.28), rgba(234, 182, 118, 0.14)),
+            rgba(255, 255, 255, 0.02);
+    }
+
+    .cm-panel-title {
+        margin: 0;
+        color: #fff4e6;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .cm-panel-subtitle {
+        color: var(--cm-cream-muted);
+        font-size: 0.82rem;
+    }
+
+    .cm-table-wrapper {
+        display: block;
     }
 
     .cm-table {
         margin: 0;
         border-collapse: separate;
-        border-spacing: 0;
+        border-spacing: 0 0.72rem;
+        color: var(--cm-cream);
     }
 
     .cm-table thead th {
-        padding: 0.88rem 1rem;
-        border-bottom: 1px solid var(--cm-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
-        font-size: 0.74rem;
+        padding: 0.85rem 0.95rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(38, 29, 25, 0.96) 100%);
+        color: var(--cm-cream);
+        font-size: 0.72rem;
         font-weight: 800;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
         white-space: nowrap;
     }
 
-    .cm-table tbody td {
-        padding: 0.88rem 1rem;
-        border-color: var(--cm-border);
-        color: #4f4339;
-        background: #fffdf9;
-        vertical-align: middle;
+    .cm-table thead th:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+
+    .cm-table thead th:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 16px;
+        border-bottom-right-radius: 16px;
     }
 
     .cm-table tbody tr {
-        transition: background 0.2s ease, transform 0.2s ease;
+        background: transparent;
+        transition: transform 0.22s ease;
     }
 
-    .cm-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+    .cm-table tbody td {
+        padding: 0.95rem 0.95rem;
+        vertical-align: middle;
+        background: rgba(20, 15, 12, 0.75);
+        border-top: 1px solid rgba(234, 182, 118, 0.14);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.14);
+        color: rgba(248, 234, 216, 0.9);
+    }
+
+    .cm-table tbody td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.14);
+        border-top-left-radius: 18px;
+        border-bottom-left-radius: 18px;
+    }
+
+    .cm-table tbody td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.14);
+        border-top-right-radius: 18px;
+        border-bottom-right-radius: 18px;
     }
 
     .cm-table tbody tr:hover {
-        transform: translateY(-1px);
+        transform: translateY(-2px);
     }
 
-    .cm-badge {
+    .cm-table tbody tr:hover td {
+        background: rgba(31, 24, 20, 0.92);
+        border-color: rgba(234, 182, 118, 0.22);
+    }
+
+    .cm-name {
+        color: #fff4e6;
+        font-weight: 800;
+    }
+
+    .cm-email,
+    .cm-phone {
+        color: var(--cm-gold);
+        text-decoration: none;
+        font-weight: 700;
+    }
+
+    .cm-email:hover,
+    .cm-phone:hover {
+        color: #fff3e1;
+    }
+
+    .cm-phone-empty {
+        color: var(--cm-cream-muted);
+    }
+
+    .cm-subject-badge,
+    .cm-status-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-height: 1.9rem;
-        padding: 0.34rem 0.72rem;
+        min-height: 1.95rem;
+        padding: 0.38rem 0.78rem;
         border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        white-space: nowrap;
+        border: 1px solid transparent;
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
     }
 
-    .cm-badge-topic {
-        background: rgba(200, 162, 122, 0.18);
-        color: var(--cm-secondary);
+    .cm-subject-badge {
+        background: rgba(234, 182, 118, 0.12);
+        border-color: rgba(234, 182, 118, 0.15);
+        color: #f2d6ad;
     }
 
-    .cm-badge-success {
-        background: rgba(111, 163, 111, 0.14);
+    .cm-status-new {
+        background: var(--cm-warm-bg);
+        border-color: rgba(234, 182, 118, 0.22);
+        color: var(--cm-warm);
+    }
+
+    .cm-status-read {
+        background: var(--cm-success-bg);
+        border-color: rgba(39, 174, 96, 0.22);
         color: var(--cm-success);
     }
 
-    .cm-badge-warm {
-        background: rgba(200, 162, 122, 0.22);
-        color: var(--cm-secondary);
+    .cm-message-preview {
+        color: var(--cm-cream-soft);
+        font-size: 0.84rem;
+        line-height: 1.6;
+        max-width: 300px;
+    }
+
+    .cm-date {
+        color: var(--cm-cream-muted);
+        font-size: 0.82rem;
+        white-space: nowrap;
+    }
+
+    .cm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
     }
 
     .cm-btn,
@@ -153,39 +391,49 @@
         align-items: center;
         justify-content: center;
         gap: 0.45rem;
-        min-height: 2.5rem;
-        padding: 0.64rem 0.9rem;
+        min-height: 2.6rem;
+        padding: 0.68rem 0.95rem;
         border-radius: 999px;
         border: 1px solid transparent;
-        font-size: 0.8rem;
+        font-size: 0.78rem;
         font-weight: 800;
-        letter-spacing: 0.05em;
+        letter-spacing: 0.06em;
         text-decoration: none;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .cm-btn-secondary {
-        background: #e8dfd3;
-        border-color: var(--cm-border);
-        color: var(--cm-primary);
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: var(--cm-cream);
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
     .cm-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.2);
+        color: #fffaf2;
+        box-shadow:
+            0 18px 34px rgba(193, 119, 103, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .cm-btn-success {
-        background: rgba(111, 163, 111, 0.14);
-        border-color: rgba(111, 163, 111, 0.28);
-        color: var(--cm-success);
+        background: linear-gradient(135deg, rgba(46, 125, 74, 0.96), rgba(104, 171, 123, 0.9));
+        border-color: rgba(155, 208, 172, 0.2);
+        color: #f3fff6;
+        box-shadow:
+            0 18px 30px rgba(34, 88, 52, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .cm-btn-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.3);
-        color: var(--cm-danger);
+        background: linear-gradient(135deg, rgba(138, 31, 31, 0.94), rgba(192, 57, 43, 0.88));
+        border-color: rgba(243, 162, 154, 0.22);
+        color: #fff4f2;
+        box-shadow:
+            0 18px 30px rgba(117, 26, 26, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
     .cm-btn:hover,
@@ -197,73 +445,391 @@
     .cm-btn-danger:hover,
     .cm-btn-danger:focus {
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cm-shadow);
+        transform: translateY(-2px);
     }
 
     .cm-btn:hover,
     .cm-btn:focus {
-        color: #ffffff;
-        background: #5a3d28;
-        border-color: #5a3d28;
+        color: #fffdf9;
+        box-shadow:
+            0 22px 38px rgba(193, 119, 103, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 
     .cm-btn-secondary:hover,
     .cm-btn-secondary:focus {
-        color: var(--cm-primary);
+        color: #fff4e7;
+        border-color: rgba(234, 182, 118, 0.24);
+        background: rgba(255, 255, 255, 0.06);
     }
 
     .cm-btn-success:hover,
     .cm-btn-success:focus {
-        color: var(--cm-success);
+        color: #ffffff;
+        box-shadow:
+            0 22px 34px rgba(34, 88, 52, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.16);
     }
 
     .cm-btn-danger:hover,
     .cm-btn-danger:focus {
-        color: var(--cm-danger);
+        color: #fffafa;
+        box-shadow:
+            0 22px 34px rgba(117, 26, 26, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.15);
     }
 
-    .cm-link {
-        color: var(--cm-primary);
+    .cm-back {
+        margin-top: 1rem;
+    }
+
+    .cm-mobile-list {
+        display: none;
+        flex-direction: column;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .cm-mobile-card {
+        padding: 1rem;
+    }
+
+    .cm-mobile-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.9rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .cm-mobile-name {
+        margin: 0;
+        color: #fff4e6;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .cm-mobile-email {
+        display: inline-block;
+        margin-top: 0.3rem;
+        color: var(--cm-gold);
         text-decoration: none;
+        font-size: 0.88rem;
     }
 
-    .cm-link:hover {
-        color: var(--cm-secondary);
+    .cm-mobile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem;
+        margin-bottom: 0.9rem;
+    }
+
+    .cm-mobile-meta {
+        min-width: 0;
+        padding: 0.78rem 0.82rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .cm-mobile-label {
+        display: block;
+        margin-bottom: 0.32rem;
+        color: rgba(234, 182, 118, 0.78);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .cm-mobile-value {
+        color: var(--cm-cream-soft);
+        font-size: 0.88rem;
+        line-height: 1.55;
+        word-break: break-word;
+    }
+
+    .cm-mobile-message {
+        margin-bottom: 0.95rem;
+        padding: 0.9rem 0.95rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .cm-mobile-message p {
+        margin: 0.4rem 0 0;
+        color: var(--cm-cream-soft);
+        line-height: 1.65;
+    }
+
+    .cm-mobile-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+    .cm-mobile-actions > *,
+    .cm-mobile-actions form {
+        flex: 1 1 180px;
+        margin: 0;
+    }
+
+    .cm-mobile-actions .cm-btn,
+    .cm-mobile-actions .cm-btn-secondary,
+    .cm-mobile-actions .cm-btn-success,
+    .cm-mobile-actions .cm-btn-danger {
+        width: 100%;
     }
 
     .cm-modal .modal-content {
-        border: 1px solid var(--cm-border);
-        border-radius: 22px;
-        background: #fffdf9;
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.1);
+        color: var(--cm-cream);
+        position: relative;
+        z-index: 1066;
+        pointer-events: auto;
     }
 
-    .cm-modal .modal-header {
-        border-bottom: 1px solid var(--cm-border);
-        background: #f8f3eb;
-        color: var(--cm-primary);
-    }
-
+    .cm-modal .modal-header,
     .cm-modal .modal-footer {
-        border-top: 1px solid var(--cm-border);
-        background: #fffaf4;
+        border-color: rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .cm-modal .modal-title {
+        color: #fff4e6;
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.5;
+    }
+
+    .cm-modal .modal-body {
+        background: transparent;
+        color: var(--cm-cream-soft);
+    }
+
+    .cm-modal .btn-close {
+        filter: invert(1) brightness(1.5);
+        opacity: 0.8;
+        cursor: pointer;
+    }
+
+    .cm-modal {
+        z-index: 1065;
+    }
+
+    .cm-modal .modal-dialog {
+        position: relative;
+        z-index: 1066;
+    }
+
+    .cm-modal,
+    .cm-modal * {
+        pointer-events: auto;
+    }
+
+    .modal-backdrop {
+        z-index: 1060;
+    }
+
+    .cm-modal-label {
+        display: block;
+        margin-bottom: 0.3rem;
+        color: rgba(234, 182, 118, 0.82);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .cm-modal-value {
+        color: var(--cm-cream);
+        line-height: 1.7;
+        word-break: break-word;
+    }
+
+    @@media (max-width: 991.98px) {
+        .cm-hero-content {
+            flex-direction: column;
+        }
+
+        .cm-hero-actions {
+            justify-content: flex-start;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .cm-page {
+            padding: 1.25rem 0 3.5rem;
+            overflow-x: hidden;
+        }
+
+        .cm-shell,
+        .container-fluid.cm-shell {
+            width: 100%;
+            max-width: 100%;
+            padding-left: 16px;
+            padding-right: 16px;
+            overflow-x: hidden;
+        }
+
+        .cm-hero,
+        .cm-panel-head,
+        .cm-mobile-card {
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
+        .cm-hero::before,
+        .cm-hero::after {
+            display: none;
+        }
+
+        .cm-hero,
+        .cm-panel-head {
+            width: 100%;
+            gap: 14px;
+        }
+
+        .cm-hero-content,
+        .cm-panel-head {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            justify-content: flex-start;
+            gap: 14px;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .cm-title {
+            font-size: 22px;
+            line-height: 1.08;
+        }
+
+        .cm-subtitle {
+            max-width: 100%;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: normal;
+            overflow-wrap: break-word;
+        }
+
+        .cm-table-wrapper {
+            display: none !important;
+        }
+
+        .cm-mobile-list {
+            display: flex !important;
+            width: 100%;
+            gap: 16px;
+        }
+
+        .cm-back {
+            width: 100%;
+        }
+
+        .cm-back .cm-btn-secondary {
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .cm-hero {
+            padding-top: 1.15rem;
+            padding-bottom: 1.1rem;
+        }
+
+        .cm-count,
+        .cm-hero-actions {
+            width: auto;
+            max-width: 100%;
+        }
+
+        .cm-count {
+            display: inline-flex;
+            align-items: center;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            line-height: 1.45;
+            padding: 0.72rem 0.95rem;
+        }
+
+        .cm-hero-actions {
+            align-items: stretch;
+            justify-content: flex-start;
+        }
+
+        .cm-hero-actions > * {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .cm-mobile-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .cm-mobile-card {
+            width: 100%;
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+        }
+
+        .cm-mobile-head,
+        .cm-mobile-message,
+        .cm-mobile-actions,
+        .cm-mobile-grid {
+            width: 100%;
+            min-width: 0;
+        }
+
+        .cm-mobile-name,
+        .cm-mobile-email,
+        .cm-mobile-value,
+        .cm-mobile-message p {
+            overflow-wrap: break-word;
+            word-break: break-word;
+        }
+
+        .cm-mobile-actions {
+            flex-direction: column;
+        }
+
+        .cm-mobile-actions > *,
+        .cm-mobile-actions form {
+            flex: 1 1 auto;
+            width: 100%;
+        }
     }
 </style>
 
 <div class="cm-page">
     <div class="container-fluid cm-shell">
-        <div class="row align-items-center mb-4">
-            <div class="col-md-8">
-                <h2 class="cm-title"><i class="bi bi-envelope-fill"></i>Messages de Contact</h2>
-                <p class="cm-subtitle">Tous les messages recus via le formulaire de contact.</p>
+        <section class="cm-hero">
+            <div class="cm-hero-content">
+                <div>
+                    <span class="cm-kicker">Administration Maison Cuir</span>
+                    <h1 class="cm-title">Messages de Contact</h1>
+                    <p class="cm-subtitle">
+                        Centralisez les demandes re&ccedil;ues depuis le formulaire de contact, consultez les echanges
+                        et traitez rapidement les nouveaux messages dans une interface premium dark.
+                    </p>
+                </div>
+
+                <div class="cm-hero-actions">
+                    <span class="cm-count">
+                        <i class="bi bi-envelope-paper"></i>
+                        @messages.Count message(s)
+                        @if (unreadCount > 0)
+                        {
+                            <text>• @unreadCount nouveau(x)</text>
+                        }
+                    </span>
+                    <a href="/Admin" class="cm-btn-secondary">
+                        <i class="bi bi-arrow-left"></i> Retour au Dashboard
+                    </a>
+                </div>
             </div>
-            <div class="col-md-4 text-end">
-                <span class="cm-count">
-                    <i class="bi bi-envelope"></i>@Model.Count Messages
-                </span>
-            </div>
-        </div>
+        </section>
 
         @if (TempData["Success"] != null)
         {
@@ -272,19 +838,34 @@
             </div>
         }
 
-        @if (!Model.Any())
+        @if (!messages.Any())
         {
             <div class="cm-alert cm-alert-empty">
-                <i class="bi bi-inbox me-2"></i>Aucun message pour le moment.
+                <span class="cm-empty-icon"><i class="bi bi-inbox"></i></span>
+                <h2 class="cm-empty-title">Aucun message pour le moment</h2>
+                <p class="cm-empty-copy">
+                    Les futurs messages de contact appara&icirc;tront ici avec leur statut, leur sujet
+                    et les actions d'administration disponibles.
+                </p>
+                <a href="/Admin" class="cm-btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour au Dashboard
+                </a>
             </div>
-            <a href="/Admin" class="cm-btn-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Retour au Dashboard
-            </a>
         }
         else
         {
-            <div class="cm-card mb-3">
-                <div class="table-responsive">
+            <section class="cm-panel">
+                <div class="cm-panel-head">
+                    <div>
+                        <h2 class="cm-panel-title">Liste des messages</h2>
+                        <div class="cm-panel-subtitle">Nom, email, telephone, sujet, message, date, statut et actions disponibles.</div>
+                    </div>
+                    <span class="cm-count">
+                        <i class="bi bi-chat-left-text"></i>@messages.Count conversation(s)
+                    </span>
+                </div>
+
+                <div class="table-responsive cm-table-wrapper">
                     <table class="table cm-table">
                         <thead>
                             <tr>
@@ -299,104 +880,175 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var message in Model)
+                            @foreach (var message in messages)
                             {
                                 <tr>
-                                    <td><strong>@message.Nom</strong></td>
-                                    <td><a class="cm-link" href="mailto:@message.Email">@message.Email</a></td>
+                                    <td><span class="cm-name">@message.Nom</span></td>
+                                    <td><a class="cm-email" href="mailto:@message.Email">@message.Email</a></td>
                                     <td>
-                                        @if (!string.IsNullOrEmpty(message.Telephone))
+                                        @if (!string.IsNullOrWhiteSpace(message.Telephone))
                                         {
-                                            <a class="cm-link" href="tel:@message.Telephone">@message.Telephone</a>
+                                            <a class="cm-phone" href="tel:@message.Telephone">@message.Telephone</a>
                                         }
                                         else
                                         {
-                                            <span class="text-muted">-</span>
+                                            <span class="cm-phone-empty">Non renseigne</span>
                                         }
                                     </td>
-                                    <td><span class="cm-badge cm-badge-topic">@message.Sujet</span></td>
-                                    <td><small>@(message.Message.Length > 50 ? message.Message.Substring(0, 50) + "..." : message.Message)</small></td>
-                                    <td><small>@message.DateCreation.ToString("dd/MM/yyyy HH:mm")</small></td>
+                                    <td><span class="cm-subject-badge">@message.Sujet</span></td>
+                                    <td><div class="cm-message-preview">@GetMessagePreview(message.Message)</div></td>
+                                    <td><span class="cm-date">@message.DateCreation.ToString("dd/MM/yyyy HH:mm")</span></td>
+                                    <td><span class="cm-status-badge @GetStatusClass(message.Lu)">@GetStatusLabel(message.Lu)</span></td>
                                     <td>
-                                        @if (message.Lu)
-                                        {
-                                            <span class="cm-badge cm-badge-success">Lu</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="cm-badge cm-badge-warm">Nouveau</span>
-                                        }
-                                    </td>
-                                    <td>
-                                        <div class="d-flex flex-wrap gap-2">
-                                            <a href="#" class="cm-btn-secondary" data-bs-toggle="modal" data-bs-target="#messageModal@(message.Id)" title="Voir details">
-                                                <i class="bi bi-eye"></i>
-                                            </a>
+                                        <div class="cm-actions">
+                                            <button type="button" class="cm-btn-secondary" data-bs-toggle="modal" data-bs-target="#messageModal@(message.Id)" title="Voir">
+                                                <i class="bi bi-eye"></i> Voir
+                                            </button>
                                             @if (!message.Lu)
                                             {
-                                                <form asp-action="MarkMessageAsRead" asp-route-id="@message.Id" method="post" style="display:inline;">
+                                                <form asp-action="MarkMessageAsRead" asp-route-id="@message.Id" method="post">
                                                     @Html.AntiForgeryToken()
                                                     <button type="submit" class="cm-btn-success" title="Marquer comme lu">
-                                                        <i class="bi bi-check-lg"></i>
+                                                        <i class="bi bi-check-lg"></i> Marquer lu
                                                     </button>
                                                 </form>
                                             }
-                                            <form asp-action="DeleteContactMessage" asp-route-id="@message.Id" method="post" style="display:inline;">
+                                            <form asp-action="DeleteContactMessage" asp-route-id="@message.Id" method="post">
                                                 @Html.AntiForgeryToken()
                                                 <button type="submit" class="cm-btn-danger" title="Supprimer" onclick="return confirm('Etes-vous sur ?')">
-                                                    <i class="bi bi-trash"></i>
+                                                    <i class="bi bi-trash"></i> Supprimer
                                                 </button>
                                             </form>
                                         </div>
                                     </td>
                                 </tr>
-
-                                <div class="modal fade cm-modal" id="messageModal@(message.Id)" tabindex="-1">
-                                    <div class="modal-dialog modal-lg">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title">
-                                                    <span class="cm-badge cm-badge-topic me-2">@message.Sujet</span>
-                                                    De : @message.Nom
-                                                </h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                <div class="mb-3">
-                                                    <strong>Email :</strong>
-                                                    <a class="cm-link" href="mailto:@message.Email">@message.Email</a>
-                                                </div>
-                                                @if (!string.IsNullOrEmpty(message.Telephone))
-                                                {
-                                                    <div class="mb-3">
-                                                        <strong>Telephone :</strong>
-                                                        <a class="cm-link" href="tel:@message.Telephone">@message.Telephone</a>
-                                                    </div>
-                                                }
-                                                <div class="mb-3">
-                                                    <strong>Date :</strong>
-                                                    <p>@message.DateCreation.ToString("dd/MM/yyyy HH:mm")</p>
-                                                </div>
-                                                <div class="mb-0">
-                                                    <strong>Message :</strong>
-                                                    <p>@message.Message</p>
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="cm-btn-secondary" data-bs-dismiss="modal">Fermer</button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
                             }
                         </tbody>
                     </table>
                 </div>
+            </section>
+
+            <div class="cm-mobile-list">
+                @foreach (var message in messages)
+                {
+                    <article class="cm-mobile-card">
+                        <div class="cm-mobile-head">
+                            <div>
+                                <h3 class="cm-mobile-name">@message.Nom</h3>
+                                <a class="cm-mobile-email" href="mailto:@message.Email">@message.Email</a>
+                            </div>
+                            <span class="cm-status-badge @GetStatusClass(message.Lu)">@GetStatusLabel(message.Lu)</span>
+                        </div>
+
+                        <div class="cm-mobile-grid">
+                            <div class="cm-mobile-meta">
+                                <span class="cm-mobile-label">Telephone</span>
+                                <div class="cm-mobile-value">
+                                    @if (!string.IsNullOrWhiteSpace(message.Telephone))
+                                    {
+                                        <a class="cm-phone" href="tel:@message.Telephone">@message.Telephone</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="cm-phone-empty">Non renseigne</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="cm-mobile-meta">
+                                <span class="cm-mobile-label">Date</span>
+                                <div class="cm-mobile-value">@message.DateCreation.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            <div class="cm-mobile-meta">
+                                <span class="cm-mobile-label">Sujet</span>
+                                <div class="cm-mobile-value"><span class="cm-subject-badge">@message.Sujet</span></div>
+                            </div>
+                            <div class="cm-mobile-meta">
+                                <span class="cm-mobile-label">Statut</span>
+                                <div class="cm-mobile-value"><span class="cm-status-badge @GetStatusClass(message.Lu)">@GetStatusLabel(message.Lu)</span></div>
+                            </div>
+                        </div>
+
+                        <div class="cm-mobile-message">
+                            <span class="cm-mobile-label">Message</span>
+                            <p>@GetMessagePreview(message.Message)</p>
+                        </div>
+
+                        <div class="cm-mobile-actions">
+                            <button type="button" class="cm-btn-secondary" data-bs-toggle="modal" data-bs-target="#messageModal@(message.Id)">
+                                <i class="bi bi-eye"></i> Voir
+                            </button>
+                            @if (!message.Lu)
+                            {
+                                <form asp-action="MarkMessageAsRead" asp-route-id="@message.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="cm-btn-success">
+                                        <i class="bi bi-check-lg"></i> Marquer lu
+                                    </button>
+                                </form>
+                            }
+                            <form asp-action="DeleteContactMessage" asp-route-id="@message.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="cm-btn-danger" onclick="return confirm('Etes-vous sur ?')">
+                                    <i class="bi bi-trash"></i> Supprimer
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                }
             </div>
 
-            <a href="/Admin" class="cm-btn-secondary">
-                <i class="bi bi-arrow-left me-2"></i>Retour au Dashboard
-            </a>
+            <div class="cm-back">
+                <a href="/Admin" class="cm-btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Retour au Dashboard
+                </a>
+            </div>
+
+            @foreach (var message in messages)
+            {
+                <div class="modal fade cm-modal" id="messageModal@(message.Id)" tabindex="-1" aria-hidden="true" aria-labelledby="messageModalTitle@(message.Id)" data-bs-backdrop="true" data-bs-keyboard="true">
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title" id="messageModalTitle@(message.Id)">
+                                    <span class="cm-subject-badge me-2">@message.Sujet</span>
+                                    @message.Nom
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <span class="cm-modal-label">Email</span>
+                                    <div class="cm-modal-value">
+                                        <a class="cm-email" href="mailto:@message.Email">@message.Email</a>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(message.Telephone))
+                                {
+                                    <div class="mb-3">
+                                        <span class="cm-modal-label">Telephone</span>
+                                        <div class="cm-modal-value">
+                                            <a class="cm-phone" href="tel:@message.Telephone">@message.Telephone</a>
+                                        </div>
+                                    </div>
+                                }
+                                <div class="mb-3">
+                                    <span class="cm-modal-label">Date</span>
+                                    <div class="cm-modal-value">@message.DateCreation.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                                <div class="mb-0">
+                                    <span class="cm-modal-label">Message</span>
+                                    <div class="cm-modal-value">@message.Message</div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="cm-btn-secondary" data-bs-dismiss="modal">
+                                    <i class="bi bi-x-lg"></i> Fermer
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
         }
     </div>
 </div>

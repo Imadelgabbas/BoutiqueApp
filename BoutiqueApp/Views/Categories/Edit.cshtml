@@ -6,42 +6,57 @@
 
 <style>
     .category-form-page {
-        --cf-primary: #6b4a2f;
-        --cf-secondary: #8b6b4c;
-        --cf-bg: #f5f1ea;
-        --cf-surface: #ffffff;
-        --cf-soft: #f9f6f1;
-        --cf-accent: #c8a27a;
-        --cf-border: #e0d6c8;
-        --cf-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--cf-bg);
-        color: var(--cf-primary);
+        --cf-bg: #0c0a09;
+        --cf-surface: rgba(20, 15, 12, 0.8);
+        --cf-surface-strong: rgba(16, 12, 10, 0.92);
+        --cf-surface-soft: rgba(255, 255, 255, 0.04);
+        --cf-border: rgba(234, 182, 118, 0.15);
+        --cf-border-strong: rgba(234, 182, 118, 0.28);
+        --cf-title: #f8ead8;
+        --cf-text: rgba(255, 245, 235, 0.86);
+        --cf-muted: rgba(255, 245, 235, 0.62);
+        --cf-primary: #eab676;
+        --cf-secondary: #c17767;
+        --cf-success: #7ed4a2;
+        --cf-success-bg: rgba(39, 174, 96, 0.15);
+        --cf-warning-bg: rgba(234, 182, 118, 0.14);
+        --cf-shadow: 0 24px 56px rgba(0, 0, 0, 0.32);
+        min-height: 100vh;
+        padding: 1.25rem 0 3rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 28%),
+            radial-gradient(circle at 84% 18%, rgba(234, 182, 118, 0.09), transparent 24%),
+            linear-gradient(180deg, #0c0a09 0%, #120d0b 38%, #090706 100%);
+        color: var(--cf-text);
     }
 
     .category-form-shell {
-        padding: 1rem 0 1.5rem;
+        padding: 0.15rem 0 1.5rem;
     }
 
     .category-form-breadcrumb {
-        margin-bottom: 1rem;
-        padding: 0.8rem 1rem;
+        margin-bottom: 1.2rem;
+        padding: 0.9rem 1.1rem;
         border: 1px solid var(--cf-border);
-        border-radius: 16px;
-        background: #fffdf9;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(26, 20, 17, 0.9), rgba(12, 9, 8, 0.82));
         box-shadow: var(--cf-shadow);
+        backdrop-filter: blur(16px);
     }
 
     .category-form-breadcrumb .breadcrumb {
         margin: 0;
+        color: var(--cf-muted);
     }
 
     .category-form-breadcrumb a {
-        color: var(--cf-primary);
+        color: var(--cf-text);
         text-decoration: none;
+        transition: color 0.2s ease;
     }
 
     .category-form-breadcrumb a:hover {
-        color: var(--cf-secondary);
+        color: var(--cf-primary);
     }
 
     .category-form-layout {
@@ -51,34 +66,40 @@
     .category-form-card,
     .category-form-sidecard {
         border: 1px solid var(--cf-border);
-        border-radius: 22px;
-        background: var(--cf-surface);
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
         box-shadow: var(--cf-shadow);
         overflow: hidden;
+        backdrop-filter: blur(18px);
     }
 
     .category-form-card-header {
-        padding: 1rem 1.1rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #fffaf3;
+        padding: 1.2rem 1.25rem;
+        background: linear-gradient(90deg, rgba(65, 43, 27, 0.96), rgba(35, 24, 18, 0.96));
+        color: var(--cf-title);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
     }
 
     .category-form-card-header h1 {
         margin: 0;
-        font-size: 1.05rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(1.4rem, 1vw + 1.1rem, 2rem);
+        font-weight: 700;
+        letter-spacing: 0.01em;
     }
 
     .category-form-card-header p {
-        margin: 0.35rem 0 0;
-        color: rgba(255, 250, 243, 0.78);
-        font-size: 0.85rem;
+        margin: 0.5rem 0 0;
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.92rem;
+        line-height: 1.65;
     }
 
     .category-form-card-body,
     .category-form-sidecard-body {
-        padding: 1.2rem;
+        padding: 1.35rem;
     }
 
     .category-form-label {
@@ -86,7 +107,7 @@
         color: var(--cf-primary);
         font-size: 0.78rem;
         font-weight: 800;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
     }
 
@@ -95,9 +116,11 @@
     .category-form-textarea {
         min-height: 2.95rem;
         border: 1px solid var(--cf-border);
-        border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        border-radius: 18px;
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.8);
+        color: var(--cf-title);
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
@@ -107,18 +130,25 @@
         resize: vertical;
     }
 
+    .category-form-input::placeholder,
+    .category-form-textarea::placeholder {
+        color: rgba(255, 245, 235, 0.42);
+    }
+
     .category-form-input:focus,
     .category-form-select:focus,
     .category-form-textarea:focus {
-        border-color: var(--cf-accent);
-        background: #ffffff;
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.16);
+        border-color: rgba(234, 182, 118, 0.5);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.92);
+        box-shadow: 0 0 0 0.2rem rgba(193, 119, 103, 0.15), 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
     .category-form-help {
         display: block;
         margin-top: 0.45rem;
-        color: #7a6a5f;
+        color: var(--cf-muted);
         font-size: 0.83rem;
         line-height: 1.55;
     }
@@ -129,8 +159,10 @@
         align-items: center;
         padding: 0.75rem 0.95rem;
         border: 1px solid var(--cf-border);
-        border-radius: 14px;
-        background: #fffdf9;
+        border-radius: 18px;
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.8);
     }
 
     .category-form-switch .form-check {
@@ -144,23 +176,23 @@
         width: 2.7rem;
         height: 1.45rem;
         margin: 0;
-        border-color: rgba(107, 74, 47, 0.28);
-        background-color: #e8dfd3;
+        border-color: rgba(234, 182, 118, 0.24);
+        background-color: rgba(255, 255, 255, 0.16);
         box-shadow: none;
     }
 
     .category-form-switch .form-check-input:focus {
-        border-color: var(--cf-accent);
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+        border-color: rgba(234, 182, 118, 0.5);
+        box-shadow: 0 0 0 0.2rem rgba(193, 119, 103, 0.15);
     }
 
     .category-form-switch .form-check-input:checked {
-        background-color: var(--cf-primary);
-        border-color: var(--cf-primary);
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        border-color: transparent;
     }
 
     .category-form-switch .form-check-label {
-        color: #5a4c41;
+        color: var(--cf-title);
         font-weight: 700;
     }
 
@@ -190,47 +222,49 @@
     }
 
     .category-form-btn {
-        background: var(--cf-primary);
-        border-color: var(--cf-primary);
-        color: #ffffff;
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        border-color: transparent;
+        color: #1a120d;
+        box-shadow: 0 18px 34px rgba(193, 119, 103, 0.24);
     }
 
     .category-form-btn:hover,
     .category-form-btn:focus {
-        color: #ffffff;
+        color: #120d0b;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cf-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        transform: translateY(-2px);
+        box-shadow: 0 22px 42px rgba(193, 119, 103, 0.28);
     }
 
     .category-form-btn-secondary {
-        background: #e8dfd3;
+        background: rgba(255, 255, 255, 0.04);
         border-color: var(--cf-border);
-        color: var(--cf-primary);
+        color: var(--cf-text);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
 
     .category-form-btn-secondary:hover,
     .category-form-btn-secondary:focus {
-        color: var(--cf-primary);
+        color: var(--cf-text);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cf-shadow);
+        transform: translateY(-2px);
+        border-color: var(--cf-border-strong);
+        background: rgba(234, 182, 118, 0.08);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
     }
 
     .category-form-sidecard-header {
-        padding: 0.95rem 1.1rem;
-        border-bottom: 1px solid var(--cf-border);
-        background: linear-gradient(180deg, #f8f3ec 0%, #f1e7db 100%);
+        padding: 1rem 1.15rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.1);
+        background: linear-gradient(90deg, rgba(65, 43, 27, 0.95), rgba(35, 24, 18, 0.95));
     }
 
     .category-form-sidecard-header h2 {
         margin: 0;
-        color: var(--cf-primary);
+        color: var(--cf-title);
         font-size: 0.92rem;
         font-weight: 800;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
     }
 
@@ -238,9 +272,11 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 0.35rem;
         padding: 0.42rem 0.8rem;
         border-radius: 999px;
-        background: rgba(200, 162, 122, 0.18);
+        background: rgba(234, 182, 118, 0.16);
+        border: 1px solid rgba(234, 182, 118, 0.22);
         color: var(--cf-primary);
         font-size: 0.74rem;
         font-weight: 800;
@@ -248,9 +284,15 @@
         text-transform: uppercase;
     }
 
+    .category-preview-badge.is-sub {
+        background: rgba(145, 184, 244, 0.12);
+        border-color: rgba(145, 184, 244, 0.22);
+        color: #91b8f4;
+    }
+
     .category-preview-title {
         margin: 0.9rem 0 0;
-        color: #3f342c;
+        color: var(--cf-title);
         font-size: 1.12rem;
         font-weight: 800;
         line-height: 1.35;
@@ -258,7 +300,7 @@
 
     .category-preview-description {
         margin: 0.7rem 0 0;
-        color: #7a6a5f;
+        color: var(--cf-muted);
         line-height: 1.7;
         font-size: 0.9rem;
     }
@@ -266,7 +308,7 @@
     .category-preview-meta {
         margin-top: 1rem;
         padding-top: 1rem;
-        border-top: 1px solid var(--cf-border);
+        border-top: 1px solid rgba(234, 182, 118, 0.1);
         display: grid;
         gap: 0.7rem;
     }
@@ -276,12 +318,39 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.8rem;
-        color: #5f5044;
+        color: var(--cf-text);
         font-size: 0.88rem;
     }
 
     .category-preview-meta-item strong {
-        color: #3f342c;
+        color: var(--cf-title);
+    }
+
+    .category-preview-status {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        padding: 0.35rem 0.68rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .category-preview-status.is-active {
+        background: var(--cf-success-bg);
+        border-color: rgba(39, 174, 96, 0.18);
+        color: var(--cf-success);
+    }
+
+    .category-preview-status.is-inactive {
+        background: rgba(192, 57, 43, 0.12);
+        border-color: rgba(192, 57, 43, 0.18);
+        color: #f0b0ab;
     }
 
     .category-guide-list {
@@ -294,21 +363,47 @@
 
     .category-guide-list li {
         padding: 0.9rem 0.95rem;
-        border: 1px solid var(--cf-border);
-        border-radius: 14px;
-        background: var(--cf-soft);
-        color: #6d5e52;
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--cf-muted);
         line-height: 1.65;
         font-size: 0.88rem;
     }
 
     .category-guide-list strong {
-        color: #3f342c;
+        color: var(--cf-title);
+    }
+
+    .category-form-page .text-danger {
+        color: #f0b0ab !important;
+    }
+
+    .category-form-page .form-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath fill='%23eab676' d='M3.2 5.5 8 10.3l4.8-4.8 1.2 1.2L8 12.7 2 6.7z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 12px;
+        padding-right: 2.6rem;
+    }
+
+    .category-form-page .form-select option {
+        background: #1a1411;
+        color: var(--cf-title);
     }
 
     @@media (max-width: 575px) {
         .category-form-shell {
             padding-top: 0.85rem;
+        }
+
+        .category-form-breadcrumb,
+        .category-form-card,
+        .category-form-sidecard {
+            border-radius: 22px;
         }
 
         .category-form-card-body,
@@ -323,6 +418,10 @@
         .category-form-actions {
             flex-direction: column-reverse;
             align-items: stretch;
+        }
+
+        .category-form-card-header h1 {
+            font-size: 1.45rem;
         }
     }
 </style>
@@ -417,13 +516,13 @@
                         <h2>Apercu</h2>
                     </div>
                     <div class="category-form-sidecard-body">
-                        <span class="category-preview-badge" id="categoryTypePreview">Categorie principale</span>
+                        <span class="category-preview-badge @(string.IsNullOrEmpty(Model.ParentId) ? string.Empty : "is-sub")" id="categoryTypePreview">@(string.IsNullOrEmpty(Model.ParentId) ? "Categorie principale" : "Sous-categorie")</span>
                         <h3 class="category-preview-title" id="categoryNamePreview">@Model.Nom</h3>
                         <p class="category-preview-description" id="categoryDescriptionPreview">@(string.IsNullOrWhiteSpace(Model.Description) ? "Ajoutez une description concise pour mieux documenter cette categorie." : Model.Description)</p>
                         <div class="category-preview-meta">
                             <div class="category-preview-meta-item">
                                 <span>Statut</span>
-                                <strong id="categoryStatusPreview">@(Model.Actif ? "Active" : "Inactive")</strong>
+                                <span class="category-preview-status @(Model.Actif ? "is-active" : "is-inactive")" id="categoryStatusPreview">@(Model.Actif ? "Active" : "Inactive")</span>
                             </div>
                             <div class="category-preview-meta-item">
                                 <span>Ordre</span>
@@ -472,6 +571,7 @@
 
             if (typePreview instanceof HTMLElement) {
                 typePreview.textContent = hasParent ? 'Sous-categorie' : 'Categorie principale';
+                typePreview.classList.toggle('is-sub', hasParent);
             }
 
             if (namePreview instanceof HTMLElement) {
@@ -484,6 +584,8 @@
 
             if (statusPreview instanceof HTMLElement) {
                 statusPreview.textContent = isActive ? 'Active' : 'Inactive';
+                statusPreview.classList.toggle('is-active', isActive);
+                statusPreview.classList.toggle('is-inactive', !isActive);
             }
 
             if (orderPreview instanceof HTMLElement) {

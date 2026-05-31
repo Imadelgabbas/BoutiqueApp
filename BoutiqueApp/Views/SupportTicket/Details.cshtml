@@ -1,113 +1,753 @@
 @model BoutiqueApp.Models.SupportTicket
 @{
-    ViewData["Title"] = "Détails du Ticket";
+    ViewData["Title"] = "Details du Ticket";
     var isAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(ViewContext.HttpContext.Session.GetString("UserRole"));
+    var ticket = Model!;
+    var ticketReference = !string.IsNullOrWhiteSpace(ticket.Id) && ticket.Id.Length >= 6
+        ? ticket.Id.Substring(ticket.Id.Length - 6)
+        : (ticket.Id ?? "N/A");
+
+    string GetStatusClass(string? status) => status switch
+    {
+        "Ouvert" => "st-status-warm",
+        "EnCours" => "st-status-info",
+        "Resolu" => "st-status-success",
+        "Ferme" => "st-status-soft",
+        _ => "st-status-soft"
+    };
+
+    string GetStatusLabel(string? status) => status switch
+    {
+        "EnCours" => "En cours",
+        "Resolu" => "Resolu",
+        "Ferme" => "Ferme",
+        "Ouvert" => "Ouvert",
+        _ => "Statut inconnu"
+    };
+
+    string GetPriorityClass(string? priority) => priority switch
+    {
+        "Urgente" => "st-priority-danger",
+        "Haute" => "st-priority-warm",
+        "Normal" => "st-priority-info",
+        _ => "st-priority-soft"
+    };
+
+    string GetPriorityLabel(string? priority) => string.IsNullOrWhiteSpace(priority) ? "Basse" : priority;
 }
 
-<div class="container py-4">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <h4 class="mb-0"><i class="bi bi-ticket-detailed me-2"></i>Ticket #@Model.Id?.Substring(Model.Id.Length - 6)</h4>
-                    @switch (Model.Statut)
-                    {
-                        case "Ouvert":
-                            <span class="badge bg-warning text-dark fs-6">Ouvert</span>
-                            break;
-                        case "EnCours":
-                            <span class="badge bg-info fs-6">En cours</span>
-                            break;
-                        case "Resolu":
-                            <span class="badge bg-success fs-6">Résolu</span>
-                            break;
-                        case "Ferme":
-                            <span class="badge bg-secondary fs-6">Fermé</span>
-                            break;
-                    }
+<style>
+    .st-details-page {
+        --st-bg: #0c0a09;
+        --st-surface: rgba(20, 15, 12, 0.88);
+        --st-surface-strong: rgba(24, 18, 15, 0.94);
+        --st-border: rgba(234, 182, 118, 0.14);
+        --st-border-strong: rgba(234, 182, 118, 0.2);
+        --st-cream: #f8ead8;
+        --st-cream-soft: rgba(255, 245, 235, 0.76);
+        --st-cream-muted: rgba(255, 245, 235, 0.6);
+        --st-tan: #eab676;
+        --st-cognac: #c17767;
+        --st-danger: #f3a29a;
+        --st-danger-bg: rgba(192, 57, 43, 0.16);
+        --st-success: #9bd0ac;
+        --st-success-bg: rgba(39, 174, 96, 0.16);
+        --st-info: #a9d4f2;
+        --st-info-bg: rgba(52, 152, 219, 0.16);
+        --st-warm: #f4c98c;
+        --st-warm-bg: rgba(234, 182, 118, 0.16);
+        min-height: calc(100vh - 120px);
+        padding: 1.6rem 0 4rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.14), transparent 34%),
+            radial-gradient(circle at 90% 8%, rgba(234, 182, 118, 0.12), transparent 20%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 54%, #090706 100%);
+        color: var(--st-cream);
+    }
+
+    .st-details-shell {
+        position: relative;
+        z-index: 1;
+    }
+
+    .st-details-hero,
+    .st-details-card,
+    .st-details-sidecard,
+    .st-detail-block,
+    .st-response-block {
+        border: 1px solid var(--st-border);
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.88);
+        box-shadow:
+            0 26px 58px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        backdrop-filter: blur(18px);
+    }
+
+    .st-details-hero {
+        position: relative;
+        overflow: hidden;
+        padding: 1.45rem 1.5rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .st-details-hero::before,
+    .st-details-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .st-details-hero::before {
+        top: -44px;
+        right: -36px;
+        width: 156px;
+        height: 156px;
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.18), transparent 70%);
+    }
+
+    .st-details-hero::after {
+        bottom: -52px;
+        left: 14px;
+        width: 132px;
+        height: 132px;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.16), transparent 72%);
+    }
+
+    .st-details-hero-content {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .st-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.7rem;
+        color: rgba(234, 182, 118, 0.82);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+    }
+
+    .st-kicker::before {
+        content: "";
+        width: 24px;
+        height: 1px;
+        background: currentColor;
+    }
+
+    .st-details-hero h1 {
+        margin: 0;
+        color: var(--st-cream);
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2rem, 3.2vw, 2.9rem);
+        line-height: 1.03;
+    }
+
+    .st-details-hero p {
+        max-width: 44rem;
+        margin: 0.72rem 0 0;
+        color: var(--st-cream-soft);
+        font-size: 0.96rem;
+        line-height: 1.75;
+    }
+
+    .st-details-badges {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.65rem;
+        min-width: 0;
+    }
+
+    .st-chip,
+    .st-status,
+    .st-priority {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.5rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .st-status-warm,
+    .st-priority-warm {
+        background: var(--st-warm-bg);
+        color: var(--st-warm);
+        border-color: rgba(234, 182, 118, 0.22);
+    }
+
+    .st-status-info,
+    .st-priority-info {
+        background: var(--st-info-bg);
+        color: var(--st-info);
+        border-color: rgba(52, 152, 219, 0.22);
+    }
+
+    .st-status-success {
+        background: var(--st-success-bg);
+        color: var(--st-success);
+        border-color: rgba(39, 174, 96, 0.22);
+    }
+
+    .st-status-soft,
+    .st-priority-soft {
+        background: rgba(255, 255, 255, 0.07);
+        color: rgba(255, 245, 235, 0.8);
+        border-color: rgba(255, 255, 255, 0.08);
+    }
+
+    .st-priority-danger {
+        background: var(--st-danger-bg);
+        color: var(--st-danger);
+        border-color: rgba(192, 57, 43, 0.24);
+    }
+
+    .st-details-main {
+        --bs-gutter-x: 1.15rem;
+        --bs-gutter-y: 1.15rem;
+    }
+
+    .st-details-card {
+        overflow: hidden;
+    }
+
+    .st-details-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.1rem 1.25rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.28), rgba(234, 182, 118, 0.14)),
+            rgba(255, 255, 255, 0.02);
+    }
+
+    .st-details-card-title {
+        margin: 0;
+        color: #fff4e6;
+        font-size: 1.08rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    .st-details-card-subtitle {
+        display: block;
+        margin-top: 0.42rem;
+        color: var(--st-cream-soft);
+        font-size: 0.86rem;
+    }
+
+    .st-details-card-body {
+        padding: 1.25rem;
+    }
+
+    .st-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.95rem;
+        margin-bottom: 1rem;
+    }
+
+    .st-info-card {
+        min-width: 0;
+        padding: 0.95rem 1rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.035);
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .st-info-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--st-border-strong);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .st-info-label {
+        display: block;
+        margin-bottom: 0.45rem;
+        color: rgba(234, 182, 118, 0.78);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .st-info-value {
+        color: #fff3e1;
+        font-size: 0.95rem;
+        font-weight: 700;
+        line-height: 1.6;
+        word-break: break-word;
+    }
+
+    .st-info-value a {
+        color: var(--st-tan);
+        text-decoration: none;
+    }
+
+    .st-info-value a:hover {
+        color: #fff2df;
+    }
+
+    .st-type-chip {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.46rem 0.85rem;
+        border-radius: 999px;
+        background: rgba(234, 182, 118, 0.12);
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        color: #f6ddb7;
+        font-weight: 700;
+    }
+
+    .st-detail-block,
+    .st-response-block {
+        padding: 1.1rem 1.15rem;
+        margin-top: 1rem;
+    }
+
+    .st-block-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        margin-bottom: 0.8rem;
+    }
+
+    .st-block-header strong {
+        color: #fff0de;
+        font-size: 0.96rem;
+        letter-spacing: 0.04em;
+    }
+
+    .st-block-meta {
+        color: var(--st-cream-muted);
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    .st-detail-copy,
+    .st-response-copy {
+        margin: 0;
+        color: var(--st-cream-soft);
+        font-size: 0.96rem;
+        line-height: 1.9;
+        white-space: pre-line;
+    }
+
+    .st-response-block {
+        border-color: rgba(39, 174, 96, 0.18);
+        background:
+            linear-gradient(145deg, rgba(18, 35, 26, 0.84), rgba(13, 24, 19, 0.84)),
+            rgba(11, 18, 15, 0.92);
+        box-shadow:
+            0 24px 48px rgba(0, 0, 0, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .st-response-block .st-block-header strong {
+        color: #daf5e1;
+    }
+
+    .st-response-copy {
+        color: rgba(230, 255, 238, 0.82);
+    }
+
+    .st-details-sidecard {
+        padding: 1.2rem 1.15rem;
+        height: 100%;
+    }
+
+    .st-side-title {
+        margin: 0 0 0.85rem;
+        color: #fff1df;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .st-side-copy {
+        margin: 0;
+        color: var(--st-cream-soft);
+        font-size: 0.92rem;
+        line-height: 1.75;
+    }
+
+    .st-side-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+        margin-top: 1rem;
+    }
+
+    .st-side-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 0.78rem 0.85rem;
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+    }
+
+    .st-side-row span:first-child {
+        color: rgba(234, 182, 118, 0.78);
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+    }
+
+    .st-side-row span:last-child {
+        color: #fff1df;
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .st-actions-card {
+        margin-top: 1rem;
+    }
+
+    .st-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+
+    .st-btn,
+    .st-btn-secondary,
+    .st-btn-danger {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 3rem;
+        padding: 0.8rem 1.15rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        font-size: 0.82rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .st-btn {
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.24);
+        color: #fffaf2;
+        box-shadow:
+            0 18px 34px rgba(193, 119, 103, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    .st-btn:hover,
+    .st-btn:focus {
+        color: #fffefb;
+        transform: translateY(-2px);
+        box-shadow:
+            0 22px 38px rgba(193, 119, 103, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .st-btn-secondary {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f8ead8;
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.16);
+    }
+
+    .st-btn-secondary:hover,
+    .st-btn-secondary:focus {
+        color: #fff4e7;
+        transform: translateY(-2px);
+        border-color: rgba(234, 182, 118, 0.24);
+        background: rgba(255, 255, 255, 0.06);
+    }
+
+    .st-btn-danger {
+        background: linear-gradient(135deg, rgba(138, 31, 31, 0.94), rgba(192, 57, 43, 0.88));
+        border-color: rgba(243, 162, 154, 0.22);
+        color: #fff4f2;
+        box-shadow:
+            0 18px 32px rgba(117, 26, 26, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .st-btn-danger:hover,
+    .st-btn-danger:focus {
+        color: #fffafa;
+        transform: translateY(-2px);
+        box-shadow:
+            0 22px 36px rgba(117, 26, 26, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .st-actions form {
+        margin: 0;
+    }
+
+    .st-actions form button {
+        width: 100%;
+    }
+
+    @@media (max-width: 991.98px) {
+        .st-details-hero-content {
+            flex-direction: column;
+        }
+
+        .st-details-badges {
+            justify-content: flex-start;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .st-details-page {
+            padding: 1.2rem 0 3.5rem;
+        }
+
+        .st-details-hero,
+        .st-details-card-body,
+        .st-details-card-header,
+        .st-details-sidecard,
+        .st-detail-block,
+        .st-response-block {
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+
+        .st-details-hero {
+            padding-top: 1.15rem;
+            padding-bottom: 1.1rem;
+        }
+
+        .st-details-hero::before,
+        .st-details-hero::after {
+            display: none;
+        }
+
+        .st-details-hero h1 {
+            font-size: 1.9rem;
+        }
+
+        .st-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .st-details-card-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .st-block-header,
+        .st-side-row {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .st-side-row span:last-child {
+            text-align: left;
+        }
+
+        .st-actions {
+            flex-direction: column;
+        }
+
+        .st-actions > *,
+        .st-actions form {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="st-details-page">
+    <div class="container st-details-shell">
+        <section class="st-details-hero">
+            <div class="st-details-hero-content">
+                <div>
+                    <span class="st-kicker">Support Maison Cuir</span>
+                    <h1>Ticket #@ticketReference</h1>
+                    <p>
+                        @ticket.Sujet
+                        <br />
+                        Suivez le contexte, la priorite, l'echange support et les actions disponibles
+                        dans une vue plus premium et plus lisible.
+                    </p>
                 </div>
-                <div class="card-body">
-                    <div class="row mb-4">
-                        <div class="col-md-6">
-                            <p><strong>Sujet:</strong> @Model.Sujet</p>
-                            <p><strong>Type:</strong> <span class="badge bg-secondary">@Model.Type</span></p>
-                            <p>
-                                <strong>Priorité:</strong>
-                                @switch (Model.Priorite)
-                                {
-                                    case "Urgente":
-                                        <span class="badge bg-danger">Urgente</span>
-                                        break;
-                                    case "Haute":
-                                        <span class="badge bg-warning text-dark">Haute</span>
-                                        break;
-                                    case "Normal":
-                                        <span class="badge bg-info">Normal</span>
-                                        break;
-                                    default:
-                                        <span class="badge bg-secondary">Basse</span>
-                                        break;
-                                }
-                            </p>
+
+                <div class="st-details-badges">
+                    <span class="st-status @GetStatusClass(ticket.Statut)">@GetStatusLabel(ticket.Statut)</span>
+                    <span class="st-priority @GetPriorityClass(ticket.Priorite)">@GetPriorityLabel(ticket.Priorite)</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="row st-details-main">
+            <div class="col-xl-8">
+                <article class="st-details-card">
+                    <div class="st-details-card-header">
+                        <div>
+                            <h2 class="st-details-card-title">
+                                <i class="bi bi-ticket-detailed me-2"></i>Dossier du ticket
+                            </h2>
+                            <span class="st-details-card-subtitle">Numero #@ticketReference • Cree le @ticket.DateCreation.ToString("dd/MM/yyyy 'a' HH:mm")</span>
                         </div>
-                        <div class="col-md-6">
+                        <span class="st-status @GetStatusClass(ticket.Statut)">@GetStatusLabel(ticket.Statut)</span>
+                    </div>
+
+                    <div class="st-details-card-body">
+                        <div class="st-info-grid">
+                            <div class="st-info-card">
+                                <span class="st-info-label">Sujet</span>
+                                <div class="st-info-value">@ticket.Sujet</div>
+                            </div>
+
+                            <div class="st-info-card">
+                                <span class="st-info-label">Type</span>
+                                <div class="st-info-value">
+                                    <span class="st-type-chip">@ticket.Type</span>
+                                </div>
+                            </div>
+
+                            <div class="st-info-card">
+                                <span class="st-info-label">Priorite</span>
+                                <div class="st-info-value">
+                                    <span class="st-priority @GetPriorityClass(ticket.Priorite)">@GetPriorityLabel(ticket.Priorite)</span>
+                                </div>
+                            </div>
+
+                            <div class="st-info-card">
+                                <span class="st-info-label">Statut</span>
+                                <div class="st-info-value">
+                                    <span class="st-status @GetStatusClass(ticket.Statut)">@GetStatusLabel(ticket.Statut)</span>
+                                </div>
+                            </div>
+
                             @if (isAdmin)
                             {
-                                <p><strong>Client:</strong> @Model.UserName</p>
+                                <div class="st-info-card">
+                                    <span class="st-info-label">Client</span>
+                                    <div class="st-info-value">@ticket.UserName</div>
+                                </div>
                             }
-                            @if (!string.IsNullOrEmpty(Model.NumeroCommande))
+
+                            @if (!string.IsNullOrEmpty(ticket.NumeroCommande))
                             {
-                                <p><strong>Commande:</strong> <a href="/Commandes/Details/@Model.CommandeId">#@Model.NumeroCommande</a></p>
+                                <div class="st-info-card">
+                                    <span class="st-info-label">Commande liee</span>
+                                    <div class="st-info-value">
+                                        <a href="/Commandes/Details/@ticket.CommandeId">#@ticket.NumeroCommande</a>
+                                    </div>
+                                </div>
                             }
-                            <p><strong>Créé le:</strong> @Model.DateCreation.ToString("dd/MM/yyyy à HH:mm")</p>
-                        </div>
-                    </div>
 
-                    <div class="card bg-light mb-4">
-                        <div class="card-header">
-                            <strong>Description du problème</strong>
-                        </div>
-                        <div class="card-body">
-                            <p class="mb-0">@Model.Description</p>
-                        </div>
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(Model.Reponse))
-                    {
-                        <div class="card border-success mb-4">
-                            <div class="card-header bg-success text-white">
-                                <strong><i class="bi bi-reply me-2"></i>Réponse de l'équipe support</strong>
-                                @if (Model.DateReponse.HasValue)
-                                {
-                                    <small class="float-end">@Model.DateReponse.Value.ToString("dd/MM/yyyy à HH:mm")</small>
-                                }
-                            </div>
-                            <div class="card-body">
-                                <p class="mb-0">@Model.Reponse</p>
+                            <div class="st-info-card">
+                                <span class="st-info-label">Date de creation</span>
+                                <div class="st-info-value">@ticket.DateCreation.ToString("dd/MM/yyyy 'a' HH:mm")</div>
                             </div>
                         </div>
-                    }
 
-                    <div class="d-flex justify-content-between">
-                        <a href="/SupportTicket" class="btn btn-secondary">
-                            <i class="bi bi-arrow-left me-2"></i>Retour
-                        </a>
-                        @if (isAdmin && Model.Statut != "Ferme")
+                        <section class="st-detail-block">
+                            <div class="st-block-header">
+                                <strong><i class="bi bi-chat-left-text me-2"></i>Description du probleme</strong>
+                            </div>
+                            <p class="st-detail-copy">@ticket.Description</p>
+                        </section>
+
+                        @if (!string.IsNullOrEmpty(ticket.Reponse))
                         {
-                            <div>
-                                <a href="/SupportTicket/Repondre/@Model.Id" class="btn btn-success me-2">
-                                    <i class="bi bi-reply me-2"></i>Répondre
-                                </a>
-                                <form asp-action="Close" asp-route-id="@Model.Id" method="post" style="display:inline;">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-danger" onclick="return confirm('Fermer ce ticket?')">
-                                        <i class="bi bi-x-lg me-2"></i>Fermer
-                                    </button>
-                                </form>
+                            <section class="st-response-block">
+                                <div class="st-block-header">
+                                    <strong><i class="bi bi-reply me-2"></i>Reponse de l'equipe support</strong>
+                                    @if (ticket.DateReponse.HasValue)
+                                    {
+                                        <span class="st-block-meta">@ticket.DateReponse.Value.ToString("dd/MM/yyyy 'a' HH:mm")</span>
+                                    }
+                                </div>
+                                <p class="st-response-copy">@ticket.Reponse</p>
+                            </section>
+                        }
+                    </div>
+                </article>
+            </div>
+
+            <div class="col-xl-4">
+                <aside class="st-details-sidecard">
+                    <h3 class="st-side-title">Informations rapides</h3>
+                    <p class="st-side-copy">
+                        Gardez une vue claire sur le contexte du ticket, l'urgence de traitement
+                        et les actions support encore disponibles.
+                    </p>
+
+                    <div class="st-side-list">
+                        <div class="st-side-row">
+                            <span>Type</span>
+                            <span>@ticket.Type</span>
+                        </div>
+                        <div class="st-side-row">
+                            <span>Priorite</span>
+                            <span>@GetPriorityLabel(ticket.Priorite)</span>
+                        </div>
+                        <div class="st-side-row">
+                            <span>Statut</span>
+                            <span>@GetStatusLabel(ticket.Statut)</span>
+                        </div>
+                        @if (isAdmin)
+                        {
+                            <div class="st-side-row">
+                                <span>Client</span>
+                                <span>@ticket.UserName</span>
                             </div>
                         }
                     </div>
-                </div>
+
+                    <div class="st-actions-card">
+                        <h3 class="st-side-title">Actions</h3>
+                        <div class="st-actions">
+                            <a href="/SupportTicket" class="st-btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Retour
+                            </a>
+
+                            @if (isAdmin && ticket.Statut != "Ferme")
+                            {
+                                <a href="/SupportTicket/Repondre/@ticket.Id" class="st-btn">
+                                    <i class="bi bi-reply"></i> Repondre
+                                </a>
+
+                                <form asp-action="Close" asp-route-id="@ticket.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="st-btn-danger" onclick="return confirm('Fermer ce ticket?')">
+                                        <i class="bi bi-x-lg"></i> Fermer
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </aside>
             </div>
         </div>
     </div>

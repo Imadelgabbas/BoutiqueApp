@@ -7,26 +7,45 @@
     var infoCount = logs.Count(l => l.Niveau == "Info");
     var warningCount = logs.Count(l => l.Niveau == "Warning");
     var errorCount = logs.Count(l => l.Niveau == "Error");
+    var today = DateTime.Today;
+    var selectedDateDebut = ViewBag.DateDebut as string;
+    var selectedDateFin = ViewBag.DateFin as string;
+    var todayRangeStart = today.ToString("yyyy-MM-dd");
+    var sevenDaysRangeStart = today.AddDays(-6).ToString("yyyy-MM-dd");
+    var thirtyDaysRangeStart = today.AddDays(-29).ToString("yyyy-MM-dd");
+    var isTodayRange = selectedDateDebut == todayRangeStart && selectedDateFin == todayRangeStart;
+    var isSevenDaysRange = selectedDateDebut == sevenDaysRangeStart && selectedDateFin == todayRangeStart;
+    var isThirtyDaysRange = selectedDateDebut == thirtyDaysRangeStart && selectedDateFin == todayRangeStart;
 }
 
 <style>
     .logs-page {
-        --logs-primary: #6b4a2f;
-        --logs-secondary: #8b6b4c;
-        --logs-bg: #f5f1ea;
-        --logs-accent: #c8a27a;
-        --logs-success: #6fa36f;
-        --logs-warning: #e0a800;
-        --logs-danger: #d66a6a;
-        --logs-border: #e0d6c8;
-        --logs-soft: #e8dfd3;
-        --logs-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --logs-primary: #f8ead8;
+        --logs-secondary: rgba(255, 245, 235, 0.76);
+        --logs-bg: #0c0a09;
+        --logs-accent: #eab676;
+        --logs-accent-strong: #c17767;
+        --logs-info: #3498db;
+        --logs-info-soft: rgba(52, 152, 219, 0.16);
+        --logs-success: #27ae60;
+        --logs-success-soft: rgba(39, 174, 96, 0.16);
+        --logs-warning: #e67e22;
+        --logs-warning-soft: rgba(230, 126, 34, 0.16);
+        --logs-danger: #c0392b;
+        --logs-danger-soft: rgba(192, 57, 43, 0.16);
+        --logs-border: rgba(234, 182, 118, 0.18);
+        --logs-soft: rgba(255, 245, 235, 0.08);
+        --logs-shell-bg: linear-gradient(180deg, rgba(16, 11, 9, 0.98), rgba(9, 7, 6, 0.98));
+        --logs-card-bg: rgba(20, 15, 12, 0.82);
+        --logs-card-strong: rgba(27, 20, 16, 0.94);
+        --logs-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+        --logs-shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.16);
         background: var(--logs-bg);
         color: var(--logs-primary);
     }
 
     .logs-shell {
-        padding: 1rem 0 1.35rem;
+        padding: 1.15rem 0 1.5rem;
     }
 
     .logs-topbar {
@@ -43,6 +62,7 @@
         color: var(--logs-primary);
         font-size: clamp(1.9rem, 3vw, 2.4rem);
         font-weight: 800;
+        font-family: "Playfair Display", Georgia, serif;
     }
 
     .logs-title i {
@@ -52,15 +72,16 @@
 
     .logs-subtitle {
         margin: 0.45rem 0 0;
-        color: #77685c;
+        color: var(--logs-secondary);
         line-height: 1.6;
     }
 
     .logs-filter-card,
     .logs-card {
         border: 1px solid var(--logs-border);
-        border-radius: 16px;
-        background: #ffffff;
+        border-radius: 18px;
+        background: var(--logs-card-bg);
+        backdrop-filter: blur(16px);
         box-shadow: var(--logs-shadow);
         overflow: hidden;
     }
@@ -83,16 +104,79 @@
     .logs-select {
         border: 1px solid var(--logs-border);
         border-radius: 14px;
-        background: #ffffff;
-        color: #4f4339;
+        background: rgba(255, 245, 235, 0.06);
+        color: var(--logs-primary);
         box-shadow: none;
         min-height: 2.75rem;
     }
 
+    .logs-input::placeholder {
+        color: rgba(255, 245, 235, 0.54);
+    }
+
     .logs-input:focus,
     .logs-select:focus {
-        border-color: var(--logs-secondary);
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        border-color: rgba(234, 182, 118, 0.44);
+        box-shadow: 0 0 0 0.2rem rgba(234, 182, 118, 0.14);
+        background: rgba(255, 245, 235, 0.09);
+        color: var(--logs-primary);
+    }
+
+    .logs-select option {
+        background: #18110d;
+        color: #f8ead8;
+    }
+
+    .logs-filter-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.12);
+    }
+
+    .logs-filter-help {
+        color: rgba(255, 245, 235, 0.66);
+        font-size: 0.82rem;
+    }
+
+    .logs-quick-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
+    .logs-quick-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.4rem;
+        padding: 0.55rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 245, 235, 0.04);
+        color: var(--logs-primary);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .logs-quick-btn:hover,
+    .logs-quick-btn:focus {
+        transform: translateY(-1px);
+        border-color: rgba(234, 182, 118, 0.38);
+        background: rgba(193, 119, 103, 0.14);
+        color: #ffffff;
+    }
+
+    .logs-quick-btn.is-active {
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.9), rgba(234, 182, 118, 0.9));
+        border-color: transparent;
+        color: #1a120e;
     }
 
     .logs-stats {
@@ -106,14 +190,14 @@
         padding: 1rem;
         border: 1px solid var(--logs-border);
         border-radius: 16px;
-        background: #ffffff;
-        box-shadow: var(--logs-shadow);
+        background: rgba(22, 16, 12, 0.86);
+        box-shadow: var(--logs-shadow-soft);
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .logs-stat-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
         border-color: var(--logs-accent);
     }
 
@@ -132,13 +216,13 @@
         width: 2.8rem;
         height: 2.8rem;
         border-radius: 999px;
-        background: #f3e7d7;
-        color: var(--logs-primary);
+        background: rgba(234, 182, 118, 0.12);
+        color: var(--logs-accent);
         font-size: 1.05rem;
     }
 
     .logs-stat-label {
-        color: var(--logs-secondary);
+        color: rgba(255, 245, 235, 0.64);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.12em;
@@ -147,7 +231,7 @@
 
     .logs-stat-value {
         margin: 0;
-        color: var(--logs-primary);
+        color: #ffffff;
         font-size: 1.7rem;
         font-weight: 800;
         line-height: 1;
@@ -160,8 +244,9 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        background: linear-gradient(135deg, rgba(30, 21, 17, 0.96), rgba(53, 35, 25, 0.96));
         color: #ffffff;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.16);
     }
 
     .logs-card-title {
@@ -176,8 +261,18 @@
         color: rgba(255, 255, 255, 0.82);
     }
 
+    .logs-card-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.75rem;
+        min-width: min(100%, 38rem);
+    }
+
     .logs-search {
         min-width: min(100%, 18rem);
+        flex: 1 1 14rem;
     }
 
     .logs-search .logs-input {
@@ -196,42 +291,117 @@
         box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.12);
     }
 
+    .logs-export-group {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+
     .logs-table {
         margin: 0;
         border-collapse: separate;
         border-spacing: 0;
     }
 
+    .logs-table-shell {
+        max-height: min(70vh, 860px);
+        overflow: auto;
+        scrollbar-color: rgba(234, 182, 118, 0.38) transparent;
+    }
+
     .logs-table thead th {
         padding: 0.9rem 1rem;
         border-bottom: 1px solid var(--logs-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: linear-gradient(90deg, rgba(50, 34, 24, 0.98), rgba(28, 20, 15, 0.98));
+        color: #f8ead8;
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         white-space: nowrap;
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        backdrop-filter: blur(12px);
     }
 
     .logs-table tbody td {
         padding: 0.9rem 1rem;
         border-color: var(--logs-border);
-        background: #fffdf9;
-        color: #4f4339;
+        background: rgba(17, 12, 10, 0.82);
+        color: #f8ead8;
         vertical-align: middle;
     }
 
     .logs-table tbody tr {
-        transition: background 0.2s ease, transform 0.2s ease;
+        transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .logs-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+        background: #f4ede6;
+        color: #3b2414;
     }
 
     .logs-table tbody tr:hover {
         transform: translateY(-1px);
+        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12);
+    }
+
+    .logs-table tbody tr:hover td,
+    .logs-table tbody tr:hover small,
+    .logs-table tbody tr:hover strong,
+    .logs-table tbody tr:hover span,
+    .logs-table tbody tr:hover a,
+    .logs-table tbody tr:hover button {
+        color: #3b2414;
+    }
+
+    .logs-table tbody tr:hover .logs-meta-date,
+    .logs-table tbody tr:hover .logs-meta-ip,
+    .logs-table tbody tr:hover .logs-muted,
+    .logs-table tbody tr:hover .logs-description,
+    .logs-table tbody tr:hover .logs-action-text {
+        color: #3b2414 !important;
+    }
+
+    .logs-table tbody tr:hover .logs-badge-entity,
+    .logs-table tbody tr:hover .logs-badge-default {
+        background: rgba(234, 182, 118, 0.24);
+        border-color: rgba(193, 119, 103, 0.24);
+        color: #6b3f22;
+    }
+
+    .logs-table tbody tr:hover .logs-badge-info {
+        background: rgba(52, 152, 219, 0.14);
+        border-color: rgba(52, 152, 219, 0.24);
+        color: #2479b8;
+    }
+
+    .logs-table tbody tr:hover .logs-badge-warning {
+        background: rgba(230, 126, 34, 0.16);
+        border-color: rgba(230, 126, 34, 0.28);
+        color: #b76416;
+    }
+
+    .logs-table tbody tr:hover .logs-badge-error {
+        background: rgba(192, 57, 43, 0.14);
+        border-color: rgba(192, 57, 43, 0.24);
+        color: #b93529;
+    }
+
+    .logs-meta-date,
+    .logs-meta-ip,
+    .logs-muted {
+        color: rgba(255, 245, 235, 0.64) !important;
+    }
+
+    .logs-action-text {
+        color: #ffffff;
+    }
+
+    .logs-description {
+        color: rgba(255, 245, 235, 0.82);
+        line-height: 1.55;
     }
 
     .logs-badge {
@@ -245,22 +415,32 @@
         font-weight: 700;
         letter-spacing: 0.04em;
         white-space: nowrap;
+        border: 1px solid transparent;
     }
 
     .logs-badge-entity,
+    .logs-badge-default {
+        background: rgba(234, 182, 118, 0.12);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: var(--logs-accent);
+    }
+
     .logs-badge-info {
-        background: #e8dfd3;
-        color: var(--logs-primary);
+        background: var(--logs-info-soft);
+        border-color: rgba(52, 152, 219, 0.28);
+        color: var(--logs-info);
     }
 
     .logs-badge-warning {
-        background: rgba(224, 168, 0, 0.16);
-        color: #8b6b4c;
+        background: var(--logs-warning-soft);
+        border-color: rgba(230, 126, 34, 0.28);
+        color: var(--logs-warning);
     }
 
     .logs-badge-error {
-        background: #f8d7da;
-        color: #842029;
+        background: var(--logs-danger-soft);
+        border-color: rgba(192, 57, 43, 0.28);
+        color: var(--logs-danger);
     }
 
     .logs-btn,
@@ -281,39 +461,123 @@
     }
 
     .logs-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: linear-gradient(135deg, #c17767, #eab676);
+        border-color: transparent;
+        color: #1a120e;
+        box-shadow: 0 12px 26px rgba(193, 119, 103, 0.22);
     }
 
     .logs-btn:hover,
     .logs-btn:focus {
-        color: #ffffff;
+        color: #1a120e;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: var(--logs-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        box-shadow: 0 16px 32px rgba(193, 119, 103, 0.28);
+        background: linear-gradient(135deg, #d18777, #f0c486);
+        border-color: transparent;
     }
 
     .logs-btn-secondary {
-        background: #e8dfd3;
-        border-color: var(--logs-border);
+        background: rgba(255, 245, 235, 0.05);
+        border-color: rgba(234, 182, 118, 0.16);
         color: var(--logs-primary);
     }
 
     .logs-btn-secondary:hover,
     .logs-btn-secondary:focus {
-        color: var(--logs-primary);
+        color: #ffffff;
         text-decoration: none;
         transform: translateY(-1px);
-        box-shadow: var(--logs-shadow);
+        box-shadow: var(--logs-shadow-soft);
+        background: rgba(193, 119, 103, 0.12);
+        border-color: rgba(234, 182, 118, 0.26);
+    }
+
+    .logs-pagination {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 1rem 1.05rem 1.05rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(13, 10, 8, 0.74);
+    }
+
+    .logs-pagination.is-hidden {
+        display: none;
+    }
+
+    .logs-pagination-meta {
+        color: rgba(255, 245, 235, 0.68);
+        font-size: 0.84rem;
+    }
+
+    .logs-pagination-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.55rem;
+    }
+
+    .logs-page-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+
+    .logs-page-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.45rem;
+        min-height: 2.45rem;
+        padding: 0.45rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background: rgba(255, 245, 235, 0.05);
+        color: var(--logs-primary);
+        font-size: 0.8rem;
+        font-weight: 700;
+        transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .logs-page-btn:hover,
+    .logs-page-btn:focus {
+        transform: translateY(-1px);
+        background: rgba(193, 119, 103, 0.12);
+        border-color: rgba(234, 182, 118, 0.28);
+        color: #ffffff;
+    }
+
+    .logs-page-btn.is-active {
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.96), rgba(234, 182, 118, 0.96));
+        border-color: transparent;
+        color: #1a120e;
+    }
+
+    .logs-page-btn.is-disabled {
+        opacity: 0.45;
+        pointer-events: none;
+    }
+
+    .logs-page-ellipsis {
+        display: inline-flex;
+        align-items: center;
+        padding: 0 0.2rem;
+        color: rgba(255, 245, 235, 0.55);
     }
 
     .logs-empty {
         padding: 2rem 1.2rem;
         text-align: center;
-        color: #77685c;
+        color: rgba(255, 245, 235, 0.72);
+        background: rgba(13, 10, 8, 0.68);
+    }
+
+    .logs-empty.is-hidden {
+        display: none;
     }
 
     .logs-empty i {
@@ -325,12 +589,38 @@
 
     @@media (max-width: 767px) {
         .logs-topbar,
-        .logs-card-header {
+        .logs-card-header,
+        .logs-filter-actions {
             align-items: stretch;
         }
 
-        .logs-search {
+        .logs-search,
+        .logs-card-tools {
             min-width: 100%;
+        }
+
+        .logs-card-tools,
+        .logs-export-group {
+            justify-content: stretch;
+        }
+
+        .logs-export-group .logs-btn-secondary,
+        .logs-card-tools .logs-search {
+            width: 100%;
+        }
+
+        .logs-pagination,
+        .logs-pagination-controls {
+            align-items: stretch;
+        }
+
+        .logs-pagination-controls,
+        .logs-page-list {
+            justify-content: center;
+        }
+
+        .logs-page-btn {
+            flex: 1 1 auto;
         }
     }
 
@@ -343,6 +633,14 @@
         .logs-table tbody td {
             padding-left: 0.82rem;
             padding-right: 0.82rem;
+        }
+
+        .logs-quick-filters {
+            width: 100%;
+        }
+
+        .logs-quick-btn {
+            flex: 1 1 calc(33.333% - 0.45rem);
         }
     }
 </style>
@@ -360,7 +658,7 @@
         </div>
 
         <div class="logs-filter-card">
-            <form method="get" class="row g-3 align-items-end">
+            <form method="get" class="row g-3 align-items-end" id="logsFiltersForm">
                 <div class="col-md-3">
                     <label class="form-label logs-filter-label">Entit&eacute;</label>
                     <select name="entite" class="form-select logs-select">
@@ -383,11 +681,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label logs-filter-label">Date d&eacute;but</label>
-                    <input type="date" name="dateDebut" class="form-control logs-input" value="@ViewBag.DateDebut" />
+                    <input type="date" name="dateDebut" id="logsDateDebut" class="form-control logs-input" value="@ViewBag.DateDebut" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label logs-filter-label">Date fin</label>
-                    <input type="date" name="dateFin" class="form-control logs-input" value="@ViewBag.DateFin" />
+                    <input type="date" name="dateFin" id="logsDateFin" class="form-control logs-input" value="@ViewBag.DateFin" />
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="logs-btn w-100">
@@ -395,6 +693,14 @@
                     </button>
                 </div>
             </form>
+            <div class="logs-filter-actions">
+                <span class="logs-filter-help">Raccourcis pour filtrer rapidement votre historique d'activit&eacute;.</span>
+                <div class="logs-quick-filters">
+                    <button type="button" class="logs-quick-btn @(isTodayRange ? "is-active" : string.Empty)" data-range-days="0">Today</button>
+                    <button type="button" class="logs-quick-btn @(isSevenDaysRange ? "is-active" : string.Empty)" data-range-days="7">7 jours</button>
+                    <button type="button" class="logs-quick-btn @(isThirtyDaysRange ? "is-active" : string.Empty)" data-range-days="30">30 jours</button>
+                </div>
+            </div>
         </div>
 
         <div class="row logs-stats">
@@ -442,12 +748,22 @@
                     <div class="logs-card-title">Journal des activit&eacute;s</div>
                     <div class="logs-card-subtitle">@totalLogs entr&eacute;e(s) actuellement disponibles</div>
                 </div>
-                <div class="logs-search">
-                    <input type="text" id="searchLogs" class="form-control logs-input" placeholder="Rechercher..." />
+                <div class="logs-card-tools">
+                    <div class="logs-search">
+                        <input type="text" id="searchLogs" class="form-control logs-input" placeholder="Rechercher..." />
+                    </div>
+                    <div class="logs-export-group">
+                        <button type="button" class="logs-btn-secondary" id="exportCsvBtn">
+                            <i class="bi bi-filetype-csv"></i> Export CSV
+                        </button>
+                        <button type="button" class="logs-btn-secondary" id="exportExcelBtn">
+                            <i class="bi bi-file-earmark-excel"></i> Export Excel
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <div class="table-responsive">
+            <div class="table-responsive logs-table-shell">
                 <table class="table logs-table table-sm mb-0" id="logsTable">
                     <thead>
                         <tr>
@@ -463,13 +779,13 @@
                     <tbody>
                         @foreach (var log in logs.OrderByDescending(l => l.DateAction))
                         {
-                            <tr>
+                            <tr data-log-row data-log-date="@log.DateAction.ToString("yyyy-MM-dd")" data-log-level="@log.Niveau">
                                 <td>
                                     <small>@log.DateAction.ToString("dd/MM/yyyy")</small><br />
-                                    <small class="text-muted">@log.DateAction.ToString("HH:mm:ss")</small>
+                                    <small class="logs-meta-date">@log.DateAction.ToString("HH:mm:ss")</small>
                                 </td>
                                 <td>@(log.UserName ?? "Systeme")</td>
-                                <td><strong>@log.Action</strong></td>
+                                <td><strong class="logs-action-text">@log.Action</strong></td>
                                 <td>
                                     @if (!string.IsNullOrEmpty(log.Entite))
                                     {
@@ -477,10 +793,10 @@
                                     }
                                     else
                                     {
-                                        <span class="text-muted">-</span>
+                                        <span class="logs-muted">-</span>
                                     }
                                 </td>
-                                <td><small>@log.Description</small></td>
+                                <td><small class="logs-description">@log.Description</small></td>
                                 <td>
                                     @switch (log.Niveau)
                                     {
@@ -494,35 +810,271 @@
                                             <span class="logs-badge logs-badge-error">Erreur</span>
                                             break;
                                         default:
-                                            <span class="logs-badge logs-badge-entity">@log.Niveau</span>
+                                            <span class="logs-badge logs-badge-default">@log.Niveau</span>
                                             break;
                                     }
                                 </td>
-                                <td><small class="text-muted">@(log.AdresseIP ?? "-")</small></td>
+                                <td><small class="logs-meta-ip">@(log.AdresseIP ?? "-")</small></td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
 
-            @if (!logs.Any())
-            {
-                <div class="logs-empty">
-                    <i class="bi bi-journal"></i>
-                    Aucun log trouv&eacute;
+            <div class="logs-pagination@(logs.Any() ? string.Empty : " is-hidden")" data-logs-pagination>
+                <div class="logs-pagination-meta" data-logs-pagination-meta>@totalLogs entr&eacute;e(s)</div>
+                <div class="logs-pagination-controls">
+                    <button type="button" class="logs-page-btn" data-logs-pagination-prev>
+                        <i class="bi bi-chevron-left"></i> Pr&eacute;c.
+                    </button>
+                    <div class="logs-page-list" data-logs-pagination-pages></div>
+                    <button type="button" class="logs-page-btn" data-logs-pagination-next>
+                        Suiv. <i class="bi bi-chevron-right"></i>
+                    </button>
                 </div>
-            }
+            </div>
+
+            <div class="logs-empty@(logs.Any() ? " is-hidden" : string.Empty)" data-logs-empty>
+                <i class="bi bi-journal"></i>
+                Aucun log trouv&eacute;
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-    document.getElementById('searchLogs').addEventListener('keyup', function() {
-        var filter = this.value.toLowerCase();
-        var rows = document.querySelectorAll('#logsTable tbody tr');
-        rows.forEach(function(row) {
-            var text = row.textContent.toLowerCase();
-            row.style.display = text.includes(filter) ? '' : 'none';
-        });
-    });
+    (() => {
+        const searchInput = document.getElementById('searchLogs');
+        const logsTable = document.getElementById('logsTable');
+        const rows = Array.from(document.querySelectorAll('[data-log-row]'));
+        const emptyState = document.querySelector('[data-logs-empty]');
+        const pagination = document.querySelector('[data-logs-pagination]');
+        const paginationMeta = document.querySelector('[data-logs-pagination-meta]');
+        const paginationPages = document.querySelector('[data-logs-pagination-pages]');
+        const prevButton = document.querySelector('[data-logs-pagination-prev]');
+        const nextButton = document.querySelector('[data-logs-pagination-next]');
+        const exportCsvButton = document.getElementById('exportCsvBtn');
+        const exportExcelButton = document.getElementById('exportExcelBtn');
+        const filterForm = document.getElementById('logsFiltersForm');
+        const dateDebutInput = document.getElementById('logsDateDebut');
+        const dateFinInput = document.getElementById('logsDateFin');
+        const quickButtons = Array.from(document.querySelectorAll('[data-range-days]'));
+        const rowsPerPage = 12;
+        let currentPage = 1;
+
+        if (!logsTable || !searchInput) {
+            return;
+        }
+
+        const normalize = (value) => (value || '').toString().trim().toLowerCase();
+
+        const getFilteredRows = () => {
+            const filter = normalize(searchInput.value);
+            return rows.filter((row) => {
+                if (!filter) {
+                    return true;
+                }
+
+                return normalize(row.textContent).includes(filter);
+            });
+        };
+
+        const toggleClassVisibility = (element, hidden) => {
+            if (!(element instanceof HTMLElement)) {
+                return;
+            }
+
+            element.classList.toggle('is-hidden', hidden);
+        };
+
+        const buildPaginationNumbers = (pageCount) => {
+            if (!(paginationPages instanceof HTMLElement)) {
+                return;
+            }
+
+            paginationPages.innerHTML = '';
+
+            if (pageCount <= 1) {
+                return;
+            }
+
+            const pages = new Set([1, pageCount, currentPage - 1, currentPage, currentPage + 1]);
+            const safePages = Array.from(pages)
+                .filter((page) => page >= 1 && page <= pageCount)
+                .sort((left, right) => left - right);
+
+            let lastPage = 0;
+            safePages.forEach((page) => {
+                if (page - lastPage > 1) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.className = 'logs-page-ellipsis';
+                    ellipsis.textContent = '...';
+                    paginationPages.appendChild(ellipsis);
+                }
+
+                const pageButton = document.createElement('button');
+                pageButton.type = 'button';
+                pageButton.className = `logs-page-btn${page === currentPage ? ' is-active' : ''}`;
+                pageButton.textContent = page.toString();
+                pageButton.addEventListener('click', () => {
+                    currentPage = page;
+                    renderRows();
+                });
+                paginationPages.appendChild(pageButton);
+                lastPage = page;
+            });
+        };
+
+        const renderRows = (resetPage = false) => {
+            if (resetPage) {
+                currentPage = 1;
+            }
+
+            const filteredRows = getFilteredRows();
+            const visibleCount = filteredRows.length;
+            const pageCount = Math.max(1, Math.ceil(visibleCount / rowsPerPage));
+            currentPage = Math.min(currentPage, pageCount);
+
+            const startIndex = (currentPage - 1) * rowsPerPage;
+            const endIndex = startIndex + rowsPerPage;
+            const currentRows = filteredRows.slice(startIndex, endIndex);
+
+            rows.forEach((row) => {
+                row.style.display = currentRows.includes(row) ? '' : 'none';
+            });
+
+            if (paginationMeta instanceof HTMLElement) {
+                if (visibleCount === 0) {
+                    paginationMeta.textContent = '0 entree visible';
+                }
+                else {
+                    const from = startIndex + 1;
+                    const to = Math.min(endIndex, visibleCount);
+                    paginationMeta.textContent = `${from}-${to} sur ${visibleCount} entree(s)`;
+                }
+            }
+
+            if (prevButton instanceof HTMLButtonElement) {
+                prevButton.classList.toggle('is-disabled', currentPage <= 1 || visibleCount === 0);
+            }
+
+            if (nextButton instanceof HTMLButtonElement) {
+                nextButton.classList.toggle('is-disabled', currentPage >= pageCount || visibleCount === 0);
+            }
+
+            buildPaginationNumbers(pageCount);
+            toggleClassVisibility(pagination, visibleCount === 0);
+            toggleClassVisibility(emptyState, visibleCount !== 0);
+        };
+
+        const toMatrix = () => {
+            const headerCells = Array.from(logsTable.querySelectorAll('thead th')).map((cell) => cell.textContent?.replace(/\s+/g, ' ').trim() || '');
+            const filteredRows = getFilteredRows();
+            const bodyRows = filteredRows.map((row) =>
+                Array.from(row.cells).map((cell) => cell.innerText.replace(/\s+/g, ' ').trim())
+            );
+
+            return [headerCells, ...bodyRows];
+        };
+
+        const triggerDownload = (content, type, fileName) => {
+            const blob = new Blob([content], { type });
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+        };
+
+        const toCsv = (matrix) => matrix
+            .map((row) => row.map((value) => `"${(value || '').replace(/"/g, '""')}"`).join(','))
+            .join('\r\n');
+
+        const toExcelHtml = (matrix) => {
+            const rowsHtml = matrix
+                .map((row, rowIndex) => {
+                    const cells = row
+                        .map((value) => rowIndex === 0 ? `<th>${value}</th>` : `<td>${value}</td>`)
+                        .join('');
+                    return `<tr>${cells}</tr>`;
+                })
+                .join('');
+
+            return `
+                <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
+                    <head>
+                        <meta charset="utf-8" />
+                    </head>
+                    <body>
+                        <table>${rowsHtml}</table>
+                    </body>
+                </html>
+            `;
+        };
+
+        const pad = (value) => value.toString().padStart(2, '0');
+        const formatIsoDate = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+        searchInput.addEventListener('input', () => renderRows(true));
+
+        if (prevButton instanceof HTMLButtonElement) {
+            prevButton.addEventListener('click', () => {
+                if (currentPage <= 1) {
+                    return;
+                }
+
+                currentPage -= 1;
+                renderRows();
+            });
+        }
+
+        if (nextButton instanceof HTMLButtonElement) {
+            nextButton.addEventListener('click', () => {
+                const filteredCount = getFilteredRows().length;
+                const pageCount = Math.max(1, Math.ceil(filteredCount / rowsPerPage));
+                if (currentPage >= pageCount) {
+                    return;
+                }
+
+                currentPage += 1;
+                renderRows();
+            });
+        }
+
+        if (exportCsvButton instanceof HTMLButtonElement) {
+            exportCsvButton.addEventListener('click', () => {
+                const csv = toCsv(toMatrix());
+                triggerDownload(csv, 'text/csv;charset=utf-8;', 'logs-maison-cuir.csv');
+            });
+        }
+
+        if (exportExcelButton instanceof HTMLButtonElement) {
+            exportExcelButton.addEventListener('click', () => {
+                const excelHtml = toExcelHtml(toMatrix());
+                triggerDownload(excelHtml, 'application/vnd.ms-excel;charset=utf-8;', 'logs-maison-cuir.xls');
+            });
+        }
+
+        if (filterForm instanceof HTMLFormElement && dateDebutInput instanceof HTMLInputElement && dateFinInput instanceof HTMLInputElement) {
+            quickButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const rangeDays = Number.parseInt(button.getAttribute('data-range-days') || '0', 10);
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+
+                    const startDate = new Date(today);
+                    startDate.setDate(startDate.getDate() - Math.max(rangeDays - 1, 0));
+
+                    dateDebutInput.value = formatIsoDate(startDate);
+                    dateFinInput.value = formatIsoDate(today);
+                    filterForm.submit();
+                });
+            });
+        }
+
+        renderRows(true);
+    })();
 </script>

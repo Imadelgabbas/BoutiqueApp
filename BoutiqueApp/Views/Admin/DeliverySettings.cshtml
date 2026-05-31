@@ -1,297 +1,763 @@
 @{
     ViewData["Title"] = "Parametres de Livraison";
+    var fraisDefaut = ViewBag.Settings?.FraisLivraisonDefault ?? 50;
+    var seuilLivraisonGratuite = ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500;
+    var noteInterne = ViewBag.Settings?.Notes as string;
+    var dateModification = ViewBag.Settings?.DateModification;
 }
 
 <style>
-    .settings-page {
-        --st-primary: #6b4a2f;
-        --st-secondary: #8b6b4c;
-        --st-bg: #f5f1ea;
-        --st-accent: #c8a27a;
-        --st-success: #6fa36f;
-        --st-border: #e0d6c8;
-        --st-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--st-bg);
-        color: var(--st-primary);
+    .delivery-settings-page {
+        min-height: 100vh;
+        padding: clamp(2rem, 2vw + 1.5rem, 3rem) 0 4rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.14), transparent 30%),
+            radial-gradient(circle at 85% 20%, rgba(234, 182, 118, 0.1), transparent 28%),
+            linear-gradient(180deg, #0c0a09 0%, #120d0b 38%, #090706 100%);
+        color: #f8ead8;
     }
 
-    .settings-shell {
-        padding: 1rem 0 1.35rem;
+    .delivery-settings-shell {
+        width: min(1180px, calc(100% - 2rem));
+        margin: 0 auto;
     }
 
-    .settings-breadcrumb-wrap {
-        margin-bottom: 1rem;
-        padding: 0.8rem 1rem;
-        border: 1px solid var(--st-border);
-        border-radius: 16px;
-        background: #fffdf9;
-        box-shadow: var(--st-shadow);
+    .delivery-breadcrumb {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.95rem 1.2rem;
+        margin-bottom: 1.4rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(28, 21, 18, 0.92), rgba(14, 10, 9, 0.84));
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+        color: rgba(248, 234, 216, 0.78);
+        backdrop-filter: blur(16px);
     }
 
-    .settings-breadcrumb-wrap .breadcrumb {
-        margin: 0;
-    }
-
-    .settings-breadcrumb-wrap a {
-        color: var(--st-primary);
+    .delivery-breadcrumb a {
+        color: #f8ead8;
         text-decoration: none;
+        transition: color 0.2s ease, opacity 0.2s ease;
     }
 
-    .settings-breadcrumb-wrap a:hover {
-        color: var(--st-secondary);
+    .delivery-breadcrumb a:hover {
+        color: #eab676;
+        opacity: 1;
     }
 
-    .settings-header {
-        background: linear-gradient(135deg, #8b6b4c 0%, #6b4a2f 100%);
-        color: #fffaf3;
-        padding: 1.55rem 1.3rem;
-        border-radius: 22px;
-        margin-bottom: 1.2rem;
-        box-shadow: var(--st-shadow);
+    .delivery-breadcrumb .current {
+        color: #eab676;
+        font-weight: 600;
     }
 
-    .settings-header h2 {
-        margin: 0 0 0.35rem;
-        font-size: clamp(1.8rem, 3vw, 2.3rem);
-        font-weight: 800;
+    .delivery-hero {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr);
+        gap: 1.6rem;
+        padding: clamp(1.6rem, 1rem + 2vw, 2.4rem);
+        margin-bottom: 1.8rem;
+        border-radius: 30px;
+        background:
+            linear-gradient(135deg, rgba(26, 19, 17, 0.96), rgba(11, 8, 7, 0.9)),
+            rgba(12, 10, 9, 0.94);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(20px);
     }
 
-    .settings-alert {
-        margin-bottom: 1rem;
-        padding: 0.95rem 1rem;
-        border: 1px solid rgba(111, 163, 111, 0.28);
-        border-radius: 18px;
-        background: rgba(111, 163, 111, 0.12);
-        color: #557d55;
-        box-shadow: var(--st-shadow);
+    .delivery-hero::before,
+    .delivery-hero::after {
+        content: "";
+        position: absolute;
+        border-radius: 999px;
+        pointer-events: none;
     }
 
-    .settings-card {
-        background: #fffdf9;
-        border: 1px solid var(--st-border);
-        border-radius: 22px;
-        padding: 1.2rem;
-        margin-bottom: 1rem;
-        box-shadow: var(--st-shadow);
+    .delivery-hero::before {
+        top: -12%;
+        right: -6%;
+        width: 280px;
+        height: 280px;
+        background: radial-gradient(circle, rgba(193, 119, 103, 0.24), transparent 70%);
     }
 
-    .settings-card h3 {
-        color: var(--st-primary);
-        margin-bottom: 1rem;
-        border-bottom: 2px solid var(--st-accent);
-        padding-bottom: 0.65rem;
-        font-size: 1rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
+    .delivery-hero::after {
+        bottom: -20%;
+        left: 12%;
+        width: 260px;
+        height: 260px;
+        background: radial-gradient(circle, rgba(234, 182, 118, 0.16), transparent 68%);
     }
 
-    .form-group {
-        margin-bottom: 1rem;
+    .delivery-hero-copy,
+    .delivery-hero-aside {
+        position: relative;
+        z-index: 1;
     }
 
-    .form-group label {
+    .delivery-overline {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        padding: 0.5rem 0.9rem;
+        margin-bottom: 1.1rem;
+        border-radius: 999px;
+        background: rgba(234, 182, 118, 0.1);
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        color: #eab676;
+        font-size: 0.82rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
         font-weight: 700;
-        margin-bottom: 0.5rem;
-        display: block;
-        color: var(--st-primary);
     }
 
-    .form-group input,
-    .form-group textarea {
-        width: 100%;
-        padding: 0.78rem 0.85rem;
-        border: 1px solid var(--st-border);
-        border-radius: 14px;
-        background: #ffffff;
+    .delivery-overline i {
         font-size: 1rem;
-        color: #4f4339;
-        transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
-    .form-group input:focus,
-    .form-group textarea:focus {
-        border-color: var(--st-secondary);
-        outline: none;
-        box-shadow: 0 0 0 3px rgba(139, 107, 76, 0.12);
+    .delivery-hero h1 {
+        margin: 0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2.2rem, 2vw + 1.6rem, 3.5rem);
+        line-height: 1.04;
+        letter-spacing: 0.01em;
+        color: #f8ead8;
+        text-wrap: balance;
     }
 
-    .form-help {
-        font-size: 0.9rem;
-        color: #6f6257;
-        margin-top: 0.35rem;
+    .delivery-hero p {
+        max-width: 680px;
+        margin: 1rem 0 0;
+        color: rgba(255, 245, 235, 0.78);
+        font-size: 1.02rem;
+        line-height: 1.75;
     }
 
-    .btn-save,
-    .btn-soft {
+    .delivery-highlight-grid {
+        display: grid;
+        gap: 0.95rem;
+    }
+
+    .delivery-highlight-card {
+        padding: 1.1rem 1.15rem;
+        border-radius: 22px;
+        background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .delivery-highlight-label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: rgba(255, 245, 235, 0.64);
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    .delivery-highlight-value {
+        display: block;
+        color: #f8ead8;
+        font-size: clamp(1.4rem, 1vw + 1rem, 2rem);
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    .delivery-highlight-note {
+        display: block;
+        margin-top: 0.4rem;
+        color: rgba(255, 245, 235, 0.62);
+        font-size: 0.88rem;
+        line-height: 1.45;
+    }
+
+    .delivery-settings-alert {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.3rem;
+        border-radius: 20px;
+        background: rgba(39, 174, 96, 0.12);
+        border: 1px solid rgba(39, 174, 96, 0.25);
+        color: #ddf6e7;
+        box-shadow: 0 16px 36px rgba(0, 0, 0, 0.2);
+    }
+
+    .delivery-settings-alert i {
+        font-size: 1.2rem;
+        color: #78d5a3;
+    }
+
+    .delivery-settings-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.8fr);
+        gap: 1.5rem;
+        align-items: start;
+    }
+
+    .delivery-panel {
+        position: relative;
+        overflow: hidden;
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.88);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        box-shadow: 0 26px 58px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        backdrop-filter: blur(18px);
+    }
+
+    .delivery-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(234, 182, 118, 0.04), transparent 26%);
+        pointer-events: none;
+    }
+
+    .delivery-panel-header,
+    .delivery-panel-body {
+        position: relative;
+        z-index: 1;
+    }
+
+    .delivery-panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.3rem 1.4rem 1.1rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
+    }
+
+    .delivery-panel-title {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        min-width: 0;
+    }
+
+    .delivery-panel-icon {
+        width: 44px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
-        min-height: 2.7rem;
-        padding: 0.72rem 1rem;
-        border-radius: 999px;
-        font-weight: 800;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.24), rgba(234, 182, 118, 0.18));
+        color: #f8ead8;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        flex-shrink: 0;
+    }
+
+    .delivery-panel-title h2,
+    .delivery-panel-title h3 {
+        margin: 0;
+        color: #f8ead8;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: 1.35rem;
+        line-height: 1.1;
+    }
+
+    .delivery-panel-title p {
+        margin: 0.28rem 0 0;
+        color: rgba(255, 245, 235, 0.62);
+        font-size: 0.92rem;
+    }
+
+    .delivery-panel-body {
+        padding: 1.45rem;
+    }
+
+    .delivery-form-grid {
+        display: grid;
+        gap: 1.2rem;
+    }
+
+    .delivery-field {
+        display: grid;
+        gap: 0.62rem;
+    }
+
+    .delivery-field label {
+        color: #eab676;
         font-size: 0.82rem;
-        letter-spacing: 0.05em;
-        text-decoration: none;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    .delivery-field input,
+    .delivery-field textarea {
+        width: 100%;
+        border-radius: 18px;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.8);
+        color: #f8ead8;
+        padding: 0.95rem 1.05rem;
+        font-size: 0.98rem;
+        line-height: 1.5;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .delivery-field input::placeholder,
+    .delivery-field textarea::placeholder {
+        color: rgba(255, 245, 235, 0.42);
+    }
+
+    .delivery-field input:focus,
+    .delivery-field textarea:focus {
+        outline: none;
+        border-color: rgba(234, 182, 118, 0.5);
+        box-shadow: 0 0 0 4px rgba(193, 119, 103, 0.16), 0 12px 24px rgba(0, 0, 0, 0.2);
+        transform: translateY(-1px);
+    }
+
+    .delivery-field textarea {
+        min-height: 140px;
+        resize: vertical;
+    }
+
+    .delivery-help {
+        color: rgba(255, 245, 235, 0.58);
+        font-size: 0.9rem;
+        line-height: 1.55;
+    }
+
+    .delivery-example-box {
+        margin-top: 1.45rem;
+        padding: 1.1rem 1.15rem;
+        border-radius: 22px;
+        background: rgba(234, 182, 118, 0.08);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        color: rgba(255, 245, 235, 0.8);
+        line-height: 1.7;
+    }
+
+    .delivery-example-box strong {
+        color: #f8ead8;
+    }
+
+    .delivery-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.9rem;
+        margin-top: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .delivery-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        min-height: 52px;
+        padding: 0.9rem 1.35rem;
+        border-radius: 999px;
         border: 1px solid transparent;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .btn-save {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #fffaf3;
-    }
-
-    .btn-save:hover,
-    .btn-save:focus {
-        color: #fffaf3;
+        font-weight: 700;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--st-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+        cursor: pointer;
     }
 
-    .btn-soft {
-        background: #e8dfd3;
-        border-color: var(--st-border);
-        color: var(--st-primary);
-    }
-
-    .btn-soft:hover,
-    .btn-soft:focus {
-        color: var(--st-primary);
+    .delivery-btn:hover {
+        transform: translateY(-2px);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--st-shadow);
     }
 
-    .info-box {
-        background: #f7f1e8;
-        border-left: 4px solid var(--st-accent);
-        padding: 1rem;
-        border-radius: 16px;
-        margin-top: 1rem;
-        color: #4a3a2c;
+    .delivery-btn-primary {
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        color: #1a110d;
+        box-shadow: 0 18px 34px rgba(193, 119, 103, 0.24);
     }
 
-    .info-box strong {
-        color: var(--st-primary);
+    .delivery-btn-primary:hover {
+        color: #120d0b;
+        box-shadow: 0 22px 42px rgba(193, 119, 103, 0.28);
     }
 
-    .settings-stat {
-        background: #f7f1e8;
-        padding: 0.95rem 1rem;
-        border-radius: 16px;
-        margin-bottom: 0.9rem;
+    .delivery-btn-secondary {
+        background: rgba(255, 255, 255, 0.03);
+        color: #f8ead8;
+        border-color: rgba(234, 182, 118, 0.16);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
     }
 
-    .settings-value {
-        font-size: 1.45rem;
-        color: var(--st-primary);
+    .delivery-btn-secondary:hover {
+        color: #f8ead8;
+        border-color: rgba(234, 182, 118, 0.32);
+        background: rgba(234, 182, 118, 0.08);
+    }
+
+    .delivery-sidebar {
+        display: grid;
+        gap: 1.2rem;
+    }
+
+    .delivery-stat-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .delivery-stat-card {
+        padding: 1rem 1.05rem;
+        border-radius: 22px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(234, 182, 118, 0.1);
+        transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .delivery-stat-card:hover {
+        transform: translateY(-2px);
+        background: rgba(234, 182, 118, 0.06);
+        border-color: rgba(234, 182, 118, 0.18);
+    }
+
+    .delivery-stat-card strong {
+        display: block;
+        margin-bottom: 0.4rem;
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.82rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .delivery-stat-value {
+        display: block;
+        color: #f8ead8;
+        font-size: 1.9rem;
         font-weight: 800;
+        line-height: 1.2;
     }
 
-    .settings-value-success {
-        color: var(--st-success);
+    .delivery-stat-value-success {
+        color: #eab676;
+    }
+
+    .delivery-stat-note {
+        display: block;
+        margin-top: 0.45rem;
+        color: rgba(255, 245, 235, 0.62);
+        font-size: 0.9rem;
+        line-height: 1.45;
+    }
+
+    .delivery-meta-list {
+        display: grid;
+        gap: 0.85rem;
+    }
+
+    .delivery-meta-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.85rem;
+        padding: 0.9rem 0.95rem;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(234, 182, 118, 0.1);
+    }
+
+    .delivery-meta-item i {
+        margin-top: 0.15rem;
+        color: #eab676;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .delivery-meta-item strong {
+        display: block;
+        color: #f8ead8;
+        font-size: 0.92rem;
+    }
+
+    .delivery-meta-item span {
+        display: block;
+        margin-top: 0.2rem;
+        color: rgba(255, 245, 235, 0.64);
+        font-size: 0.88rem;
+        line-height: 1.55;
+    }
+
+    @@media (max-width: 991.98px) {
+        .delivery-hero,
+        .delivery-settings-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .delivery-hero-aside {
+            order: -1;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .delivery-settings-page {
+            padding-top: 1.2rem;
+        }
+
+        .delivery-settings-shell {
+            width: min(100%, calc(100% - 1rem));
+        }
+
+        .delivery-breadcrumb,
+        .delivery-hero,
+        .delivery-panel {
+            border-radius: 24px;
+        }
+
+        .delivery-breadcrumb {
+            flex-wrap: wrap;
+            gap: 0.55rem;
+            padding: 0.85rem 1rem;
+        }
+
+        .delivery-hero {
+            padding: 1.3rem;
+            gap: 1.1rem;
+        }
+
+        .delivery-overline {
+            font-size: 0.72rem;
+            letter-spacing: 0.14em;
+        }
+
+        .delivery-hero h1 {
+            font-size: clamp(1.9rem, 7vw, 2.5rem);
+        }
+
+        .delivery-hero p {
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .delivery-panel-header,
+        .delivery-panel-body {
+            padding-left: 1.1rem;
+            padding-right: 1.1rem;
+        }
+
+        .delivery-panel-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .delivery-actions {
+            flex-direction: column;
+        }
+
+        .delivery-btn {
+            width: 100%;
+        }
     }
 </style>
 
-<div class="settings-page">
-    <div class="container settings-shell">
-        <nav class="settings-breadcrumb-wrap" aria-label="breadcrumb">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/Admin">Dashboard</a></li>
-                <li class="breadcrumb-item active">Parametres de Livraison</li>
-            </ol>
+<section class="delivery-settings-page">
+    <div class="delivery-settings-shell">
+        <nav class="delivery-breadcrumb" aria-label="breadcrumb">
+            <a href="/Admin">Dashboard</a>
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            <span class="current">Parametres de Livraison</span>
         </nav>
 
-        <div class="settings-header">
-            <h2><i class="bi bi-sliders"></i> Parametres de Livraison</h2>
-            <p class="mb-0">Configurez les frais de livraison par defaut pour toutes les futures commandes.</p>
-        </div>
+        <header class="delivery-hero">
+            <div class="delivery-hero-copy">
+                <div class="delivery-overline">
+                    <i class="bi bi-truck"></i>
+                    <span>Parametres logistiques</span>
+                </div>
+                <h1>Parametres de Livraison</h1>
+                <p>
+                    Ajustez les frais par defaut, le seuil de livraison gratuite et les notes internes
+                    sans sortir de l’univers premium Maison Cuir. Les parametres restent synchronises avec
+                    la logique actuelle de vos commandes.
+                </p>
+            </div>
+
+            <aside class="delivery-hero-aside">
+                <div class="delivery-highlight-grid">
+                    <div class="delivery-highlight-card">
+                        <span class="delivery-highlight-label">Frais par defaut</span>
+                        <span class="delivery-highlight-value">@fraisDefaut DH</span>
+                        <span class="delivery-highlight-note">Appliques en dessous du seuil de gratuité.</span>
+                    </div>
+                    <div class="delivery-highlight-card">
+                        <span class="delivery-highlight-label">Livraison gratuite</span>
+                        <span class="delivery-highlight-value">@seuilLivraisonGratuite DH</span>
+                        <span class="delivery-highlight-note">Montant minimum a atteindre pour offrir la livraison.</span>
+                    </div>
+                </div>
+            </aside>
+        </header>
 
         @if (TempData["Success"] != null)
         {
-            <div class="settings-alert">
-                <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <div class="delivery-settings-alert" role="alert">
+                <i class="bi bi-check-circle-fill"></i>
+                <div>@TempData["Success"]</div>
             </div>
         }
 
-        <div class="row">
-            <div class="col-lg-8">
-                <form asp-action="UpdateDeliverySettings" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="settings-card">
-                        <h3><i class="bi bi-truck"></i> Frais de Livraison</h3>
-
-                        <div class="form-group">
-                            <label for="fraisDefault">Frais de livraison par defaut (DH)</label>
-                            <input type="number" id="fraisDefault" name="fraisLivraisonDefault" value="@(ViewBag.Settings?.FraisLivraisonDefault ?? 50)" step="0.01" min="0" class="form-control" required>
-                            <div class="form-help">
-                                Montant applique aux commandes en dessous du seuil de livraison gratuite.
-                            </div>
+        <div class="delivery-settings-grid">
+            <div class="delivery-panel">
+                <div class="delivery-panel-header">
+                    <div class="delivery-panel-title">
+                        <div class="delivery-panel-icon">
+                            <i class="bi bi-sliders2-vertical"></i>
                         </div>
-
-                        <div class="form-group">
-                            <label for="montantMin">Montant minimum pour livraison gratuite (DH)</label>
-                            <input type="number" id="montantMin" name="montantMinLivraisonGratuite" value="@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500)" step="0.01" min="0" class="form-control" required>
-                            <div class="form-help">
-                                Au-dessus de ce montant, la livraison devient gratuite.
-                            </div>
+                        <div>
+                            <h2>Configurer les regles de livraison</h2>
+                            <p>Gardez les memes parametres, avec une experience admin plus premium.</p>
                         </div>
-
-                        <div class="form-group">
-                            <label for="notes">Notes internes (optionnel)</label>
-                            <textarea id="notes" name="notes" class="form-control" rows="3" placeholder="Exemple: Changement tarifaire...">@(ViewBag.Settings?.Notes)</textarea>
-                            <div class="form-help">
-                                Memo pour reference interne.
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn-save">
-                            <i class="bi bi-check-lg"></i> Enregistrer les parametres
-                        </button>
                     </div>
-                </form>
+                </div>
 
-                <div class="info-box">
-                    <strong><i class="bi bi-info-circle"></i> Exemple de calcul :</strong><br>
-                    - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) - 50) DH : Frais <strong>@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</strong><br>
-                    - Commande de @((ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) + 50) DH : Frais <strong>Gratuit</strong><br>
-                    <br>
-                    - Derniere modification : <strong>@(ViewBag.Settings?.DateModification.ToString("dd/MM/yyyy HH:mm") ?? "Jamais")</strong>
+                <div class="delivery-panel-body">
+                    <form asp-action="UpdateDeliverySettings" method="post">
+                        @Html.AntiForgeryToken()
+
+                        <div class="delivery-form-grid">
+                            <div class="delivery-field">
+                                <label for="fraisDefault">Frais de livraison par defaut (DH)</label>
+                                <input type="number"
+                                       id="fraisDefault"
+                                       name="fraisLivraisonDefault"
+                                       value="@fraisDefaut"
+                                       step="0.01"
+                                       min="0"
+                                       class="form-control"
+                                       required />
+                                <div class="delivery-help">
+                                    Montant applique aux commandes situees sous le seuil de livraison gratuite.
+                                </div>
+                            </div>
+
+                            <div class="delivery-field">
+                                <label for="montantMin">Montant minimum pour livraison gratuite (DH)</label>
+                                <input type="number"
+                                       id="montantMin"
+                                       name="montantMinLivraisonGratuite"
+                                       value="@seuilLivraisonGratuite"
+                                       step="0.01"
+                                       min="0"
+                                       class="form-control"
+                                       required />
+                                <div class="delivery-help">
+                                    A partir de ce montant, vos clientes beneficient automatiquement d’une livraison offerte.
+                                </div>
+                            </div>
+
+                            <div class="delivery-field">
+                                <label for="notes">Notes internes (optionnel)</label>
+                                <textarea id="notes"
+                                          name="notes"
+                                          class="form-control"
+                                          rows="4"
+                                          placeholder="Exemple : ajustement tarifaire pour une campagne specifique.">@noteInterne</textarea>
+                                <div class="delivery-help">
+                                    Memo interne pour l’equipe admin, sans impact sur l’experience cliente.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="delivery-example-box">
+                            <strong><i class="bi bi-info-circle"></i> Exemple de calcul :</strong><br />
+                            - Commande de @(seuilLivraisonGratuite - 50) DH : Frais <strong>@fraisDefaut DH</strong><br />
+                            - Commande de @(seuilLivraisonGratuite + 50) DH : Frais <strong>Gratuit</strong><br /><br />
+                            - Derniere modification :
+                            <strong>@(dateModification != null ? dateModification.ToString("dd/MM/yyyy HH:mm") : "Jamais")</strong>
+                        </div>
+
+                        <div class="delivery-actions">
+                            <a href="/Admin" class="delivery-btn delivery-btn-secondary">
+                                <i class="bi bi-arrow-left"></i>
+                                Retour au Dashboard
+                            </a>
+                            <button type="submit" class="delivery-btn delivery-btn-primary">
+                                <i class="bi bi-check2-circle"></i>
+                                Enregistrer les parametres
+                            </button>
+                        </div>
+                    </form>
                 </div>
             </div>
 
-            <div class="col-lg-4">
-                <div class="settings-card">
-                    <h3><i class="bi bi-gear"></i> Infos actuelles</h3>
-
-                    <div class="settings-stat">
-                        <p class="mb-2">
-                            <strong>Frais defaut :</strong><br>
-                            <span class="settings-value">@(ViewBag.Settings?.FraisLivraisonDefault ?? 50) DH</span>
-                        </p>
+            <aside class="delivery-sidebar">
+                <div class="delivery-panel">
+                    <div class="delivery-panel-header">
+                        <div class="delivery-panel-title">
+                            <div class="delivery-panel-icon">
+                                <i class="bi bi-graph-up-arrow"></i>
+                            </div>
+                            <div>
+                                <h3>Infos actuelles</h3>
+                                <p>Vue rapide sur les regles actives.</p>
+                            </div>
+                        </div>
                     </div>
-
-                    <div class="settings-stat mb-0">
-                        <p class="mb-0">
-                            <strong>Livraison gratuite a partir de :</strong><br>
-                            <span class="settings-value settings-value-success">@(ViewBag.Settings?.MontantMinLivraisonGratuite ?? 500) DH</span>
-                        </p>
+                    <div class="delivery-panel-body">
+                        <div class="delivery-stat-list">
+                            <div class="delivery-stat-card">
+                                <strong>Frais defaut</strong>
+                                <span class="delivery-stat-value">@fraisDefaut DH</span>
+                                <span class="delivery-stat-note">Tarif standard applique si le panier n’atteint pas le seuil requis.</span>
+                            </div>
+                            <div class="delivery-stat-card">
+                                <strong>Livraison gratuite a partir de</strong>
+                                <span class="delivery-stat-value delivery-stat-value-success">@seuilLivraisonGratuite DH</span>
+                                <span class="delivery-stat-note">Valeur mise en avant pour vos operations premium et vos promos.</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <div class="settings-card">
-                    <h3><i class="bi bi-link-45deg"></i> Actions</h3>
-                    <a href="/Admin" class="btn-soft w-100">
-                        <i class="bi bi-arrow-left"></i> Retour au Dashboard
-                    </a>
+                <div class="delivery-panel">
+                    <div class="delivery-panel-header">
+                        <div class="delivery-panel-title">
+                            <div class="delivery-panel-icon">
+                                <i class="bi bi-journal-text"></i>
+                            </div>
+                            <div>
+                                <h3>Repères rapides</h3>
+                                <p>Rappels utiles avant de sauvegarder.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="delivery-panel-body">
+                        <div class="delivery-meta-list">
+                            <div class="delivery-meta-item">
+                                <i class="bi bi-truck-front"></i>
+                                <div>
+                                    <strong>Experience client</strong>
+                                    <span>Les changements impactent immediatement le calcul visible au checkout.</span>
+                                </div>
+                            </div>
+                            <div class="delivery-meta-item">
+                                <i class="bi bi-receipt"></i>
+                                <div>
+                                    <strong>Commandes existantes</strong>
+                                    <span>Les parametres futurs restent distincts des historiques deja valides.</span>
+                                </div>
+                            </div>
+                            <div class="delivery-meta-item">
+                                <i class="bi bi-shield-check"></i>
+                                <div>
+                                    <strong>Notes internes</strong>
+                                    <span>Conservez ici les justifications tarifaires ou les ajustements saisonniers.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-            </div>
+            </aside>
         </div>
     </div>
-</div>
+</section>

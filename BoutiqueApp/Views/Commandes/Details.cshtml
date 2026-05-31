@@ -17,7 +17,9 @@
 
     string GetOrderStatusClass(string status) => status switch
     {
-        "EnAttente" => "cd-status-warm",
+        "EnAttente" => "cd-status-pending",
+        "Approuvee" or "Payee" => "cd-status-approved",
+        "EnPreparation" or "Expediee" => "cd-status-processing",
         "Livree" => "cd-status-success",
         "Refusee" or "Annulee" => "cd-status-danger",
         _ => "cd-status-muted"
@@ -36,85 +38,138 @@
     {
         "Paye" => "cd-status-success",
         "NonPaye" => "cd-status-danger",
-        "EnAttente" => "cd-status-warm",
+        "EnAttente" => "cd-status-pending",
+        "Rembourse" => "cd-status-approved",
         _ => "cd-status-muted"
     };
 }
 
 <style>
     .cd-page {
-        --cd-primary: #6b4a2f;
-        --cd-secondary: #8b6b4c;
-        --cd-bg: #f5f1ea;
-        --cd-accent: #c8a27a;
-        --cd-success: #6fa36f;
-        --cd-danger: #d66a6a;
-        --cd-border: #e0d6c8;
-        --cd-soft: #e8dfd3;
-        --cd-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--cd-bg);
+        --cd-primary: #f8ead8;
+        --cd-secondary: #eab676;
+        --cd-bg: #0c0a09;
+        --cd-accent: #c17767;
+        --cd-success: #6ec48c;
+        --cd-danger: #ec8d86;
+        --cd-border: rgba(234, 182, 118, 0.16);
+        --cd-soft: rgba(255, 255, 255, 0.04);
+        --cd-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
+        position: relative;
+        overflow: hidden;
+        min-height: calc(100vh - 120px);
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
+            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
         color: var(--cd-primary);
     }
 
+    .cd-page::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
+            linear-gradient(300deg, rgba(255, 255, 255, 0.016), transparent 20%);
+        pointer-events: none;
+    }
+
     .cd-shell {
-        padding: 1rem 0 1.35rem;
+        position: relative;
+        z-index: 1;
+        padding: 2rem 0 3.8rem;
     }
 
     .cd-breadcrumb {
-        margin-bottom: 1rem;
-        padding: 0.8rem 1rem;
-        border: 1px solid var(--cd-border);
-        border-radius: 16px;
-        background: #fffdf9;
-        box-shadow: var(--cd-shadow);
+        margin-bottom: 1.15rem;
+        padding: 0.85rem 1rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 18px;
+        background: rgba(18, 14, 12, 0.78);
+        box-shadow:
+            0 16px 34px rgba(0, 0, 0, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(20px);
     }
 
     .cd-breadcrumb .breadcrumb {
         margin: 0;
+        gap: 0.15rem;
+        align-items: center;
     }
 
     .cd-breadcrumb a {
-        color: var(--cd-primary);
+        color: #f3dcc0;
         text-decoration: none;
     }
 
     .cd-breadcrumb a:hover {
-        color: var(--cd-secondary);
+        color: #fff4e6;
+    }
+
+    .cd-breadcrumb .breadcrumb-item {
+        display: inline-flex;
+        align-items: center;
+        color: rgba(255, 245, 235, 0.68);
+        font-size: 0.84rem;
+        font-weight: 700;
+    }
+
+    .cd-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+        padding-right: 0.55rem;
+        color: rgba(234, 182, 118, 0.5);
+        content: "\203a";
+    }
+
+    .cd-breadcrumb .breadcrumb-item.active {
+        color: #f8ead8;
     }
 
     .cd-card {
-        border: 1px solid var(--cd-border);
+        border: 1px solid rgba(234, 182, 118, 0.14);
         border-radius: 24px;
-        background: #ffffff;
-        box-shadow: var(--cd-shadow);
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 28px 60px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
         overflow: hidden;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .cd-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
-        border-color: var(--cd-accent);
+        transform: translateY(-4px);
+        box-shadow:
+            0 34px 70px rgba(0, 0, 0, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.2);
     }
 
     .cd-card-header {
-        padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        padding: 1rem 1.08rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
+            rgba(255, 255, 255, 0.02);
         color: #ffffff;
     }
 
     .cd-card-header h5 {
         margin: 0;
-        font-size: 0.98rem;
+        color: #fff2e0;
+        font-size: 1rem;
         font-weight: 800;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.05em;
     }
 
     .cd-soft-header {
         padding: 0.95rem 1.05rem;
-        border-bottom: 1px solid var(--cd-border);
-        background: #f8f3eb;
-        color: var(--cd-primary);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: #fff1df;
         font-size: 0.9rem;
         font-weight: 800;
         letter-spacing: 0.06em;
@@ -122,24 +177,24 @@
     }
 
     .cd-card-body {
-        padding: 1.05rem;
+        padding: 1.08rem;
     }
 
     .cd-meta p {
         margin-bottom: 0.65rem;
-        color: #53473d;
+        color: #f8ead8;
     }
 
     .cd-label {
-        color: var(--cd-primary);
+        color: #f2d6ad;
         font-weight: 800;
     }
 
     .cd-section-title {
         margin: 0 0 0.9rem;
-        padding-bottom: 0.65rem;
-        border-bottom: 1px solid var(--cd-border);
-        color: var(--cd-primary);
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        color: rgba(234, 182, 118, 0.84);
         font-size: 0.84rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -149,43 +204,73 @@
     .cd-table {
         margin: 0;
         border-collapse: separate;
-        border-spacing: 0;
+        border-spacing: 0 0.7rem;
     }
 
     .cd-table thead th {
-        padding: 0.9rem 1rem;
-        border-bottom: 1px solid var(--cd-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        padding: 0.95rem 1rem;
+        border: none;
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.16)),
+            rgba(20, 15, 12, 0.9);
+        color: #fff5e8;
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
         text-transform: uppercase;
     }
 
+    .cd-table thead th:first-child {
+        border-top-left-radius: 16px;
+        border-bottom-left-radius: 16px;
+    }
+
+    .cd-table thead th:last-child {
+        border-top-right-radius: 16px;
+        border-bottom-right-radius: 16px;
+    }
+
     .cd-table tbody td,
     .cd-table tfoot td {
-        padding: 0.86rem 1rem;
-        border-color: var(--cd-border);
-        color: #4f4339;
-        background: #fffdf9;
+        padding: 0.92rem 1rem;
+        border: none;
+        color: #f8ead8;
+        background: rgba(20, 15, 12, 0.75);
         vertical-align: middle;
     }
 
+    .cd-table tbody td {
+        border-top: 1px solid rgba(234, 182, 118, 0.15);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+    }
+
+    .cd-table tbody td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-left-radius: 18px;
+        border-bottom-left-radius: 18px;
+    }
+
+    .cd-table tbody td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-top-right-radius: 18px;
+        border-bottom-right-radius: 18px;
+    }
+
     .cd-table tbody tr {
-        transition: background 0.2s ease, transform 0.2s ease;
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
     }
 
     .cd-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+        background: rgba(28, 21, 17, 0.86);
     }
 
     .cd-table tbody tr:hover {
-        transform: translateY(-1px);
+        transform: translateY(-2px);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.16);
     }
 
     .cd-total-row td {
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
+        background: linear-gradient(135deg, rgba(193, 119, 103, 0.44), rgba(234, 182, 118, 0.26));
         color: #ffffff;
         border-color: transparent;
     }
@@ -194,46 +279,70 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        min-width: 98px;
         min-height: 1.9rem;
-        padding: 0.34rem 0.72rem;
+        padding: 0.36rem 0.78rem;
         border-radius: 999px;
         font-size: 0.72rem;
         font-weight: 700;
         letter-spacing: 0.04em;
+        border: 1px solid transparent;
+        text-align: center;
         white-space: nowrap;
     }
 
     .cd-status-success {
-        background: rgba(111, 163, 111, 0.14);
-        color: var(--cd-success);
+        background: rgba(39, 174, 96, 0.16);
+        border-color: rgba(39, 174, 96, 0.24);
+        color: #6ec48c;
     }
 
     .cd-status-danger {
-        background: rgba(214, 106, 106, 0.14);
-        color: var(--cd-danger);
+        background: rgba(192, 57, 43, 0.16);
+        border-color: rgba(192, 57, 43, 0.24);
+        color: #ec8d86;
     }
 
-    .cd-status-warm {
-        background: rgba(200, 162, 122, 0.2);
-        color: var(--cd-secondary);
+    .cd-status-pending {
+        background: rgba(243, 156, 18, 0.14);
+        border-color: rgba(243, 156, 18, 0.22);
+        color: #f0b14c;
+    }
+
+    .cd-status-approved {
+        background: rgba(52, 152, 219, 0.14);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f0d3a4;
+    }
+
+    .cd-status-processing {
+        background: rgba(52, 152, 219, 0.14);
+        border-color: rgba(52, 152, 219, 0.22);
+        color: #8fc2eb;
     }
 
     .cd-status-muted {
-        background: var(--cd-soft);
-        color: var(--cd-primary);
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.08);
+        color: rgba(255, 245, 235, 0.72);
     }
 
     .cd-note-card,
     .cd-soft-card {
-        border: 1px solid var(--cd-border);
+        border: 1px solid rgba(234, 182, 118, 0.14);
         border-radius: 20px;
-        background: #f8f3eb;
-        box-shadow: var(--cd-shadow);
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 24px 52px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
     }
 
     .cd-note-card .cd-card-body,
     .cd-soft-card .cd-card-body {
-        color: #54483e;
+        color: #f8ead8;
     }
 
     .cd-state {
@@ -248,13 +357,13 @@
         height: 72px;
         margin-bottom: 0.85rem;
         border-radius: 20px;
-        background: rgba(200, 162, 122, 0.18);
+        background: rgba(234, 182, 118, 0.12);
         color: var(--cd-secondary);
         font-size: 1.9rem;
     }
 
     .cd-form-label {
-        color: var(--cd-primary);
+        color: #f6e3c6;
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -263,17 +372,28 @@
 
     .cd-form-control,
     .cd-form-select {
-        border: 1px solid var(--cd-border);
-        border-radius: 14px;
-        background: #ffffff;
-        color: #4f4339;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        border-radius: 16px;
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.82);
+        color: #fff7ef;
         box-shadow: none;
     }
 
     .cd-form-control:focus,
     .cd-form-select:focus {
-        border-color: var(--cd-secondary);
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        border-color: rgba(234, 182, 118, 0.5);
+        box-shadow: 0 0 0 0.22rem rgba(193, 119, 103, 0.12);
+    }
+
+    .cd-form-control::placeholder {
+        color: rgba(255, 245, 235, 0.46);
+    }
+
+    .cd-form-select option {
+        background: #1b1512;
+        color: #fff7ef;
     }
 
     .cd-btn,
@@ -295,67 +415,191 @@
     }
 
     .cd-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.22);
+        color: #fffaf2;
+        box-shadow:
+            0 16px 30px rgba(193, 119, 103, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .cd-btn:hover,
     .cd-btn:focus {
-        color: #ffffff;
+        color: #fffdf8;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cd-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        transform: translateY(-2px);
+        box-shadow:
+            0 22px 36px rgba(193, 119, 103, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
+        border-color: rgba(234, 182, 118, 0.26);
     }
 
     .cd-btn-secondary {
-        background: #e8dfd3;
-        border-color: #e0d6c8;
-        color: var(--cd-primary);
+        background: rgba(234, 182, 118, 0.09);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f2d6ad;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
     .cd-btn-secondary:hover,
     .cd-btn-secondary:focus {
-        color: var(--cd-primary);
+        color: #fff4e0;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cd-shadow);
+        transform: translateY(-2px);
+        border-color: rgba(234, 182, 118, 0.24);
+        background: rgba(234, 182, 118, 0.14);
+        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
     .cd-btn-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.3);
-        color: var(--cd-danger);
+        background: rgba(123, 33, 28, 0.18);
+        border-color: rgba(214, 106, 106, 0.24);
+        color: #ffb5ab;
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
     .cd-btn-danger:hover,
     .cd-btn-danger:focus {
-        color: var(--cd-danger);
+        color: #ffd4cd;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cd-shadow);
-        background: rgba(214, 106, 106, 0.18);
+        transform: translateY(-2px);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
+        background: rgba(145, 40, 33, 0.22);
+        border-color: rgba(214, 106, 106, 0.32);
     }
 
-    @@media (max-width: 575px) {
+    .cd-variant-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 1.9rem;
+        padding: 0.34rem 0.72rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.1);
+        color: #f3d7b0;
+        font-size: 0.72rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .cd-product-name {
+        color: #fff0de;
+        font-weight: 700;
+    }
+
+    .cd-total-highlight {
+        color: #ffffff;
+        font-size: 1.18rem;
+        font-weight: 800;
+    }
+
+    .cd-side-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .cd-admin-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+    }
+
+    .cd-back-link {
+        margin-top: 0.2rem;
+    }
+
+    @@media (max-width: 767.98px) {
         .cd-shell {
-            padding-top: 0.8rem;
+            padding-top: 1.35rem;
+            padding-bottom: 3rem;
         }
 
+        .cd-breadcrumb,
         .cd-card-body,
         .cd-card-header,
         .cd-soft-header {
-            padding-left: 0.9rem;
-            padding-right: 0.9rem;
+            padding-left: 1rem;
+            padding-right: 1rem;
         }
 
-        .cd-table thead th,
+        .cd-table,
+        .cd-table thead,
+        .cd-table tbody,
+        .cd-table tfoot,
+        .cd-table tr,
+        .cd-table td {
+            display: block;
+            width: 100%;
+        }
+
+        .cd-table {
+            border-spacing: 0;
+        }
+
+        .cd-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip: rect(0 0 0 0);
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
+
+        .cd-table tbody tr,
+        .cd-table tfoot tr {
+            margin-bottom: 1rem;
+            padding: 1rem;
+            border: 1px solid rgba(234, 182, 118, 0.15);
+            border-radius: 22px;
+            background: rgba(20, 15, 12, 0.78);
+            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+        }
+
         .cd-table tbody td,
         .cd-table tfoot td {
-            padding-left: 0.82rem;
-            padding-right: 0.82rem;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.45rem 0;
+            border: none !important;
+            border-radius: 0 !important;
+            background: transparent !important;
+            text-align: left !important;
+        }
+
+        .cd-table tbody td::before,
+        .cd-table tfoot td::before {
+            content: attr(data-label);
+            flex: 0 0 116px;
+            color: rgba(234, 182, 118, 0.84);
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .cd-total-row td {
+            background: transparent !important;
+            color: #ffffff !important;
+        }
+
+        .cd-state i {
+            width: 64px;
+            height: 64px;
+            font-size: 1.7rem;
+        }
+    }
+
+    @@media (max-width: 575px) {
+        .cd-admin-actions .cd-btn,
+        .cd-admin-actions .cd-btn-secondary,
+        .cd-admin-actions .cd-btn-danger {
+            width: 100%;
         }
     }
 </style>
@@ -419,27 +663,45 @@
                                     @foreach (var item in Model.Items)
                                     {
                                         <tr>
-                                            <td>@item.NomProduit</td>
-                                            <td>@(item.Taille ?? "-")</td>
-                                            <td>@(item.Couleur ?? "-")</td>
-                                            <td class="text-center">@item.Quantite</td>
-                                            <td class="text-end">@item.Prix.ToString("N2") DH</td>
-                                            <td class="text-end">@((item.Prix * item.Quantite).ToString("N2")) DH</td>
+                                            <td data-label="Produit"><span class="cd-product-name">@item.NomProduit</span></td>
+                                            <td data-label="Taille">
+                                                @if (!string.IsNullOrWhiteSpace(item.Taille))
+                                                {
+                                                    <span class="cd-variant-badge">@item.Taille</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="cd-status cd-status-muted">-</span>
+                                                }
+                                            </td>
+                                            <td data-label="Couleur">
+                                                @if (!string.IsNullOrWhiteSpace(item.Couleur))
+                                                {
+                                                    <span class="cd-variant-badge">@item.Couleur</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="cd-status cd-status-muted">-</span>
+                                                }
+                                            </td>
+                                            <td data-label="Quantite" class="text-center">@item.Quantite</td>
+                                            <td data-label="Prix" class="text-end">@item.Prix.ToString("N2") DH</td>
+                                            <td data-label="Total" class="text-end"><strong>@((item.Prix * item.Quantite).ToString("N2")) DH</strong></td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot>
                                     <tr>
-                                        <td colspan="5" class="text-end"><strong>Sous-total :</strong></td>
-                                        <td class="text-end">@Model.SousTotal.ToString("N2") DH</td>
+                                        <td colspan="5" class="text-end" data-label="Sous-total"><strong>Sous-total :</strong></td>
+                                        <td class="text-end" data-label="Montant">@Model.SousTotal.ToString("N2") DH</td>
                                     </tr>
                                     <tr>
-                                        <td colspan="5" class="text-end"><strong>Frais de livraison :</strong></td>
-                                        <td class="text-end">@Model.FraisLivraison.ToString("N2") DH</td>
+                                        <td colspan="5" class="text-end" data-label="Livraison"><strong>Frais de livraison :</strong></td>
+                                        <td class="text-end" data-label="Montant">@Model.FraisLivraison.ToString("N2") DH</td>
                                     </tr>
                                     <tr class="cd-total-row">
-                                        <td colspan="5" class="text-end"><strong>Total :</strong></td>
-                                        <td class="text-end"><strong>@Model.Total.ToString("N2") DH</strong></td>
+                                        <td colspan="5" class="text-end" data-label="Total final"><strong>Total :</strong></td>
+                                        <td class="text-end" data-label="Montant"><strong class="cd-total-highlight">@Model.Total.ToString("N2") DH</strong></td>
                                     </tr>
                                 </tfoot>
                             </table>
@@ -457,89 +719,91 @@
             </div>
 
             <div class="col-lg-4">
-                <div class="cd-card mb-4">
-                    <div class="cd-soft-header"><i class="bi bi-geo-alt"></i> Adresse de livraison</div>
-                    <div class="cd-card-body cd-meta">
-                        <p class="mb-1"><strong>@Model.NomClient</strong></p>
-                        <p class="mb-1">@Model.AdresseLivraison</p>
-                        <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
-                        @if (!string.IsNullOrEmpty(Model.TelephoneClient))
-                        {
-                            <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
-                        }
-                    </div>
-                </div>
-
-                @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
-                {
-                    <div class="cd-soft-card mb-4">
-                        <div class="cd-soft-header"><i class="bi bi-credit-card"></i> Paiement requis</div>
-                        <div class="cd-card-body">
-                            <p>Votre commande a ete approuvee. Veuillez proceder au paiement.</p>
-                            <a href="/Commandes/ChoosePayment/@Model.Id" class="cd-btn w-100">
-                                <i class="bi bi-credit-card-2-front"></i> Payer maintenant
-                            </a>
-                        </div>
-                    </div>
-                }
-
-                @if (Model.Statut == "EnAttente")
-                {
-                    <div class="cd-soft-card mb-4">
-                        <div class="cd-card-body cd-state">
-                            <i class="bi bi-hourglass-split"></i>
-                            <p class="mb-0">Votre commande est en attente de validation par notre equipe.</p>
-                        </div>
-                    </div>
-                }
-
-                @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
-                {
-                    <div class="cd-soft-card mb-4">
-                        <div class="cd-soft-header"><i class="bi bi-gear"></i> Actions Admin</div>
-                        <div class="cd-card-body">
-                            @if (Model.Statut == "EnAttente")
+                <div class="cd-side-stack">
+                    <div class="cd-card">
+                        <div class="cd-soft-header"><i class="bi bi-geo-alt"></i> Adresse de livraison</div>
+                        <div class="cd-card-body cd-meta">
+                            <p class="mb-1"><strong>@Model.NomClient</strong></p>
+                            <p class="mb-1">@Model.AdresseLivraison</p>
+                            <p class="mb-1">@Model.CodePostalLivraison @Model.VilleLivraison</p>
+                            @if (!string.IsNullOrEmpty(Model.TelephoneClient))
                             {
-                                <form asp-action="Approve" asp-route-id="@Model.Id" method="post" class="mb-2">
-                                    @Html.AntiForgeryToken()
-                                    <button type="submit" class="cd-btn w-100">
-                                        <i class="bi bi-check-lg"></i> Approuver
-                                    </button>
-                                </form>
-                                <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <input type="text" name="motif" class="form-control cd-form-control mb-2" placeholder="Motif du refus">
-                                    <button type="submit" class="cd-btn-danger w-100">
-                                        <i class="bi bi-x-lg"></i> Refuser
-                                    </button>
-                                </form>
+                                <p class="mb-0"><i class="bi bi-telephone"></i> @Model.TelephoneClient</p>
                             }
-                            else
-                            {
-                                <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <label class="form-label cd-form-label">Changer le statut</label>
-                                    <select name="statut" class="form-select cd-form-select mb-2">
-                                        <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation" ? "selected" : null)">En preparation</option>
-                                        <option value="Expediee" selected="@(Model.Statut == "Expediee" ? "selected" : null)">Expediee</option>
-                                        <option value="Livree" selected="@(Model.Statut == "Livree" ? "selected" : null)">Livree</option>
-                                        <option value="Annulee" selected="@(Model.Statut == "Annulee" ? "selected" : null)">Annulee</option>
-                                    </select>
-                                    <button type="submit" class="cd-btn w-100">
-                                        <i class="bi bi-arrow-repeat"></i> Mettre a jour
-                                    </button>
-                                </form>
-                                <a href="/Commandes/ManageLivraison/@Model.Id" class="cd-btn-secondary w-100 mt-2">
-                                    <i class="bi bi-truck"></i> Gerer la livraison
+                        </div>
+                    </div>
+
+                    @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
+                    {
+                        <div class="cd-soft-card">
+                            <div class="cd-soft-header"><i class="bi bi-credit-card"></i> Paiement requis</div>
+                            <div class="cd-card-body">
+                                <p>Votre commande a ete approuvee. Veuillez proceder au paiement.</p>
+                                <a href="/Commandes/ChoosePayment/@Model.Id" class="cd-btn w-100">
+                                    <i class="bi bi-credit-card-2-front"></i> Payer maintenant
                                 </a>
-                            }
+                            </div>
                         </div>
-                    </div>
-                }
+                    }
 
-                <a href="/Commandes" class="cd-btn-secondary w-100">
-                    <i class="bi bi-arrow-left"></i> Retour aux commandes
-                </a>
+                    @if (Model.Statut == "EnAttente")
+                    {
+                        <div class="cd-soft-card">
+                            <div class="cd-card-body cd-state">
+                                <i class="bi bi-hourglass-split"></i>
+                                <p class="mb-0">Votre commande est en attente de validation par notre equipe.</p>
+                            </div>
+                        </div>
+                    }
+
+                    @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
+                    {
+                        <div class="cd-soft-card">
+                            <div class="cd-soft-header"><i class="bi bi-gear"></i> Actions Admin</div>
+                            <div class="cd-card-body cd-admin-actions">
+                                @if (Model.Statut == "EnAttente")
+                                {
+                                    <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="cd-btn w-100">
+                                            <i class="bi bi-check-lg"></i> Approuver
+                                        </button>
+                                    </form>
+                                    <form asp-action="Reject" asp-route-id="@Model.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="text" name="motif" class="form-control cd-form-control mb-2" placeholder="Motif du refus">
+                                        <button type="submit" class="cd-btn-danger w-100">
+                                            <i class="bi bi-x-lg"></i> Refuser
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <label class="form-label cd-form-label">Changer le statut</label>
+                                        <select name="statut" class="form-select cd-form-select mb-2">
+                                            <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation" ? "selected" : null)">En preparation</option>
+                                            <option value="Expediee" selected="@(Model.Statut == "Expediee" ? "selected" : null)">Expediee</option>
+                                            <option value="Livree" selected="@(Model.Statut == "Livree" ? "selected" : null)">Livree</option>
+                                            <option value="Annulee" selected="@(Model.Statut == "Annulee" ? "selected" : null)">Annulee</option>
+                                        </select>
+                                        <button type="submit" class="cd-btn w-100">
+                                            <i class="bi bi-arrow-repeat"></i> Mettre a jour
+                                        </button>
+                                    </form>
+                                    <a href="/Commandes/ManageLivraison/@Model.Id" class="cd-btn-secondary w-100">
+                                        <i class="bi bi-truck"></i> Gerer la livraison
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    <a href="/Commandes" class="cd-btn-secondary w-100 cd-back-link">
+                        <i class="bi bi-arrow-left"></i> Retour aux commandes
+                    </a>
+                </div>
             </div>
         </div>
     </div>

@@ -5,49 +5,177 @@
 
 <style>
     .cp-page {
-        --cp-primary: #6b4a2f;
-        --cp-secondary: #8b6b4c;
-        --cp-bg: #f5f1ea;
-        --cp-accent: #c8a27a;
-        --cp-success: #6fa36f;
-        --cp-danger: #d66a6a;
-        --cp-border: #e0d6c8;
-        --cp-soft: #e8dfd3;
-        --cp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--cp-bg);
+        --cp-primary: #f8ead8;
+        --cp-secondary: #eab676;
+        --cp-bg: #0c0a09;
+        --cp-accent: #c17767;
+        --cp-success: #87c38f;
+        --cp-danger: #e88f86;
+        --cp-border: rgba(234, 182, 118, 0.16);
+        --cp-soft: rgba(255, 255, 255, 0.04);
+        --cp-shadow: 0 22px 48px rgba(0, 0, 0, 0.3);
+        position: relative;
+        overflow: hidden;
+        min-height: calc(100vh - 120px);
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
+            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
         color: var(--cp-primary);
+    }
+
+    .cp-page::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
+            linear-gradient(300deg, rgba(255, 255, 255, 0.016), transparent 20%);
+        pointer-events: none;
     }
 
     .cp-shell {
-        padding: 1rem 0 1.25rem;
+        position: relative;
+        z-index: 1;
+        padding: 2rem 0 3.6rem;
+    }
+
+    .cp-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.9fr);
+        gap: 1.35rem;
+        align-items: stretch;
+        margin-bottom: 1.25rem;
+        padding: 1.55rem;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 30px;
+        background:
+            linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
+            rgba(12, 10, 9, 0.88);
+        box-shadow:
+            0 28px 62px rgba(0, 0, 0, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+        backdrop-filter: blur(24px);
+    }
+
+    .cp-hero-main {
+        min-width: 0;
+    }
+
+    .cp-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.48rem;
+        margin-bottom: 0.72rem;
+        color: rgba(234, 182, 118, 0.84);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+    }
+
+    .cp-kicker::before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.92;
     }
 
     .cp-title {
-        margin: 0 0 1rem;
-        color: var(--cp-primary);
-        font-size: clamp(1.9rem, 3vw, 2.45rem);
+        margin: 0;
+        color: #fdf2e0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2.1rem, 3.8vw, 3.2rem);
         font-weight: 800;
-        letter-spacing: 0.01em;
+        line-height: 1.04;
+        letter-spacing: 0.02em;
     }
 
     .cp-title i {
-        margin-right: 0.45rem;
-        color: var(--cp-accent);
+        margin-right: 0.55rem;
+        color: var(--cp-secondary);
+    }
+
+    .cp-subtitle {
+        max-width: 64ch;
+        margin: 0.95rem 0 0;
+        color: rgba(255, 245, 235, 0.78);
+        font-size: 0.98rem;
+        line-height: 1.8;
+    }
+
+    .cp-hero-side {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.2rem 1.25rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.035);
+    }
+
+    .cp-hero-note {
+        color: rgba(234, 182, 118, 0.8);
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .cp-hero-side strong {
+        display: block;
+        margin-top: 0.55rem;
+        color: #fff4e6;
+        font-size: 1.06rem;
+        line-height: 1.55;
+        font-weight: 700;
+    }
+
+    .cp-hero-side p {
+        margin: 0;
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.92rem;
+        line-height: 1.65;
+    }
+
+    .cp-hero-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+    }
+
+    .cp-hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.42rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.08);
+        color: #f6dfbc;
+        font-size: 0.78rem;
+        font-weight: 700;
     }
 
     .cp-alert {
-        margin-bottom: 1rem;
-        padding: 0.95rem 1rem;
-        border: 1px solid var(--cp-border);
-        border-radius: 18px;
-        background: #fffdf9;
-        box-shadow: var(--cp-shadow);
-        color: #5a4b40;
+        margin-bottom: 1.05rem;
+        padding: 1rem 1.05rem;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 20px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.86), rgba(15, 11, 10, 0.8)),
+            rgba(12, 10, 9, 0.78);
+        box-shadow:
+            0 18px 40px rgba(0, 0, 0, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.035);
+        color: rgba(255, 245, 235, 0.8);
     }
 
     .cp-alert strong,
     .cp-alert i {
-        color: var(--cp-primary);
+        color: #fff0de;
     }
 
     .cp-grid {
@@ -57,18 +185,25 @@
 
     .cp-card {
         height: 100%;
-        border: 1px solid var(--cp-border);
-        border-radius: 22px;
-        background: #ffffff;
-        box-shadow: var(--cp-shadow);
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 24px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 28px 60px rgba(0, 0, 0, 0.3),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
         overflow: hidden;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .cp-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
-        border-color: var(--cp-accent);
+        transform: translateY(-4px);
+        box-shadow:
+            0 34px 70px rgba(0, 0, 0, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.2);
     }
 
     .cp-card-header {
@@ -76,29 +211,38 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.95rem 1rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        padding: 1rem 1.05rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background:
+            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
+            rgba(255, 255, 255, 0.02);
+        color: #fff9f0;
     }
 
     .cp-card-header strong {
-        font-size: 0.95rem;
-        letter-spacing: 0.04em;
+        color: #fff3e1;
+        font-size: 0.98rem;
+        letter-spacing: 0.05em;
+    }
+
+    .cp-card-header span {
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.82rem;
     }
 
     .cp-card-body {
-        padding: 1rem;
+        padding: 1.1rem;
     }
 
     .cp-card-footer {
-        padding: 0.95rem 1rem 1rem;
-        border-top: 1px solid var(--cp-border);
-        background: #fffaf4;
+        padding: 1rem 1.05rem 1.05rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.025);
     }
 
     .cp-section-title {
         margin: 0 0 0.55rem;
-        color: var(--cp-primary);
+        color: rgba(234, 182, 118, 0.84);
         font-size: 0.83rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -106,12 +250,12 @@
     }
 
     .cp-text-muted {
-        color: #7a6a5f;
+        color: rgba(255, 245, 235, 0.62);
     }
 
     .cp-lines p {
         margin-bottom: 0.35rem;
-        color: #54483e;
+        color: #f8ead8;
     }
 
     .cp-item-list {
@@ -128,16 +272,23 @@
         align-items: stretch;
         justify-content: space-between;
         gap: 0.75rem;
-        padding: 0.9rem;
-        border: 1px solid var(--cp-border);
-        border-radius: 14px;
-        background: #fffdf9;
+        padding: 0.95rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 18px;
+        background:
+            linear-gradient(145deg, rgba(31, 24, 20, 0.94), rgba(18, 14, 12, 0.88));
         transition: all 0.2s ease;
     }
 
     .cp-item-card:hover {
-        border-color: var(--cp-accent);
-        background: rgba(200, 162, 122, 0.03);
+        border-color: rgba(234, 182, 118, 0.2);
+        background:
+            linear-gradient(145deg, rgba(36, 27, 23, 0.96), rgba(20, 15, 12, 0.92));
+    }
+
+    .cp-item-card-more {
+        background: rgba(255, 255, 255, 0.03);
+        opacity: 0.88;
     }
 
     .cp-item-info {
@@ -150,7 +301,7 @@
     .cp-item-name {
         font-size: 0.9rem;
         font-weight: 700;
-        color: var(--cp-primary);
+        color: #fff0de;
         line-height: 1.3;
     }
 
@@ -165,23 +316,24 @@
         display: inline-flex;
         align-items: center;
         gap: 0.25rem;
-        padding: 0.25rem 0.6rem;
-        border-radius: 12px;
-        background: rgba(107, 74, 47, 0.08);
-        color: var(--cp-primary);
+        padding: 0.3rem 0.66rem;
+        border-radius: 999px;
+        background: rgba(234, 182, 118, 0.1);
+        color: #f3d7b0;
         font-size: 0.75rem;
-        font-weight: 600;
+        font-weight: 700;
         white-space: nowrap;
-        border: 0.5px solid rgba(107, 74, 47, 0.2);
+        border: 1px solid rgba(234, 182, 118, 0.14);
     }
 
     .cp-badge-variant i {
-        font-size: 0.65rem;
+        color: #eab676;
+        font-size: 0.68rem;
     }
 
     .cp-item-quantity {
         font-size: 0.8rem;
-        color: #7a6a5f;
+        color: rgba(255, 245, 235, 0.68);
     }
 
     .cp-item-prices {
@@ -195,13 +347,13 @@
 
     .cp-item-unit-price {
         font-size: 0.75rem;
-        color: #9a8570;
+        color: rgba(255, 245, 235, 0.52);
     }
 
     .cp-item-total {
-        font-size: 0.95rem;
+        font-size: 1rem;
         font-weight: 700;
-        color: var(--cp-primary);
+        color: #ffffff;
     }
 
     .cp-summary {
@@ -209,22 +361,24 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.75rem;
-        margin-top: 0.95rem;
-        padding-top: 0.9rem;
-        border-top: 1px solid var(--cp-border);
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.12);
+        color: rgba(255, 245, 235, 0.76);
     }
 
     .cp-summary strong {
-        color: var(--cp-primary);
+        color: #ffffff;
+        font-size: 1.18rem;
     }
 
     .cp-note {
-        margin-top: 0.95rem;
-        padding: 0.8rem 0.9rem;
-        border: 1px solid var(--cp-border);
-        border-radius: 16px;
-        background: #f8f3eb;
-        color: #5c4d42;
+        margin-top: 1rem;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.04);
+        color: rgba(255, 245, 235, 0.8);
     }
 
     .cp-btn,
@@ -235,7 +389,7 @@
         justify-content: center;
         gap: 0.45rem;
         min-height: 2.6rem;
-        padding: 0.66rem 0.95rem;
+        padding: 0.72rem 1rem;
         border-radius: 999px;
         border: 1px solid transparent;
         font-size: 0.82rem;
@@ -246,96 +400,176 @@
     }
 
     .cp-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
+        border-color: rgba(234, 182, 118, 0.22);
+        color: #fffaf2;
+        box-shadow:
+            0 16px 30px rgba(193, 119, 103, 0.22),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     .cp-btn:hover,
     .cp-btn:focus {
-        color: #ffffff;
+        color: #fffdf8;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cp-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        transform: translateY(-2px);
+        box-shadow:
+            0 22px 36px rgba(193, 119, 103, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
+        border-color: rgba(234, 182, 118, 0.26);
     }
 
     .cp-btn-secondary {
-        background: #e8dfd3;
-        border-color: #e0d6c8;
-        color: var(--cp-primary);
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(234, 182, 118, 0.16);
+        color: #f8ead8;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
     .cp-btn-secondary:hover,
     .cp-btn-secondary:focus {
-        color: var(--cp-primary);
+        color: #fff4e7;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cp-shadow);
+        transform: translateY(-2px);
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(234, 182, 118, 0.24);
     }
 
     .cp-btn-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.3);
-        color: var(--cp-danger);
+        background: rgba(123, 33, 28, 0.18);
+        border-color: rgba(214, 106, 106, 0.24);
+        color: #ffb5ab;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
     .cp-btn-danger:hover,
     .cp-btn-danger:focus {
-        color: var(--cp-danger);
+        color: #ffd4cd;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--cp-shadow);
-        background: rgba(214, 106, 106, 0.18);
+        transform: translateY(-2px);
+        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
+        background: rgba(145, 40, 33, 0.22);
+        border-color: rgba(214, 106, 106, 0.32);
     }
 
     .cp-modal .modal-content {
-        border: 1px solid var(--cp-border);
+        border: 1px solid rgba(234, 182, 118, 0.14);
         border-radius: 22px;
-        background: #fffdf9;
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.1);
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.96), rgba(16, 12, 10, 0.92)),
+            rgba(12, 10, 9, 0.92);
+        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
+        color: #f8ead8;
     }
 
     .cp-modal .modal-header {
-        border-bottom: 1px solid var(--cp-border);
-        background: #f8f3eb;
-        color: var(--cp-primary);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: #fff2e0;
     }
 
     .cp-modal .modal-footer {
-        border-top: 1px solid var(--cp-border);
-        background: #fffaf4;
+        border-top: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.03);
     }
 
     .cp-modal .form-label {
-        color: var(--cp-primary);
+        color: #f6e3c6;
         font-weight: 700;
     }
 
     .cp-modal .form-control {
-        border: 1px solid var(--cp-border);
-        border-radius: 14px;
-        background: #ffffff;
-        color: #4f4339;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        border-radius: 16px;
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
+            rgba(24, 18, 15, 0.82);
+        color: #fff7ef;
         box-shadow: none;
     }
 
     .cp-modal .form-control:focus {
-        border-color: var(--cp-secondary);
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        border-color: rgba(234, 182, 118, 0.5);
+        box-shadow: 0 0 0 0.22rem rgba(193, 119, 103, 0.12);
+    }
+
+    .cp-modal .form-control::placeholder {
+        color: rgba(255, 245, 235, 0.46);
+    }
+
+    .cp-modal .btn-close {
+        filter: invert(1) sepia(12%) saturate(550%) hue-rotate(337deg) brightness(105%);
+        opacity: 0.78;
+    }
+
+    .cp-footer-link {
+        margin-top: 1.1rem;
+    }
+
+    @@media (max-width: 991.98px) {
+        .cp-hero {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .cp-card-header,
+        .cp-item-card {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .cp-item-prices {
+            width: 100%;
+            align-items: flex-start;
+            text-align: left;
+        }
     }
 
     @@media (max-width: 575px) {
         .cp-shell {
-            padding-top: 0.8rem;
+            padding-top: 1.2rem;
+            padding-bottom: 3rem;
+        }
+
+        .cp-hero,
+        .cp-alert,
+        .cp-card-body,
+        .cp-card-header,
+        .cp-card-footer {
+            padding-left: 1rem;
+            padding-right: 1rem;
         }
     }
 </style>
 
 <div class="cp-page">
     <div class="container cp-shell">
-        <h1 class="cp-title"><i class="bi bi-hourglass-split"></i>Commandes en attente de validation</h1>
+        <section class="cp-hero">
+            <div class="cp-hero-main">
+                <span class="cp-kicker">Validation admin</span>
+                <h1 class="cp-title"><i class="bi bi-hourglass-split"></i>Commandes en attente de validation</h1>
+                <p class="cp-subtitle">
+                    Analysez rapidement chaque commande, verifiez les variantes couleur/taille et confirmez
+                    les approbations dans une interface plus premium, plus lisible et plus coherente avec
+                    l'univers Maison Cuir.
+                </p>
+            </div>
+
+            <aside class="cp-hero-side">
+                <div>
+                    <span class="cp-hero-note">Traitement premium</span>
+                    <strong>Chaque approbation conserve votre logique de stock et de validation existante.</strong>
+                </div>
+                <div class="cp-hero-tags">
+                    <span class="cp-hero-tag"><i class="bi bi-box-seam"></i> Variantes visibles</span>
+                    <span class="cp-hero-tag"><i class="bi bi-shield-check"></i> Validation admin</span>
+                    <span class="cp-hero-tag"><i class="bi bi-lightning-charge"></i> Traitement rapide</span>
+                </div>
+                <p>Les decisions restent immediates, avec la meme logique d'approbation et de refus.</p>
+            </aside>
+        </section>
 
         @if (Model == null || !Model.Any())
         {
@@ -415,7 +649,7 @@
                                     }
                                     @if (commande.Items.Count > 3)
                                     {
-                                        <div class="cp-item-card" style="background: rgba(107, 74, 47, 0.04); opacity: 0.8;">
+                                        <div class="cp-item-card cp-item-card-more">
                                             <div class="cp-item-info">
                                                 <div class="cp-item-name">... et @(commande.Items.Count - 3) autre(s) article(s)</div>
                                             </div>
@@ -483,7 +717,7 @@
             </div>
         }
 
-        <a href="/Commandes/All" class="cp-btn-secondary mt-3">
+        <a href="/Commandes/All" class="cp-btn-secondary cp-footer-link">
             <i class="bi bi-arrow-left"></i> Toutes les commandes
         </a>
     </div>

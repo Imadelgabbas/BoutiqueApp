@@ -4,102 +4,679 @@
     var commandes = ViewBag.Commandes as List<BoutiqueApp.Models.Commande>;
 }
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-lg-8">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0"><i class="bi bi-headset me-2"></i>Créer un Ticket de Support</h4>
+<style>
+    .support-create-page {
+        position: relative;
+        min-height: calc(100vh - 120px);
+        padding: 2.5rem 0 4rem;
+        background:
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.18), transparent 34%),
+            radial-gradient(circle at 85% 12%, rgba(234, 182, 118, 0.12), transparent 24%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
+        color: #fefae0;
+        overflow: hidden;
+    }
+
+    .support-create-page::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+            linear-gradient(125deg, rgba(255, 255, 255, 0.02), transparent 28%),
+            linear-gradient(300deg, rgba(255, 255, 255, 0.015), transparent 24%);
+        pointer-events: none;
+    }
+
+    .support-create-shell {
+        position: relative;
+        z-index: 1;
+        width: min(1180px, calc(100% - 2rem));
+        margin: 0 auto;
+    }
+
+    .support-create-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.85fr);
+        gap: 1.5rem;
+        align-items: stretch;
+        margin-bottom: 1.5rem;
+        padding: 1.7rem;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        border-radius: 28px;
+        background:
+            linear-gradient(135deg, rgba(28, 22, 18, 0.92), rgba(17, 13, 11, 0.86)),
+            rgba(12, 10, 9, 0.86);
+        box-shadow:
+            0 28px 60px rgba(0, 0, 0, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        backdrop-filter: blur(24px);
+    }
+
+    .support-create-hero-main {
+        display: flex;
+        gap: 1.25rem;
+        align-items: flex-start;
+    }
+
+    .support-create-hero-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 78px;
+        height: 78px;
+        flex-shrink: 0;
+        border-radius: 24px;
+        border: 1px solid rgba(234, 182, 118, 0.24);
+        background:
+            radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), transparent 48%),
+            linear-gradient(145deg, rgba(193, 119, 103, 0.96), rgba(234, 182, 118, 0.82));
+        color: #fff8ee;
+        box-shadow:
+            0 16px 30px rgba(193, 119, 103, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        font-size: 2rem;
+    }
+
+    .support-create-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.7rem;
+        color: rgba(234, 182, 118, 0.84);
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+    }
+
+    .support-create-kicker::before {
+        content: "";
+        width: 26px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.9;
+    }
+
+    .support-create-hero h1 {
+        margin: 0;
+        color: #fdf2e0;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(2.1rem, 4vw, 3.3rem);
+        line-height: 1.02;
+        letter-spacing: 0.02em;
+    }
+
+    .support-create-hero p {
+        max-width: 62ch;
+        margin: 0.95rem 0 0;
+        color: rgba(255, 245, 235, 0.78);
+        font-size: 1rem;
+        line-height: 1.75;
+    }
+
+    .support-create-hero-aside {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1.2rem 1.25rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.035);
+    }
+
+    .support-create-hero-aside-label {
+        color: rgba(234, 182, 118, 0.78);
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .support-create-hero-aside strong {
+        display: block;
+        margin-top: 0.55rem;
+        color: #fef3e3;
+        font-size: 1.06rem;
+        line-height: 1.55;
+        font-weight: 600;
+    }
+
+    .support-create-hero-aside p {
+        margin: 0;
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.94rem;
+        line-height: 1.7;
+    }
+
+    .support-create-info-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .support-create-info-card {
+        position: relative;
+        overflow: hidden;
+        padding: 1.2rem 1.25rem;
+        border-radius: 22px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background:
+            linear-gradient(160deg, rgba(28, 22, 18, 0.88), rgba(17, 13, 11, 0.78)),
+            rgba(12, 10, 9, 0.82);
+        box-shadow:
+            0 18px 40px rgba(0, 0, 0, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
+        transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .support-create-info-card::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(234, 182, 118, 0.5), transparent);
+        opacity: 0.7;
+    }
+
+    .support-create-info-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(234, 182, 118, 0.2);
+        box-shadow:
+            0 24px 48px rgba(0, 0, 0, 0.3),
+            0 0 0 1px rgba(234, 182, 118, 0.04);
+    }
+
+    .support-create-info-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 0.85rem;
+    }
+
+    .support-create-info-title {
+        color: rgba(255, 245, 235, 0.76);
+        font-size: 0.82rem;
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+    }
+
+    .support-create-info-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 16px;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.09);
+        color: #eab676;
+        font-size: 1.1rem;
+    }
+
+    .support-create-info-value {
+        display: block;
+        color: #fff4e5;
+        font-size: 1.38rem;
+        font-weight: 700;
+        line-height: 1.1;
+    }
+
+    .support-create-info-card p {
+        margin: 0.55rem 0 0;
+        color: rgba(255, 245, 235, 0.7);
+        font-size: 0.95rem;
+        line-height: 1.65;
+    }
+
+    .support-create-form-card {
+        padding: 1.85rem;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        border-radius: 28px;
+        background:
+            linear-gradient(145deg, rgba(26, 20, 17, 0.94), rgba(15, 11, 10, 0.88)),
+            rgba(12, 10, 9, 0.9);
+        box-shadow:
+            0 32px 70px rgba(0, 0, 0, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+        backdrop-filter: blur(20px);
+    }
+
+    .support-create-form-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+        align-items: flex-end;
+        padding-bottom: 1.25rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+    }
+
+    .support-create-form-header h2 {
+        margin: 0;
+        color: #fdf1df;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(1.75rem, 2.8vw, 2.35rem);
+        line-height: 1.1;
+    }
+
+    .support-create-form-header p {
+        max-width: 420px;
+        margin: 0;
+        color: rgba(255, 245, 235, 0.7);
+        font-size: 0.95rem;
+        line-height: 1.7;
+        text-align: right;
+    }
+
+    .support-create-alert {
+        margin-bottom: 1.35rem;
+        padding: 1rem 1.05rem;
+        border: 1px solid rgba(220, 94, 72, 0.22);
+        border-radius: 18px;
+        background: rgba(103, 34, 24, 0.18);
+        color: #ffe2db;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .support-create-alert strong {
+        color: #fff0eb;
+        font-weight: 700;
+    }
+
+    .support-create-alert ul {
+        margin: 0.7rem 0 0;
+        padding-left: 1.25rem;
+    }
+
+    .support-create-form .row {
+        --bs-gutter-x: 1.2rem;
+    }
+
+    .support-create-field {
+        margin-bottom: 1.25rem;
+    }
+
+    .support-create-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.7rem;
+        color: #f7ead7;
+        font-size: 0.84rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .support-create-label i {
+        color: #eab676;
+        font-size: 0.92rem;
+    }
+
+    .support-create-control {
+        width: 100%;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        border-radius: 18px;
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.015)),
+            rgba(24, 18, 15, 0.82);
+        color: #fef8ef;
+        padding: 0.92rem 1.05rem;
+        font-size: 0.98rem;
+        line-height: 1.5;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .support-create-control::placeholder {
+        color: rgba(255, 245, 235, 0.46);
+    }
+
+    .support-create-control:focus {
+        outline: none;
+        border-color: rgba(234, 182, 118, 0.56);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)),
+            rgba(28, 21, 18, 0.92);
+        box-shadow:
+            0 0 0 4px rgba(193, 119, 103, 0.12),
+            0 14px 28px rgba(0, 0, 0, 0.18);
+        color: #fffaf1;
+    }
+
+    .support-create-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        padding-right: 3rem;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' stroke='%23eab676' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 14px 14px;
+        cursor: pointer;
+    }
+
+    .support-create-select option {
+        background: #1a1411;
+        color: #fef8ef;
+    }
+
+    .support-create-textarea {
+        min-height: 180px;
+        resize: vertical;
+    }
+
+    .support-create-form .text-danger,
+    .support-create-form .field-validation-error {
+        display: block;
+        margin-top: 0.5rem;
+        color: #ffb2a6 !important;
+        font-size: 0.86rem;
+    }
+
+    .support-create-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 0.5rem;
+        padding-top: 0.55rem;
+    }
+
+    .support-create-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        min-height: 54px;
+        padding: 0.9rem 1.6rem;
+        border-radius: 999px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-decoration: none;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .support-create-btn:hover {
+        transform: translateY(-2px);
+    }
+
+    .support-create-btn-secondary {
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background: rgba(255, 255, 255, 0.04);
+        color: #f8ead8;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    .support-create-btn-secondary:hover {
+        border-color: rgba(234, 182, 118, 0.28);
+        color: #fff1df;
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.24);
+    }
+
+    .support-create-btn-primary {
+        border: 1px solid rgba(234, 182, 118, 0.26);
+        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
+        color: #fffaf1;
+        box-shadow:
+            0 18px 34px rgba(193, 119, 103, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .support-create-btn-primary:hover {
+        color: #fffdf8;
+        box-shadow:
+            0 22px 40px rgba(193, 119, 103, 0.34),
+            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    @@media (max-width: 991.98px) {
+        .support-create-page {
+            padding-top: 2rem;
+        }
+
+        .support-create-hero {
+            grid-template-columns: 1fr;
+        }
+
+        .support-create-form-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .support-create-form-header p {
+            max-width: none;
+            text-align: left;
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .support-create-shell {
+            width: min(100%, calc(100% - 1.25rem));
+        }
+
+        .support-create-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .support-create-form-card,
+        .support-create-hero {
+            padding: 1.3rem;
+            border-radius: 24px;
+        }
+
+        .support-create-hero-main {
+            flex-direction: column;
+        }
+
+        .support-create-hero-icon {
+            width: 70px;
+            height: 70px;
+            border-radius: 22px;
+            font-size: 1.8rem;
+        }
+    }
+
+    @@media (max-width: 639.98px) {
+        .support-create-page {
+            padding-bottom: 3rem;
+        }
+
+        .support-create-actions {
+            flex-direction: column-reverse;
+            align-items: stretch;
+        }
+
+        .support-create-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="support-create-page">
+    <div class="support-create-shell">
+        <section class="support-create-hero">
+            <div class="support-create-hero-main">
+                <div class="support-create-hero-icon">
+                    <i class="bi bi-headset"></i>
                 </div>
-                <div class="card-body">
-                    @if (!ViewData.ModelState.IsValid)
-                    {
-                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                            <i class="bi bi-exclamation-circle me-2"></i>
-                            <strong>Erreurs de validation:</strong>
-                            <ul class="mb-0 mt-2">
-                                @foreach (var modelState in ViewData.ModelState.Values)
-                                {
-                                    foreach (var error in modelState.Errors)
-                                    {
-                                        <li>@error.ErrorMessage</li>
-                                    }
-                                }
-                            </ul>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                        </div>
-                    }
-
-                    <form asp-action="Create" method="post">
-                        @Html.AntiForgeryToken()
-
-                        <div class="mb-3">
-                            <label class="form-label">Sujet *</label>
-                            <input asp-for="Sujet" class="form-control" required placeholder="Décrivez brièvement votre demande" />
-                            <span asp-validation-for="Sujet" class="text-danger"></span>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Type de demande *</label>
-                                <select asp-for="Type" class="form-select" required>
-                                    <option value="">-- Sélectionner --</option>
-                                    <option value="Question">Question</option>
-                                    <option value="Annulation">Demande d'annulation</option>
-                                    <option value="Retour">Demande de retour</option>
-                                    <option value="Echange">Demande d'échange</option>
-                                    <option value="Remboursement">Demande de remboursement</option>
-                                    <option value="Reclamation">Réclamation</option>
-                                    <option value="Autre">Autre</option>
-                                </select>
-                                <span asp-validation-for="Type" class="text-danger"></span>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Priorité</label>
-                                <select asp-for="Priorite" class="form-select">
-                                    <option value="Basse">Basse</option>
-                                    <option value="Normal" selected>Normal</option>
-                                    <option value="Haute">Haute</option>
-                                    <option value="Urgente">Urgente</option>
-                                </select>
-                                <span asp-validation-for="Priorite" class="text-danger"></span>
-                            </div>
-                        </div>
-
-                        @if (commandes != null && commandes.Any())
-                        {
-                            <div class="mb-3">
-                                <label class="form-label">Commande concernée (optionnel)</label>
-                                <select asp-for="CommandeId" class="form-select">
-                                    <option value="">-- Aucune commande --</option>
-                                    @foreach (var commande in commandes)
-                                    {
-                                        <option value="@commande.Id">#@commande.NumeroCommande - @commande.Total.ToString("N2") DH (@commande.DateCommande.ToString("dd/MM/yyyy"))</option>
-                                    }
-                                </select>
-                            </div>
-                        }
-
-                        <div class="mb-3">
-                            <label class="form-label">Description détaillée *</label>
-                            <textarea asp-for="Description" class="form-control" rows="5" required placeholder="Décrivez votre problème ou demande en détail..."></textarea>
-                            <span asp-validation-for="Description" class="text-danger"></span>
-                        </div>
-
-                        @* Hidden field for UserId *@
-                        <input type="hidden" asp-for="UserId" />
-
-                        <div class="d-flex justify-content-between">
-                            <a href="/SupportTicket" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left me-2"></i>Retour
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-send me-2"></i>Envoyer le Ticket
-                            </button>
-                        </div>
-                    </form>
+                <div>
+                    <span class="support-create-kicker">Support Maison Cuir</span>
+                    <h1>Créer un Ticket de Support</h1>
+                    <p>
+                        Décrivez votre besoin en quelques instants pour permettre à notre équipe de vous répondre
+                        avec précision, selon la priorité et le type de demande choisis.
+                    </p>
                 </div>
             </div>
-        </div>
+
+            <aside class="support-create-hero-aside">
+                <div>
+                    <span class="support-create-hero-aside-label">Accompagnement premium</span>
+                    <strong>Une prise en charge claire, élégante et suivie jusqu'à la résolution.</strong>
+                </div>
+                <p>
+                    Votre ticket reste centralisé dans votre espace afin de suivre facilement les réponses et
+                    l'évolution de la demande.
+                </p>
+            </aside>
+        </section>
+
+        <section class="support-create-info-grid" aria-label="Informations rapides">
+            <article class="support-create-info-card">
+                <div class="support-create-info-top">
+                    <span class="support-create-info-title">Temps moyen de réponse</span>
+                    <span class="support-create-info-icon"><i class="bi bi-clock-history"></i></span>
+                </div>
+                <span class="support-create-info-value">24h</span>
+                <p>Notre équipe support revient généralement vers vous sous un jour ouvré.</p>
+            </article>
+
+            <article class="support-create-info-card">
+                <div class="support-create-info-top">
+                    <span class="support-create-info-title">Tickets ouverts</span>
+                    <span class="support-create-info-icon"><i class="bi bi-envelope-open-heart"></i></span>
+                </div>
+                <span class="support-create-info-value">Suivi centralisé</span>
+                <p>Retrouvez vos échanges, vos statuts et les réponses directement dans votre espace.</p>
+            </article>
+
+            <article class="support-create-info-card">
+                <div class="support-create-info-top">
+                    <span class="support-create-info-title">Niveau de priorité</span>
+                    <span class="support-create-info-icon"><i class="bi bi-exclamation-diamond"></i></span>
+                </div>
+                <span class="support-create-info-value">Basse à urgente</span>
+                <p>Choisissez la priorité la plus adaptée afin d'orienter correctement la demande.</p>
+            </article>
+        </section>
+
+        <section class="support-create-form-card">
+            <div class="support-create-form-header">
+                <div>
+                    <span class="support-create-kicker">Formulaire sécurisé</span>
+                    <h2>Votre demande</h2>
+                </div>
+                <p>
+                    Les informations ci-dessous nous aident à qualifier rapidement le besoin et à vous répondre
+                    dans les meilleures conditions.
+                </p>
+            </div>
+
+            @if (!ViewData.ModelState.IsValid)
+            {
+                <div class="support-create-alert" role="alert">
+                    <strong><i class="bi bi-exclamation-circle me-2"></i>Erreurs de validation</strong>
+                    <ul>
+                        @foreach (var modelState in ViewData.ModelState.Values)
+                        {
+                            foreach (var error in modelState.Errors)
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            }
+
+            <form asp-action="Create" method="post" class="support-create-form">
+                @Html.AntiForgeryToken()
+
+                <div class="support-create-field">
+                    <label asp-for="Sujet" class="support-create-label">
+                        <i class="bi bi-pencil-square"></i>
+                        Sujet *
+                    </label>
+                    <input asp-for="Sujet"
+                           class="support-create-control"
+                           required
+                           placeholder="Décrivez brièvement votre demande" />
+                    <span asp-validation-for="Sujet" class="text-danger"></span>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 support-create-field">
+                        <label asp-for="Type" class="support-create-label">
+                            <i class="bi bi-grid"></i>
+                            Type de demande *
+                        </label>
+                        <select asp-for="Type" class="support-create-control support-create-select" required>
+                            <option value="">-- Sélectionner --</option>
+                            <option value="Question">Question</option>
+                            <option value="Annulation">Demande d'annulation</option>
+                            <option value="Retour">Demande de retour</option>
+                            <option value="Echange">Demande d'échange</option>
+                            <option value="Remboursement">Demande de remboursement</option>
+                            <option value="Reclamation">Réclamation</option>
+                            <option value="Autre">Autre</option>
+                        </select>
+                        <span asp-validation-for="Type" class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 support-create-field">
+                        <label asp-for="Priorite" class="support-create-label">
+                            <i class="bi bi-lightning-charge"></i>
+                            Priorité
+                        </label>
+                        <select asp-for="Priorite" class="support-create-control support-create-select">
+                            <option value="Basse">Basse</option>
+                            <option value="Normal" selected>Normal</option>
+                            <option value="Haute">Haute</option>
+                            <option value="Urgente">Urgente</option>
+                        </select>
+                        <span asp-validation-for="Priorite" class="text-danger"></span>
+                    </div>
+                </div>
+
+                @if (commandes != null && commandes.Any())
+                {
+                    <div class="support-create-field">
+                        <label asp-for="CommandeId" class="support-create-label">
+                            <i class="bi bi-receipt"></i>
+                            Commande concernée (optionnel)
+                        </label>
+                        <select asp-for="CommandeId" class="support-create-control support-create-select">
+                            <option value="">-- Aucune commande --</option>
+                            @foreach (var commande in commandes)
+                            {
+                                <option value="@commande.Id">#@commande.NumeroCommande - @commande.Total.ToString("N2") DH (@commande.DateCommande.ToString("dd/MM/yyyy"))</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div class="support-create-field">
+                    <label asp-for="Description" class="support-create-label">
+                        <i class="bi bi-chat-left-text"></i>
+                        Description détaillée *
+                    </label>
+                    <textarea asp-for="Description"
+                              class="support-create-control support-create-textarea"
+                              rows="6"
+                              required
+                              placeholder="Décrivez votre problème ou demande en détail..."></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+
+                <input type="hidden" asp-for="UserId" />
+
+                <div class="support-create-actions">
+                    <a href="/SupportTicket" class="support-create-btn support-create-btn-secondary">
+                        <i class="bi bi-arrow-left"></i>
+                        Retour
+                    </a>
+                    <button type="submit" class="support-create-btn support-create-btn-primary">
+                        <i class="bi bi-send"></i>
+                        Envoyer le Ticket
+                    </button>
+                </div>
+            </form>
+        </section>
     </div>
 </div>
