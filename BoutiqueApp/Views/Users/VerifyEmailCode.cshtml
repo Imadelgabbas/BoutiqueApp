@@ -1,311 +1,628 @@
 @model BoutiqueApp.Models.EmailVerificationCodeViewModel
 @{
     ViewData["Title"] = "Verification Email";
+
+    var hasEmail = !string.IsNullOrWhiteSpace(Model.Email);
+    var hasMaskedEmail = !string.IsNullOrWhiteSpace(Model.MaskedEmail);
+    var expiresAt = Model.ExpiresAt;
+    var isExpiringSoon = false;
+
+    if (expiresAt.HasValue)
+    {
+        var expirationDelta = expiresAt.Value.ToUniversalTime() - DateTime.UtcNow;
+        isExpiringSoon = expirationDelta.TotalMinutes <= 5;
+    }
 }
 
 <style>
-    .verify-page {
-        --verify-primary: #6b4a2f;
-        --verify-secondary: #8b6b4c;
-        --verify-bg: #f5f1ea;
-        --verify-accent: #c8a27a;
-        --verify-border: #e0d6c8;
-        --verify-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        background: var(--verify-bg);
-        color: var(--verify-primary);
+    .verify-email-page {
+        min-height: 100vh;
+        padding: 2.25rem 1rem 3rem;
+        background:
+            radial-gradient(circle at top, rgba(139, 69, 19, 0.14), transparent 28%),
+            radial-gradient(circle at 85% 15%, rgba(92, 45, 14, 0.18), transparent 25%),
+            linear-gradient(180deg, #1a1a1a 0%, #151312 100%);
+        color: #1a1a1a;
     }
 
-    .verify-shell {
-        padding: 2rem 0 1.5rem;
+    .verify-email-shell {
+        width: min(100%, 520px);
+        margin: 0 auto;
     }
 
-    .verify-card {
-        border: 1px solid var(--verify-border);
-        border-radius: 18px;
-        background: #ffffff;
-        box-shadow: var(--verify-shadow);
-        overflow: hidden;
-    }
-
-    .verify-header {
-        padding: 1.2rem 1.1rem;
-        border-bottom: 1px solid var(--verify-border);
-        background: linear-gradient(90deg, #f5f1ea, #efe6dc);
-    }
-
-    .verify-header h1 {
-        margin: 0;
-        font-size: 1.5rem;
-        font-weight: 800;
-        color: var(--verify-primary);
-    }
-
-    .verify-header p {
-        margin: 0.45rem 0 0;
-        color: #7a6a5f;
-        line-height: 1.6;
-    }
-
-    .verify-body {
-        padding: 1.2rem;
-    }
-
-    .verify-alert {
-        margin-bottom: 1rem;
-        padding: 0.95rem 1rem;
-        border-radius: 14px;
-        border: 1px solid transparent;
-        box-shadow: var(--verify-shadow);
-    }
-
-    .verify-alert-success {
-        background: rgba(111, 163, 111, 0.12);
-        border-color: rgba(111, 163, 111, 0.28);
-        color: #557d55;
-    }
-
-    .verify-alert-danger {
-        background: rgba(214, 106, 106, 0.12);
-        border-color: rgba(214, 106, 106, 0.28);
-        color: #9f4f4f;
-    }
-
-    .verify-panel {
-        margin-bottom: 1rem;
-        padding: 1rem;
-        border: 1px solid var(--verify-border);
+    .verify-email-card {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 40px;
         border-radius: 16px;
-        background: #fffdf9;
-        color: #7a6a5f;
-        line-height: 1.6;
+        background: #faf8f5;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
     }
 
-    .verify-label {
-        margin-bottom: 0.5rem;
-        color: var(--verify-primary);
-        font-size: 0.78rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .verify-code-input {
-        min-height: 3rem;
-        border: 1px solid var(--verify-border);
-        border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
-        box-shadow: none;
-        font-size: 1.1rem;
-        font-weight: 700;
+    .verify-email-header {
+        display: grid;
+        justify-items: center;
         text-align: center;
+        gap: 1rem;
+        margin-bottom: 1.4rem;
     }
 
-    .verify-email-input {
-        min-height: 3rem;
-        border: 1px solid var(--verify-border);
-        border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
-        box-shadow: none;
-        font-size: 0.98rem;
-    }
-
-    .verify-code-input {
-        font-size: 1.1rem;
-        font-weight: 700;
-        letter-spacing: 0.3em;
-    }
-
-    .verify-email-input:focus,
-    .verify-code-input:focus {
-        border-color: var(--verify-accent);
-        box-shadow: 0 0 0 2px rgba(200, 162, 122, 0.2);
-    }
-
-    .verify-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75rem;
-        margin-top: 0.5rem;
-    }
-
-    .verify-btn,
-    .verify-btn-secondary {
+    .verify-email-shield {
+        width: 64px;
+        height: 64px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.45rem;
-        min-height: 2.75rem;
-        padding: 0.72rem 1rem;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        font-size: 0.82rem;
-        font-weight: 800;
-        letter-spacing: 0.05em;
-        text-decoration: none;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-
-    .verify-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #8B4513, #5c2d0e);
         color: #ffffff;
+        box-shadow: 0 14px 28px rgba(92, 45, 14, 0.24);
+        font-size: 1.55rem;
     }
 
-    .verify-btn:hover,
-    .verify-btn:focus {
-        color: #ffffff;
-        text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--verify-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
-    }
-
-    .verify-btn-secondary {
-        background: #e8dfd3;
-        border-color: var(--verify-border);
-        color: var(--verify-primary);
-    }
-
-    .verify-btn-secondary:hover,
-    .verify-btn-secondary:focus {
-        color: var(--verify-primary);
-        text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: var(--verify-shadow);
-    }
-
-    .verify-link {
-        color: var(--verify-primary);
+    .verify-email-header h1 {
+        margin: 0;
+        color: #1a1a1a;
+        font-size: 24px;
         font-weight: 700;
+        line-height: 1.15;
+        text-wrap: balance;
+    }
+
+    .verify-email-header p {
+        margin: 0;
+        color: #6c645d;
+        font-size: 14px;
+        line-height: 1.65;
+        max-width: 380px;
+    }
+
+    .verify-inline-banner {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding: 12px 16px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        line-height: 1.55;
+    }
+
+    .verify-inline-banner i {
+        margin-top: 0.12rem;
+        flex-shrink: 0;
+    }
+
+    .verify-inline-banner-success {
+        background: rgba(39, 174, 96, 0.1);
+        border-left: 3px solid #27ae60;
+        color: #246b40;
+    }
+
+    .verify-inline-banner-error {
+        background: rgba(192, 57, 43, 0.08);
+        border-left: 3px solid #c0392b;
+        color: #8f2c23;
+    }
+
+    .verify-info-card {
+        margin-bottom: 1.15rem;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: rgba(139, 69, 19, 0.06);
+        border: 1px solid rgba(139, 69, 19, 0.15);
+    }
+
+    .verify-info-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem 0.55rem;
+        align-items: center;
+        font-size: 0.94rem;
+        line-height: 1.55;
+    }
+
+    .verify-info-row + .verify-info-row {
+        margin-top: 0.5rem;
+    }
+
+    .verify-info-label {
+        color: #8B4513;
+        font-weight: 700;
+    }
+
+    .verify-info-value {
+        color: #1a1a1a;
+    }
+
+    .verify-info-value.is-mono {
+        font-family: Consolas, "Courier New", monospace;
+    }
+
+    .verify-info-value.is-expiring {
+        color: #c0392b;
+        font-weight: 700;
+    }
+
+    .verify-form {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .verify-field {
+        display: grid;
+        gap: 0.5rem;
+    }
+
+    .verify-label {
+        color: #8B4513;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+    }
+
+    .verify-input {
+        width: 100%;
+        border: 1px solid #d4c5b0;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #1a1a1a;
+        padding: 12px 16px;
+        font-size: 15px;
+        line-height: 1.4;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .verify-input::placeholder {
+        color: #9c948b;
+    }
+
+    .verify-input:focus {
+        outline: none;
+        border-color: #8B4513;
+        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.12);
+        transform: translateY(-1px);
+    }
+
+    .verify-input.is-readonly,
+    .verify-input[readonly] {
+        background: #f3ede6;
+        color: #665d55;
+    }
+
+    .verify-code-wrap {
+        display: grid;
+        justify-items: center;
+        gap: 0.5rem;
+    }
+
+    .verify-code-input {
+        max-width: 240px;
+        text-align: center;
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 12px;
+        padding-left: 22px;
+        padding-right: 10px;
+    }
+
+    .verify-code-help {
+        color: #8d847b;
+        font-size: 12px;
+        line-height: 1.5;
+        text-align: center;
+    }
+
+    .verify-validation,
+    .verify-field-validation {
+        color: #c0392b;
+        font-size: 0.82rem;
+        line-height: 1.45;
+    }
+
+    .validation-summary-valid {
+        display: none;
+    }
+
+    .verify-submit {
+        width: 100%;
+        margin-top: 0.25rem;
+        border: 0;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #8B4513, #5c2d0e);
+        color: #ffffff;
+        padding: 14px;
+        font-size: 16px;
+        font-weight: 600;
+        transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+        box-shadow: 0 14px 28px rgba(92, 45, 14, 0.18);
+    }
+
+    .verify-submit:hover,
+    .verify-submit:focus {
+        opacity: 0.92;
+        transform: translateY(-1px);
+        color: #ffffff;
+    }
+
+    .verify-submit:focus {
+        outline: none;
+        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.16), 0 14px 28px rgba(92, 45, 14, 0.18);
+    }
+
+    .verify-resend {
+        margin-top: 1.25rem;
+        display: grid;
+        justify-items: center;
+        gap: 0.45rem;
+        text-align: center;
+    }
+
+    .verify-resend-copy {
+        color: #6c645d;
+        font-size: 0.92rem;
+    }
+
+    .verify-resend-form {
+        margin: 0;
+    }
+
+    .verify-resend-button {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        color: #8B4513;
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.5;
+        transition: color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .verify-resend-button:hover,
+    .verify-resend-button:focus {
+        color: #5c2d0e;
+        text-decoration: underline;
+    }
+
+    .verify-resend-button[disabled] {
+        cursor: not-allowed;
+        opacity: 0.72;
         text-decoration: none;
     }
 
-    .verify-link:hover {
-        color: var(--verify-secondary);
+    .verify-resend-status {
+        min-height: 1.2rem;
+        color: #8d847b;
+        font-size: 0.84rem;
+        line-height: 1.4;
     }
 
-    @@media (max-width: 575px) {
-        .verify-shell {
-            padding-top: 1.2rem;
+    .verify-bottom-link {
+        margin-top: 1.35rem;
+        text-align: center;
+    }
+
+    .verify-bottom-link a {
+        color: #7a7067;
+        font-size: 0.92rem;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+
+    .verify-bottom-link a:hover {
+        color: #8B4513;
+        text-decoration: underline;
+    }
+
+    @@media (max-width: 575.98px) {
+        .verify-email-page {
+            padding: 1.4rem 0.5rem 2rem;
         }
 
-        .verify-body,
-        .verify-header {
-            padding-left: 0.95rem;
-            padding-right: 0.95rem;
+        .verify-email-card {
+            width: 100%;
+            padding: 24px;
+            border-radius: 14px;
         }
 
-        .verify-actions {
-            flex-direction: column;
-            align-items: stretch;
+        .verify-code-input {
+            max-width: 100%;
+            font-size: 22px;
+            letter-spacing: 9px;
+            padding-left: 18px;
         }
     }
 </style>
 
-<div class="verify-page">
-    <div class="container verify-shell">
-        <div class="row justify-content-center">
-            <div class="col-lg-6 col-md-8">
-                <div class="verify-card">
-                    <div class="verify-header">
-                        <h1><i class="bi bi-shield-lock"></i> Verification de votre email</h1>
-                        <p>Saisissez le code a 6 chiffres envoye a votre adresse email pour finaliser votre inscription.</p>
-                    </div>
+<div class="verify-email-page">
+    <div class="verify-email-shell">
+        <div class="verify-email-card">
+            <div class="verify-email-header">
+                <span class="verify-email-shield" aria-hidden="true">
+                    <i class="bi bi-shield-lock-fill"></i>
+                </span>
+                <h1>V&eacute;rification de votre email</h1>
+                <p>
+                    Saisissez le code &agrave; 6 chiffres envoy&eacute; &agrave; votre adresse email
+                    pour finaliser votre inscription et s&eacute;curiser votre compte.
+                </p>
+            </div>
 
-                    <div class="verify-body">
-                        @if (TempData["Success"] != null)
-                        {
-                            <div class="verify-alert verify-alert-success">
-                                <i class="bi bi-check-circle"></i> @TempData["Success"]
-                            </div>
-                        }
-
-                        @if (TempData["Error"] != null)
-                        {
-                            <div class="verify-alert verify-alert-danger">
-                                <i class="bi bi-exclamation-circle"></i> @TempData["Error"]
-                            </div>
-                        }
-
-                        @if (!ViewData.ModelState.IsValid)
-                        {
-                            <div class="verify-alert verify-alert-danger">
-                                <i class="bi bi-exclamation-circle"></i>
-                                @foreach (var modelState in ViewData.ModelState.Values)
-                                {
-                                    foreach (var error in modelState.Errors)
-                                    {
-                                        <div>@error.ErrorMessage</div>
-                                    }
-                                }
-                            </div>
-                        }
-
-                        @if (!string.IsNullOrWhiteSpace(Model.MaskedEmail) || Model.ExpiresAt.HasValue)
-                        {
-                            <div class="verify-panel">
-                                @if (!string.IsNullOrWhiteSpace(Model.MaskedEmail))
-                                {
-                                    <div><strong>Email :</strong> @Model.MaskedEmail</div>
-                                }
-                                @if (Model.ExpiresAt.HasValue)
-                                {
-                                    <div><strong>Expiration :</strong> @Model.ExpiresAt.Value.ToString("dd/MM/yyyy HH:mm")</div>
-                                }
-                            </div>
-                        }
-
-                        <form asp-action="VerifyEmailCode" method="post">
-                            @Html.AntiForgeryToken()
-
-                            <div class="mb-3">
-                                <label class="form-label verify-label">Adresse email</label>
-                                <input asp-for="Email" type="email" class="form-control verify-email-input" autocomplete="email" placeholder="vous@exemple.com" />
-                            </div>
-
-                            <div class="mb-3">
-                                <label class="form-label verify-label">Code de verification</label>
-                                <input asp-for="Code" class="form-control verify-code-input" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
-                            </div>
-
-                            <div class="verify-actions">
-                                <button type="submit" class="verify-btn">
-                                    <i class="bi bi-check-lg"></i> Verifier le code
-                                </button>
-                                <a asp-action="Login" class="verify-btn-secondary">
-                                    <i class="bi bi-arrow-left"></i> Retour a la connexion
-                                </a>
-                            </div>
-                        </form>
-
-                        <form asp-action="ResendVerificationCode" method="post" class="mt-3">
-                            @Html.AntiForgeryToken()
-                            @if (string.IsNullOrWhiteSpace(Model.Email))
-                            {
-                                <div class="mb-3">
-                                    <label class="form-label verify-label">Adresse email pour le renvoi</label>
-                                    <input type="email" name="email" class="form-control verify-email-input" autocomplete="email" placeholder="vous@exemple.com" />
-                                </div>
-                            }
-                            else
-                            {
-                                <input type="hidden" name="email" value="@Model.Email" />
-                            }
-                            <button type="submit" class="verify-btn-secondary">
-                                <i class="bi bi-arrow-repeat"></i> Renvoyer le code
-                            </button>
-                        </form>
-
-                        <div class="mt-3" style="color:#7a6a5f;">
-                            Vous n'avez pas recu le code ? Verifiez votre dossier spam ou
-                            <a asp-action="Register" class="verify-link">recommencez l'inscription</a>.
-                        </div>
-                    </div>
+            @if (TempData["Success"] != null)
+            {
+                <div class="verify-inline-banner verify-inline-banner-success" role="alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <div>@TempData["Success"]</div>
                 </div>
+            }
+
+            @if (TempData["Error"] != null)
+            {
+                <div class="verify-inline-banner verify-inline-banner-error" id="verifyErrorBanner" role="alert">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    <div>@TempData["Error"]</div>
+                </div>
+            }
+
+            <div asp-validation-summary="ModelOnly" class="verify-inline-banner verify-inline-banner-error verify-validation"></div>
+
+            @if (hasMaskedEmail || expiresAt.HasValue)
+            {
+                <div class="verify-info-card">
+                    @if (hasMaskedEmail)
+                    {
+                        <div class="verify-info-row">
+                            <span class="verify-info-label">Email :</span>
+                            <span class="verify-info-value is-mono">@Model.MaskedEmail</span>
+                        </div>
+                    }
+                    @if (expiresAt.HasValue)
+                    {
+                        <div class="verify-info-row">
+                            <span class="verify-info-label"><i class="bi bi-clock me-1"></i>Expiration :</span>
+                            <span class="verify-info-value @(isExpiringSoon ? "is-expiring" : string.Empty)">
+                                @expiresAt.Value.ToString("dd/MM/yyyy HH:mm")
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <form asp-action="VerifyEmailCode" method="post" class="verify-form" novalidate>
+                @Html.AntiForgeryToken()
+
+                <div class="verify-field">
+                    <label asp-for="Email" class="verify-label">Adresse email</label>
+                    @if (hasEmail)
+                    {
+                        <input asp-for="Email"
+                               type="email"
+                               class="verify-input verify-email-input is-readonly"
+                               autocomplete="email"
+                               readonly />
+                    }
+                    else
+                    {
+                        <input asp-for="Email"
+                               type="email"
+                               class="verify-input verify-email-input"
+                               autocomplete="email"
+                               placeholder="vous@exemple.com" />
+                    }
+                    <span asp-validation-for="Email" class="verify-field-validation"></span>
+                </div>
+
+                <div class="verify-field">
+                    <label asp-for="Code" class="verify-label">Code de verification</label>
+                    <div class="verify-code-wrap">
+                        <input asp-for="Code"
+                               type="text"
+                               class="verify-input verify-code-input"
+                               inputmode="numeric"
+                               pattern="[0-9]{6}"
+                               maxlength="6"
+                               autocomplete="one-time-code"
+                               placeholder="------" />
+                        <div class="verify-code-help">Entrez uniquement les 6 chiffres recus par email.</div>
+                    </div>
+                    <span asp-validation-for="Code" class="verify-field-validation text-center"></span>
+                </div>
+
+                <button type="submit" class="verify-submit">
+                    <i class="bi bi-check-lg"></i>
+                    V&eacute;rifier mon compte
+                </button>
+            </form>
+
+            <div class="verify-resend">
+                <div class="verify-resend-copy">Vous n'avez pas re&ccedil;u le code ?</div>
+                <form asp-action="ResendVerificationCode" method="post" class="verify-resend-form" id="resendVerificationForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="email" id="resendEmailField" value="@Model.Email" />
+                    <button type="submit"
+                            class="verify-resend-button"
+                            id="resendVerificationButton"
+                            data-default-label="Renvoyer un nouveau code">
+                        Renvoyer un nouveau code
+                    </button>
+                </form>
+                <div class="verify-resend-status" id="resendVerificationStatus" aria-live="polite"></div>
+            </div>
+
+            <div class="verify-bottom-link">
+                <a href="/Users/Login">&larr; Retour &agrave; la connexion</a>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+    (() => {
+        const emailInput = document.getElementById('Email');
+        const codeInput = document.getElementById('Code');
+        const resendForm = document.getElementById('resendVerificationForm');
+        const resendButton = document.getElementById('resendVerificationButton');
+        const resendStatus = document.getElementById('resendVerificationStatus');
+        const resendEmailField = document.getElementById('resendEmailField');
+        const errorBanner = document.getElementById('verifyErrorBanner');
+        const cooldownSeconds = 60;
+        let countdownTimer = null;
+
+        const getEmailValue = () => {
+            if (!(emailInput instanceof HTMLInputElement)) {
+                return '';
+            }
+
+            return emailInput.value.trim().toLowerCase();
+        };
+
+        const getStorageKey = () => {
+            const email = getEmailValue();
+            return email ? `maisoncuir.verifyemail.resend.${email}` : '';
+        };
+
+        const syncResendEmail = () => {
+            if (resendEmailField instanceof HTMLInputElement) {
+                resendEmailField.value = emailInput instanceof HTMLInputElement ? emailInput.value.trim() : '';
+            }
+        };
+
+        const setCooldown = (seconds) => {
+            const key = getStorageKey();
+            if (!key) {
+                return;
+            }
+
+            window.localStorage.setItem(key, String(Date.now() + seconds * 1000));
+        };
+
+        const clearCooldown = () => {
+            const key = getStorageKey();
+            if (!key) {
+                return;
+            }
+
+            window.localStorage.removeItem(key);
+        };
+
+        const getRemainingSeconds = () => {
+            const key = getStorageKey();
+            if (!key) {
+                return 0;
+            }
+
+            const stored = window.localStorage.getItem(key);
+            if (!stored) {
+                return 0;
+            }
+
+            const expiresAt = Number.parseInt(stored, 10);
+            if (!Number.isFinite(expiresAt)) {
+                window.localStorage.removeItem(key);
+                return 0;
+            }
+
+            const remaining = Math.ceil((expiresAt - Date.now()) / 1000);
+            if (remaining <= 0) {
+                window.localStorage.removeItem(key);
+                return 0;
+            }
+
+            return remaining;
+        };
+
+        const updateCooldownUi = () => {
+            if (!(resendButton instanceof HTMLButtonElement) || !(resendStatus instanceof HTMLElement)) {
+                return;
+            }
+
+            const remaining = getRemainingSeconds();
+            const defaultLabel = resendButton.dataset.defaultLabel || 'Renvoyer un nouveau code';
+
+            if (remaining > 0) {
+                resendButton.disabled = true;
+                resendButton.textContent = `Renvoyer dans ${remaining}s...`;
+                resendStatus.textContent = `Renvoyer dans ${remaining}s...`;
+                return;
+            }
+
+            resendButton.disabled = false;
+            resendButton.textContent = defaultLabel;
+            resendStatus.textContent = '';
+        };
+
+        const startCountdown = () => {
+            if (countdownTimer !== null) {
+                window.clearInterval(countdownTimer);
+            }
+
+            updateCooldownUi();
+
+            countdownTimer = window.setInterval(() => {
+                updateCooldownUi();
+
+                if (getRemainingSeconds() <= 0 && countdownTimer !== null) {
+                    window.clearInterval(countdownTimer);
+                    countdownTimer = null;
+                }
+            }, 1000);
+        };
+
+        const applyServerCooldownHint = () => {
+            if (!(errorBanner instanceof HTMLElement)) {
+                return;
+            }
+
+            const match = errorBanner.textContent?.match(/attendre\s+(\d+)\s+seconde/i);
+            if (!match) {
+                return;
+            }
+
+            const seconds = Number.parseInt(match[1], 10);
+            if (Number.isFinite(seconds) && seconds > 0) {
+                setCooldown(seconds);
+            }
+        };
+
+        if (codeInput instanceof HTMLInputElement) {
+            codeInput.addEventListener('input', () => {
+                codeInput.value = codeInput.value.replace(/\D+/g, '').slice(0, 6);
+            });
+        }
+
+        if (emailInput instanceof HTMLInputElement) {
+            syncResendEmail();
+
+            emailInput.addEventListener('input', () => {
+                clearCooldown();
+                syncResendEmail();
+                updateCooldownUi();
+            });
+        }
+
+        if (resendForm instanceof HTMLFormElement) {
+            resendForm.addEventListener('submit', (event) => {
+                syncResendEmail();
+
+                const email = getEmailValue();
+                if (!email) {
+                    return;
+                }
+
+                const remaining = getRemainingSeconds();
+                if (remaining > 0) {
+                    event.preventDefault();
+                    updateCooldownUi();
+                    return;
+                }
+
+                setCooldown(cooldownSeconds);
+                updateCooldownUi();
+            });
+        }
+
+        applyServerCooldownHint();
+        startCountdown();
+    })();
+</script>

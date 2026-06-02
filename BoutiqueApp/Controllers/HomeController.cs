@@ -1,20 +1,25 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
 using BoutiqueApp.Services;
+using BoutiqueApp.Services.Interfaces;
 
 namespace BoutiqueApp.Controllers
 {
     public class HomeController : Controller
     {
         private readonly ContactMessageService _contactService;
+        private readonly IHeroSettingsService _heroSettingsService;
 
-        public HomeController(ContactMessageService contactService)
+        public HomeController(ContactMessageService contactService, IHeroSettingsService heroSettingsService)
         {
             _contactService = contactService;
+            _heroSettingsService = heroSettingsService;
         }
 
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
+            var heroSettings = await _heroSettingsService.GetAsync();
+            ViewBag.Hero = heroSettings;
             return View();
         }
 
@@ -50,7 +55,7 @@ namespace BoutiqueApp.Controllers
 
             await _contactService.CreateAsync(contactMessage);
 
-            TempData["Success"] = "Votre message a été envoyé avec succès! Nous vous répondrons dès que possible.";
+            TempData["Success"] = "Votre message a ï¿½tï¿½ envoyï¿½ avec succï¿½s! Nous vous rï¿½pondrons dï¿½s que possible.";
             return RedirectToAction("Contact");
         }
 

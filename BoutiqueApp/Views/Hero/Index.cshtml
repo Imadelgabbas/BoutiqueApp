@@ -1,0 +1,668 @@
+@model BoutiqueApp.Models.HeroSettings
+
+@{
+    ViewData["Title"] = "Gestion Hero - Page d'Accueil";
+}
+
+<style>
+    .hero-admin-page {
+        --hero-admin-brown-deep: #2a1a12;
+        --hero-admin-brown: #6f4b33;
+        --hero-admin-gold: #b79562;
+        --hero-admin-cream: #f8ead8;
+        --hero-admin-shadow: 0 18px 38px rgba(31, 23, 18, 0.3);
+        --hero-admin-soft-shadow: 0 12px 28px rgba(31, 23, 18, 0.25);
+        background: linear-gradient(135deg, #1f1712 0%, #2a1a12 100%);
+        min-height: 100vh;
+        padding: 1.5rem 0.15rem 2.35rem;
+        color: var(--hero-admin-brown-deep);
+    }
+
+    .hero-admin-shell {
+        width: min(100% - 1.2rem, 1260px);
+        margin: 0 auto;
+    }
+
+    .hero-admin-header {
+        margin-bottom: 1.8rem;
+        padding: 1.5rem 1.55rem 1.35rem;
+        border-radius: 30px;
+        border: 1px solid rgba(183, 149, 98, 0.25);
+        background: radial-gradient(circle at top right, rgba(183, 149, 98, 0.15), transparent 28%),
+                    linear-gradient(135deg, rgba(42, 26, 18, 0.95) 0%, rgba(31, 23, 18, 0.98) 100%);
+        box-shadow: var(--hero-admin-shadow);
+    }
+
+    .hero-admin-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        margin-bottom: 0.45rem;
+        color: var(--hero-admin-gold);
+        font-size: 0.74rem;
+        font-weight: 800;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+    }
+
+    .hero-admin-kicker::after {
+        content: "";
+        width: 3rem;
+        height: 1px;
+        background: linear-gradient(90deg, var(--hero-admin-gold), rgba(178, 138, 92, 0.14));
+    }
+
+    .hero-admin-header h1 {
+        margin: 0;
+        font-size: clamp(2rem, 3vw, 2.8rem);
+        line-height: 1;
+        color: #fefae0;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+    }
+
+    .hero-admin-header p {
+        max-width: 34rem;
+        margin: 0.55rem 0 0;
+        color: rgba(255, 253, 249, 0.75);
+        font-size: 0.98rem;
+        line-height: 1.65;
+    }
+
+    .hero-admin-form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.3rem;
+        margin-bottom: 1.5rem;
+    }
+
+    @@media (max-width: 991px) {
+        .hero-admin-form {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .hero-admin-panel {
+        border-radius: 28px;
+        border: 1px solid rgba(183, 149, 98, 0.25);
+        background: rgba(255, 251, 246, 0.95);
+        box-shadow: var(--hero-admin-shadow);
+        overflow: hidden;
+        transition: all 0.24s ease;
+    }
+
+    .hero-admin-panel:hover {
+        transform: translateY(-2px);
+        border-color: rgba(183, 149, 98, 0.35);
+        box-shadow: 0 22px 40px rgba(17, 12, 10, 0.08);
+    }
+
+    .hero-admin-panel-header {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 1rem 1.05rem;
+        background: linear-gradient(135deg, #6a4e3b 0%, #8c6a4a 100%);
+        color: #fff7eb;
+        border-bottom: 1px solid rgba(111, 75, 51, 0.1);
+    }
+
+    .hero-admin-panel-header i {
+        font-size: 1.15rem;
+    }
+
+    .hero-admin-panel-header strong {
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .hero-admin-panel-body {
+        padding: 1.3rem 1.35rem 1.4rem;
+    }
+
+    .hero-form-group {
+        margin-bottom: 1.2rem;
+    }
+
+    .hero-form-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .hero-form-label {
+        display: block;
+        margin-bottom: 0.55rem;
+        color: var(--hero-admin-brown-deep);
+        font-size: 0.88rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+    }
+
+    .hero-form-input,
+    .hero-form-textarea {
+        width: 100%;
+        padding: 0.72rem 0.88rem;
+        border-radius: 12px;
+        border: 1px solid rgba(111, 75, 51, 0.2);
+        background: #ffffff;
+        color: var(--hero-admin-brown-deep);
+        font-size: 0.95rem;
+        font-family: inherit;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+        box-sizing: border-box;
+    }
+
+    .hero-form-input:focus,
+    .hero-form-textarea:focus {
+        outline: none;
+        border-color: var(--hero-admin-gold);
+        background: #fffaf4;
+        box-shadow: 0 0 0 3px rgba(183, 149, 98, 0.1);
+    }
+
+    .hero-form-textarea {
+        resize: vertical;
+        min-height: 90px;
+        font-family: inherit;
+    }
+
+    .hero-image-preview-box {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+        padding: 1rem;
+        border-radius: 16px;
+        border: 2px dashed rgba(111, 75, 51, 0.2);
+        background: rgba(248, 240, 229, 0.5);
+        text-align: center;
+    }
+
+    .hero-image-preview {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        max-height: 200px;
+        border-radius: 12px;
+        object-fit: contain;
+    }
+
+    .hero-image-preview.small {
+        max-height: 140px;
+    }
+
+    .hero-file-input-label {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        min-height: 2.65rem;
+        padding: 0.68rem 1.2rem;
+        border-radius: 12px;
+        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
+        border: 1px solid rgba(111, 75, 51, 0.2);
+        color: var(--hero-admin-brown);
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .hero-file-input-label:hover {
+        background: linear-gradient(135deg, rgba(178, 138, 92, 0.25) 0%, rgba(111, 75, 51, 0.14) 100%);
+        border-color: var(--hero-admin-gold);
+        color: var(--hero-admin-gold);
+    }
+
+    .hero-file-input {
+        display: none;
+    }
+
+    .hero-file-name {
+        font-size: 0.82rem;
+        color: #85766a;
+        margin-top: 0.4rem;
+    }
+
+    .hero-tags-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-bottom: 0.8rem;
+        padding: 0.8rem;
+        border-radius: 12px;
+        background: rgba(248, 240, 229, 0.5);
+        min-height: 2.5rem;
+        align-content: flex-start;
+    }
+
+    .hero-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 0.8rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, rgba(111, 75, 51, 0.2) 0%, rgba(111, 75, 51, 0.1) 100%);
+        border: 1px solid rgba(111, 75, 51, 0.15);
+        color: var(--hero-admin-brown-deep);
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+
+    .hero-tag-delete {
+        cursor: pointer;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: rgba(111, 75, 51, 0.1);
+        color: var(--hero-admin-brown);
+        font-size: 0.7rem;
+        transition: all 0.2s ease;
+        border: none;
+        padding: 0;
+        font-weight: bold;
+    }
+
+    .hero-tag-delete:hover {
+        background: rgba(214, 106, 106, 0.4);
+        color: #d66a6a;
+    }
+
+    .hero-tag-input-group {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    .hero-tag-input {
+        flex: 1;
+        padding: 0.56rem 0.72rem;
+        border-radius: 8px;
+        border: 1px solid rgba(111, 75, 51, 0.2);
+        background: #ffffff;
+        color: var(--hero-admin-brown-deep);
+        font-size: 0.88rem;
+        transition: border-color 0.2s ease;
+    }
+
+    .hero-tag-input:focus {
+        outline: none;
+        border-color: var(--hero-admin-gold);
+        box-shadow: 0 0 0 3px rgba(183, 149, 98, 0.1);
+    }
+
+    .hero-tag-add-btn {
+        padding: 0.56rem 1rem;
+        border-radius: 8px;
+        background: linear-gradient(135deg, rgba(111, 75, 51, 0.2) 0%, rgba(111, 75, 51, 0.1) 100%);
+        border: 1px solid rgba(111, 75, 51, 0.2);
+        color: var(--hero-admin-brown);
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .hero-tag-add-btn:hover {
+        background: linear-gradient(135deg, rgba(111, 75, 51, 0.3) 0%, rgba(111, 75, 51, 0.2) 100%);
+        border-color: var(--hero-admin-gold);
+        color: var(--hero-admin-gold);
+    }
+
+    .hero-admin-actions {
+        display: flex;
+        gap: 0.9rem;
+        padding: 1.3rem 1.35rem;
+        border-radius: 28px;
+        border: 1px solid rgba(183, 149, 98, 0.25);
+        background: rgba(255, 251, 246, 0.95);
+        box-shadow: var(--hero-admin-shadow);
+    }
+
+    .hero-submit-btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        min-height: 2.8rem;
+        padding: 0.8rem 1.5rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #6a4e3b 0%, #8c6a4a 100%);
+        border: none;
+        color: #fff7eb;
+        font-size: 0.92rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        box-shadow: 0 14px 28px rgba(31, 23, 18, 0.15);
+    }
+
+    .hero-submit-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 18px 36px rgba(31, 23, 18, 0.2);
+        background: linear-gradient(135deg, #7a5e4b 0%, #9c7a5a 100%);
+    }
+
+    .hero-submit-btn:active {
+        transform: translateY(0);
+    }
+
+    .hero-reset-btn {
+        padding: 0.8rem 1.5rem;
+        border-radius: 999px;
+        background: rgba(111, 75, 51, 0.08);
+        border: 1px solid rgba(111, 75, 51, 0.2);
+        color: var(--hero-admin-brown-deep);
+        font-size: 0.88rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+
+    .hero-reset-btn:hover {
+        background: rgba(111, 75, 51, 0.12);
+        border-color: rgba(111, 75, 51, 0.3);
+    }
+
+    .hero-admin-meta {
+        margin-top: 0.5rem;
+        padding-top: 0.8rem;
+        border-top: 1px solid rgba(111, 75, 51, 0.1);
+        font-size: 0.8rem;
+        color: #85766a;
+    }
+
+    @@media (max-width: 767px) {
+        .hero-admin-page {
+            padding: 1rem 0.1rem 1.5rem;
+        }
+
+        .hero-admin-shell {
+            width: min(100% - 0.8rem, 100%);
+        }
+
+        .hero-admin-form {
+            gap: 1rem;
+        }
+
+        .hero-admin-actions {
+            flex-direction: column;
+        }
+
+        .hero-submit-btn {
+            width: 100%;
+        }
+    }
+</style>
+
+<div class="hero-admin-page">
+    <div class="hero-admin-shell">
+        <!-- Header -->
+        <div class="hero-admin-header">
+            <div>
+                <span class="hero-admin-kicker">🎨 Personnalisation</span>
+                <h1>Gestion Hero - Page d'Accueil</h1>
+                <p>Modifiez les images, textes et éléments visibles sur la section héro de la page d'accueil sans toucher au code.</p>
+            </div>
+        </div>
+
+        <!-- Alert Messages -->
+        @if (TempData["Success"] != null)
+        {
+            <div style="margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: rgba(111, 163, 111, 0.1); border: 1px solid rgba(111, 163, 111, 0.3); color: #6fa36f; font-size: 0.9rem;">
+                <strong>✓ Succès:</strong> @TempData["Success"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div style="margin-bottom: 1rem; padding: 1rem 1.2rem; border-radius: 16px; background: rgba(214, 106, 106, 0.1); border: 1px solid rgba(214, 106, 106, 0.3); color: #d66a6a; font-size: 0.9rem;">
+                <strong>✗ Erreur:</strong> @TempData["Error"]
+            </div>
+        }
+
+        <form method="post" action="/Hero/Update" enctype="multipart/form-data">
+            @Html.AntiForgeryToken()
+
+            <div class="hero-admin-form">
+                <!-- LEFT PANEL: Story Section -->
+                <div class="hero-admin-panel">
+                    <div class="hero-admin-panel-header">
+                        <i class="bi bi-image"></i>
+                        <strong>Panel gauche - Historique</strong>
+                    </div>
+                    <div class="hero-admin-panel-body">
+                        <!-- Background Image -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Image de fond</label>
+                            <div class="hero-image-preview-box">
+                                <img src="@Model.BackgroundImagePath" alt="Background preview" class="hero-image-preview" onerror="this.src='/images/homme.jpg';">
+                                <label class="hero-file-input-label">
+                                    <i class="bi bi-upload"></i> Changer l'image
+                                    <input type="file" name="backgroundImage" class="hero-file-input" accept="image/*" onchange="previewImage(this, 'bgPreview'); updateFileName(this, 'bgFileName');">
+                                </label>
+                                <div id="bgFileName" class="hero-file-name"></div>
+                            </div>
+                        </div>
+
+                        <!-- Title -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Titre principal</label>
+                            <input type="text" name="Title" class="hero-form-input" value="@Model.Title" maxlength="100" placeholder="Ex: Maison Cuir">
+                        </div>
+
+                        <!-- Subtitle -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Sous-titre</label>
+                            <input type="text" name="Subtitle" class="hero-form-input" value="@Model.Subtitle" maxlength="150" placeholder="Ex: CHAUSSURES & SANDALES EN CUIR">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Description</label>
+                            <textarea name="Description" class="hero-form-textarea" maxlength="300" placeholder="Texte descriptif du héro...">@Model.Description</textarea>
+                        </div>
+
+                        <!-- Button 1 Text -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Bouton 1 - Texte</label>
+                            <input type="text" name="ButtonText1" class="hero-form-input" value="@Model.ButtonText1" maxlength="50" placeholder="Ex: Découvrir la collection">
+                        </div>
+
+                        <!-- Button 2 Text -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Bouton 2 - Texte</label>
+                            <input type="text" name="ButtonText2" class="hero-form-input" value="@Model.ButtonText2" maxlength="50" placeholder="Ex: Voir les produits">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Product Section -->
+                <div class="hero-admin-panel">
+                    <div class="hero-admin-panel-header">
+                        <i class="bi bi-box"></i>
+                        <strong>Panel droit - Produit</strong>
+                    </div>
+                    <div class="hero-admin-panel-body">
+                        <!-- Product Image -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Image produit</label>
+                            <div class="hero-image-preview-box">
+                                <img src="@Model.ProductImagePath" alt="Product preview" class="hero-image-preview small" onerror="this.src='/images/default-shoe.jpg';">
+                                <label class="hero-file-input-label">
+                                    <i class="bi bi-upload"></i> Changer l'image
+                                    <input type="file" name="productImage" class="hero-file-input" accept="image/*" onchange="previewImage(this, 'productPreview'); updateFileName(this, 'productFileName');">
+                                </label>
+                                <div id="productFileName" class="hero-file-name"></div>
+                            </div>
+                        </div>
+
+                        <!-- Collection Label -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Label collection</label>
+                            <input type="text" name="CollectionLabel" class="hero-form-input" value="@Model.CollectionLabel" maxlength="100" placeholder="Ex: COLLECTION SIGNATURE">
+                        </div>
+
+                        <!-- Tags Editor -->
+                        <div class="hero-form-group">
+                            <label class="hero-form-label">Tags de collection</label>
+                            <div id="tagsContainer" class="hero-tags-container">
+                                @foreach (var tag in Model.Tags ?? new List<string>())
+                                {
+                                    <span class="hero-tag">
+                                        @tag
+                                        <button type="button" class="hero-tag-delete" onclick="removeTag(this, '@tag')" title="Supprimer ce tag">×</button>
+                                    </span>
+                                }
+                            </div>
+                            <div class="hero-tag-input-group">
+                                <input type="text" id="newTagInput" class="hero-tag-input" placeholder="Ajouter un tag..." maxlength="50">
+                                <button type="button" class="hero-tag-add-btn" onclick="addTag()">
+                                    <i class="bi bi-plus-lg"></i> Ajouter
+                                </button>
+                            </div>
+                            <input type="hidden" id="tagsHidden" name="TagsJson" value='@System.Text.Json.JsonSerializer.Serialize(Model.Tags ?? new List<string>())'>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Actions -->
+            <div class="hero-admin-actions">
+                <button type="submit" class="hero-submit-btn">
+                    <i class="bi bi-cloud-check"></i>
+                    Enregistrer les modifications
+                </button>
+                <button type="reset" class="hero-reset-btn">
+                    <i class="bi bi-arrow-counterclockwise"></i> Réinitialiser
+                </button>
+            </div>
+
+            <!-- Meta Info -->
+            @if (!string.IsNullOrEmpty(Model.UpdatedBy))
+            {
+                <div class="hero-admin-meta">
+                    <strong>Dernière mise à jour:</strong> @Model.LastUpdated.ToString("dd/MM/yyyy HH:mm") 
+                    <strong>par:</strong> @Model.UpdatedBy
+                </div>
+            }
+        </form>
+    </div>
+</div>
+
+<script>
+    let currentTags = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Tags ?? new List<string>()));
+
+    function previewImage(input, previewId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.querySelector(`img[src*="${previewId}"]`);
+                if (preview) {
+                    preview.src = e.target.result;
+                }
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function updateFileName(input, fileNameId) {
+        const fileName = input.files && input.files[0] ? input.files[0].name : '';
+        const fileNameElement = document.getElementById(fileNameId);
+        if (fileNameElement) {
+            fileNameElement.textContent = fileName ? `📎 ${fileName}` : '';
+        }
+    }
+
+    function addTag() {
+        const input = document.getElementById('newTagInput');
+        const tag = input.value.trim();
+
+        if (!tag) {
+            alert('Veuillez entrer un tag');
+            return;
+        }
+
+        if (currentTags.includes(tag)) {
+            alert('Ce tag existe déjà');
+            return;
+        }
+
+        currentTags.push(tag);
+        renderTags();
+        input.value = '';
+        input.focus();
+    }
+
+    function removeTag(button, tag) {
+        currentTags = currentTags.filter(t => t !== tag);
+        renderTags();
+    }
+
+    function renderTags() {
+        const container = document.getElementById('tagsContainer');
+        const hidden = document.getElementById('tagsHidden');
+
+        container.innerHTML = currentTags.map(tag => `
+            <span class="hero-tag">
+                ${tag}
+                <button type="button" class="hero-tag-delete" onclick="removeTag(this, '${tag}')" title="Supprimer ce tag">×</button>
+            </span>
+        `).join('');
+
+        hidden.value = JSON.stringify(currentTags);
+    }
+
+    // Allow Enter key to add tag
+    document.getElementById('newTagInput')?.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            addTag();
+        }
+    });
+
+    // Fix image preview selectors
+    function previewImage(input, type) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const previews = document.querySelectorAll('.hero-image-preview');
+                if (type === 'bgPreview' && previews.length > 0) {
+                    previews[0].src = e.target.result;
+                } else if (type === 'productPreview' && previews.length > 1) {
+                    previews[1].src = e.target.result;
+                }
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+
+@section Scripts {
+    <script>
+        // Initialize tags from model
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set up file input change handlers with proper preview
+            const bgInput = document.querySelector('input[name="backgroundImage"]');
+            if (bgInput) {
+                bgInput.addEventListener('change', function() {
+                    previewImage(this, 'bgPreview');
+                    updateFileName(this, 'bgFileName');
+                });
+            }
+
+            const productInput = document.querySelector('input[name="productImage"]');
+            if (productInput) {
+                productInput.addEventListener('change', function() {
+                    previewImage(this, 'productPreview');
+                    updateFileName(this, 'productFileName');
+                });
+            }
+        });
+    </script>
+}

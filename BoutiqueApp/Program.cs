@@ -25,6 +25,7 @@ builder.Services.AddScoped<IWishlistService, WishlistService>();
 builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ICategorieService, CategorieService>();
 builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
+builder.Services.AddScoped<IHeroSettingsService, HeroSettingsService>();
 builder.Services.AddScoped<ContactMessageService>();
 builder.Services.AddScoped<EmailSender>();
 

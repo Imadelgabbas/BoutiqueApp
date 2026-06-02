@@ -178,6 +178,12 @@
     .hero-story-panel {
         display: flex;
         align-items: center;
+        background-position: center 28%;
+        background-size: cover;
+        background-repeat: no-repeat;
+    }
+    
+    .hero-story-panel::default-bg {
         background:
             linear-gradient(98deg, rgba(20, 16, 13, 0.78) 0%, rgba(20, 16, 13, 0.52) 48%, rgba(20, 16, 13, 0.14) 100%),
             url('/images/homme.jpg') center 28% / cover no-repeat,
@@ -889,6 +895,12 @@
     }
 
     body.page-home .hero-story-panel {
+        background-position: center 28%;
+        background-size: cover;
+        background-repeat: no-repeat;
+    }
+    
+    body.page-home .hero-story-panel::default-bg {
         background:
             linear-gradient(120deg, rgba(8, 7, 6, 0.9) 0%, rgba(18, 14, 13, 0.72) 42%, rgba(18, 14, 13, 0.18) 100%),
             url('/images/homme.jpg') center 28% / cover no-repeat,
@@ -1078,20 +1090,20 @@
     <div class="home-breakout">
         <div class="home-shell">
             <section class="hero-section-home">
-                <div class="hero-story-panel" data-reveal="left">
+                <div class="hero-story-panel" data-reveal="left" style="background-image: linear-gradient(98deg, rgba(20, 16, 13, 0.78) 0%, rgba(20, 16, 13, 0.52) 48%, rgba(20, 16, 13, 0.14) 100%), url('@ViewBag.Hero.BackgroundImagePath'), linear-gradient(145deg, #7b5a43 0%, #241711 100%);">
                     <div class="hero-copy">
                         <span class="hero-kicker">Maison Cuir</span>
-                        <h1>Maison Cuir</h1>
-                        <p class="hero-subtitle">Chaussures &amp; sandales en cuir</p>
-                        <p class="hero-text">Des pi&egrave;ces en cuir premium au style net, &eacute;l&eacute;gant et intemporel.</p>
+                        <h1>@ViewBag.Hero.Title</h1>
+                        <p class="hero-subtitle">@Html.Raw(ViewBag.Hero.Subtitle.Replace("&", "&amp;"))</p>
+                        <p class="hero-text">@ViewBag.Hero.Description</p>
                         <div class="hero-actions">
                             <a href="#nouvelle-collection" class="hero-btn hero-btn-primary">
                                 <i class="bi bi-arrow-right-circle"></i>
-                                D&eacute;couvrir la collection
+                                @ViewBag.Hero.ButtonText1
                             </a>
                             <a asp-controller="Produits" asp-action="Index" class="hero-btn hero-btn-secondary">
                                 <i class="bi bi-bag"></i>
-                                Voir les produits
+                                @ViewBag.Hero.ButtonText2
                             </a>
                         </div>
                     </div>
@@ -1099,14 +1111,15 @@
 
                 <div class="hero-product-panel" data-reveal="right">
                     <div class="hero-product-frame">
-                        <span class="hero-product-label">Collection signature</span>
+                        <span class="hero-product-label">@ViewBag.Hero.CollectionLabel</span>
                         <div class="hero-product-visual">
-                            <img src="@defaultProductImage" alt="Chaussure Maison Cuir" class="hero-product-image" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
+                            <img src="@ViewBag.Hero.ProductImagePath" alt="Chaussure Maison Cuir" class="hero-product-image" onerror="this.onerror=null;this.src='/images/default-shoe.jpg';">
                         </div>
                         <div class="hero-product-meta">
-                            <span>Cuir premium</span>
-                            <span>Finitions soign&eacute;es</span>
-                            <span>Palette beige et brun</span>
+                            @foreach (var tag in ViewBag.Hero.Tags ?? new List<string>())
+                            {
+                                <span>@tag</span>
+                            }
                         </div>
                     </div>
                 </div>
