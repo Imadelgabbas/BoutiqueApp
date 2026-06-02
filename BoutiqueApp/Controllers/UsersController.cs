@@ -4,6 +4,7 @@ using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
 using BoutiqueApp.Utilities;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BoutiqueApp.Controllers
 {
@@ -532,6 +533,14 @@ namespace BoutiqueApp.Controllers
         public IActionResult Login()
         {
             _logger.LogInformation("Login GET action called");
+
+            var loginRateLimitError = HttpContext.Session.GetString("LoginRateLimitError");
+            if (!string.IsNullOrWhiteSpace(loginRateLimitError))
+            {
+                TempData["Error"] = loginRateLimitError;
+                HttpContext.Session.Remove("LoginRateLimitError");
+            }
+
             return View();
         }
 
@@ -678,10 +687,11 @@ namespace BoutiqueApp.Controllers
         // POST: Users/Login
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [EnableRateLimiting("LoginPost")]
         public async Task<IActionResult> Login(string email, string password)
         {
             _logger.LogInformation("Login POST action called for email: {Email}", email ?? "unknown");
-            
+
             email = (email ?? string.Empty).Trim();
             var (user, reason) = await _userService.AuthenticateAsyncWithReason(email, password);
 
@@ -718,7 +728,7 @@ namespace BoutiqueApp.Controllers
             }
             else if (reason == "account_locked")
             {
-                ModelState.AddModelError("", "Trop de tentatives de connexion. Veuillez reessayer dans 10 minutes.");
+                ModelState.AddModelError("", "Trop de tentatives. Réessayez dans 15 minutes.");
             }
             else if (reason == "email_not_verified")
             {

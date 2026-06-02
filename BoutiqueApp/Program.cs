@@ -1,6 +1,7 @@
 using BoutiqueApp.Data;
 using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,19 +37,75 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.Name = "MaisonCuir.Session";
+});
+
+// Add CSRF protection
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.Name = "MaisonCuir.CSRF";
 });
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        const string loginRateLimitMessage = "Trop de tentatives. Réessayez dans 15 minutes.";
+
+        if (HttpMethods.IsPost(context.HttpContext.Request.Method)
+            && context.HttpContext.Request.Path.Equals("/Users/Login", StringComparison.OrdinalIgnoreCase))
+        {
+            context.HttpContext.Session.SetString("LoginRateLimitError", loginRateLimitMessage);
+            context.HttpContext.Response.Redirect("/Users/Login");
+            return;
+        }
+
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsync(loginRateLimitMessage, cancellationToken);
+    };
+
+    options.AddPolicy("LoginPost", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
 
 var app = builder.Build();
 
-// TEMPORARY FOR AZURE DIAGNOSTICS: Show detailed error pages in production
-// This will display the full stack trace to help diagnose the HTTP 500 errors on Login/Register pages
-app.UseDeveloperExceptionPage();
-
-if (!app.Environment.IsDevelopment())
+// Add security HTTP headers middleware
+app.Use(async (context, next) =>
 {
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["X-XSS-Protection"] = "1; mode=block";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
+
+// Configure exception handling
+if (app.Environment.IsDevelopment())
+{
+    app.UseDeveloperExceptionPage();
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
 
@@ -56,6 +113,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllerRoute(
