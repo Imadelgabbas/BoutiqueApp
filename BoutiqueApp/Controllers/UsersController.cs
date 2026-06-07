@@ -4,6 +4,9 @@ using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
 using BoutiqueApp.Utilities;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace BoutiqueApp.Controllers
@@ -14,6 +17,7 @@ namespace BoutiqueApp.Controllers
         private readonly ILogService _logService;
         private readonly EmailSender _emailSender;
         private readonly ILogger<UsersController> _logger;
+        private static readonly TimeSpan AuthenticationCookieLifetime = TimeSpan.FromDays(30);
 
         public UsersController(IUserService userService, ILogService logService, EmailSender emailSender, ILogger<UsersController> logger)
         {
@@ -56,6 +60,11 @@ namespace BoutiqueApp.Controllers
         {
             _logger.LogInformation("Register POST action called for email: {Email}", 
                 string.IsNullOrEmpty(user?.Email) ? "unknown" : user.Email);
+
+            if (user == null)
+            {
+                return View(new User());
+            }
             
             if (!ModelState.IsValid)
             {
@@ -698,6 +707,8 @@ namespace BoutiqueApp.Controllers
             if (user != null)
             {
                 var normalizedRole = RolePermissions.NormalizeRoleForStorage(user.Role);
+                await SignInUserAsync(user, normalizedRole);
+
                 HttpContext.Session.SetString("UserId", user.Id!);
                 HttpContext.Session.SetString("UserName", $"{user.Prenom} {user.Nom}");
                 HttpContext.Session.SetString("UserEmail", user.Email);
@@ -762,6 +773,7 @@ namespace BoutiqueApp.Controllers
                 });
             }
 
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             HttpContext.Session.Clear();
             return RedirectToAction("Index", "Home");
         }
@@ -1299,9 +1311,35 @@ namespace BoutiqueApp.Controllers
                 EntiteId = actorId
             });
 
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             HttpContext.Session.Clear();
             TempData["Success"] = "Votre compte a ete supprime avec succes.";
             return RedirectToAction("Index", "Home");
+        }
+
+        private async Task SignInUserAsync(User user, string normalizedRole)
+        {
+            var claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier, user.Id!),
+                new Claim(ClaimTypes.Name, $"{user.Prenom} {user.Nom}"),
+                new Claim(ClaimTypes.Email, user.Email),
+                new Claim(ClaimTypes.Role, normalizedRole)
+            };
+
+            var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+            var principal = new ClaimsPrincipal(identity);
+            var authProperties = new AuthenticationProperties
+            {
+                IsPersistent = true,
+                AllowRefresh = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.Add(AuthenticationCookieLifetime)
+            };
+
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                principal,
+                authProperties);
         }
 
         private async Task<User?> GetCurrentAuthenticatedUserAsync()
@@ -1315,6 +1353,7 @@ namespace BoutiqueApp.Controllers
             var user = await _userService.GetByIdAsync(userId);
             if (user == null || !user.Actif)
             {
+                await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
                 HttpContext.Session.Clear();
                 return null;
             }

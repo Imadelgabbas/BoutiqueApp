@@ -1,9 +1,30 @@
 using BoutiqueApp.Data;
 using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
+using BoutiqueApp.Utilities;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
+var configuredUrls = builder.Configuration["ASPNETCORE_URLS"]
+    ?? builder.Configuration["urls"]
+    ?? string.Empty;
+var isAzureHosted = !string.IsNullOrWhiteSpace(builder.Configuration["WEBSITE_INSTANCE_ID"])
+    || !string.IsNullOrWhiteSpace(builder.Configuration["WEBSITE_SITE_NAME"])
+    || !string.IsNullOrWhiteSpace(builder.Configuration["WEBSITE_HOSTNAME"]);
+var isLocalHttpRun = !isAzureHosted
+    && (string.IsNullOrWhiteSpace(configuredUrls)
+        || configuredUrls
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(url => url.StartsWith("http://localhost", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("http://127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                || url.StartsWith("http://[::1]", StringComparison.OrdinalIgnoreCase)));
+var cookieSecurePolicy = builder.Environment.IsDevelopment() || isLocalHttpRun
+    ? CookieSecurePolicy.SameAsRequest
+    : CookieSecurePolicy.Always;
+var authenticationCookieLifetime = TimeSpan.FromDays(30);
 
 // Configuration MongoDB
 builder.Services.Configure<MongoDbSettings>(
@@ -37,7 +58,7 @@ builder.Services.AddSession(options =>
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.Name = "MaisonCuir.Session";
 });
@@ -46,11 +67,29 @@ builder.Services.AddSession(options =>
 builder.Services.AddAntiforgery(options =>
 {
     options.Cookie.HttpOnly = true;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SecurePolicy = cookieSecurePolicy;
     options.Cookie.SameSite = SameSiteMode.Strict;
     options.Cookie.Name = "MaisonCuir.CSRF";
 });
 
+builder.Services
+    .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = "MaisonCuir.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.IsEssential = true;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.MaxAge = authenticationCookieLifetime;
+        options.LoginPath = "/Users/Login";
+        options.LogoutPath = "/Users/Logout";
+        options.AccessDeniedPath = "/Users/Login";
+        options.ExpireTimeSpan = authenticationCookieLifetime;
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
 builder.Services.AddControllersWithViews();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddRateLimiter(options =>
@@ -85,6 +124,9 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+var shouldUseHttpsRedirection = !isLocalHttpRun
+    && (!app.Environment.IsDevelopment()
+        || configuredUrls.Contains("https://", StringComparison.OrdinalIgnoreCase));
 
 // Add security HTTP headers middleware
 app.Use(async (context, next) =>
@@ -109,10 +151,46 @@ else
     app.UseHsts();
 }
 
-app.UseHttpsRedirection();
+if (shouldUseHttpsRedirection)
+{
+    app.UseHttpsRedirection();
+}
 app.UseStaticFiles();
 app.UseRouting();
 app.UseSession();
+app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (context.User.Identity?.IsAuthenticated == true
+        && string.IsNullOrWhiteSpace(context.Session.GetString("UserId")))
+    {
+        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
+        else
+        {
+            var userService = context.RequestServices.GetRequiredService<IUserService>();
+            var user = await userService.GetByIdAsync(userId);
+
+            if (user == null || !user.Actif)
+            {
+                context.Session.Clear();
+                await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            }
+            else
+            {
+                context.Session.SetString("UserId", user.Id!);
+                context.Session.SetString("UserName", $"{user.Prenom} {user.Nom}");
+                context.Session.SetString("UserEmail", user.Email);
+                context.Session.SetString("UserRole", RolePermissions.NormalizeRoleForStorage(user.Role));
+            }
+        }
+    }
+
+    await next();
+});
 app.UseRateLimiter();
 app.UseAuthorization();
 

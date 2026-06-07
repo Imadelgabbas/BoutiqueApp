@@ -33,7 +33,7 @@ namespace BoutiqueApp.Services
                 var produits = await _context.Produits.Find(_ => true).ToListAsync();
                 var uniqueCategories = produits
                     .Where(p => !string.IsNullOrEmpty(p.Categorie))
-                    .Select(p => p.Categorie)
+                    .Select(p => p.Categorie!)
                     .Distinct()
                     .ToList();
 
@@ -59,7 +59,7 @@ namespace BoutiqueApp.Services
                         var mainCat = new Categorie
                         {
                             Nom = mainCatName,
-                            Description = $"Catégorie {mainCatName}",
+                            Description = $"Catï¿½gorie {mainCatName}",
                             ParentId = null,
                             Ordre = ordre++,
                             Actif = true
@@ -78,7 +78,10 @@ namespace BoutiqueApp.Services
                     var insertedMainCategories = await _context.Categories.Find(c => c.ParentId == null).ToListAsync();
                     foreach (var cat in insertedMainCategories)
                     {
-                        mainCategoryMap[cat.Nom] = cat.Id;
+                        if (!string.IsNullOrWhiteSpace(cat.Id))
+                        {
+                            mainCategoryMap[cat.Nom] = cat.Id;
+                        }
                     }
                 }
 
@@ -97,7 +100,7 @@ namespace BoutiqueApp.Services
                         var subCat = new Categorie
                         {
                             Nom = subCatName,
-                            Description = $"Sous-catégorie {subCatName}",
+                            Description = $"Sous-catï¿½gorie {subCatName}",
                             ParentId = femmeId,
                             Ordre = ordre++,
                             Actif = true
@@ -122,3 +125,4 @@ namespace BoutiqueApp.Services
         }
     }
 }
+

@@ -107,7 +107,7 @@
     dashboardNotifications.AddRange(dernieresCommandes.Take(4).Select(cmd => (
         cmd.DateCommande,
         $"Commande {cmd.NumeroCommande}",
-        cmd.NomClient,
+        cmd.NomClient ?? string.Empty,
         cmd.DateCommande.ToString("dd/MM/yyyy"),
         GetOrderStatusLabel(cmd.Statut),
         GetOrderStatusClass(cmd.Statut),
