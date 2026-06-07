@@ -8,3 +8,4 @@ obj/
 *.suo
 *.zip
 appsettings.Development.json
+**/build-verify/
