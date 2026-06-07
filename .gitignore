@@ -146,6 +146,8 @@ _TeamCity*
 .axoCover/*
 !.axoCover/settings.json
 
+**/build-verify/
+
 # Coverlet is a free, cross platform Code Coverage Tool
 coverage*.json
 coverage*.xml
