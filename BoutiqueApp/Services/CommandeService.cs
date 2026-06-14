@@ -49,12 +49,18 @@ namespace BoutiqueApp.Services
 
         public async Task UpdateStatutAsync(string id, string statut)
         {
-            var update = Builders<Commande>.Update.Set(c => c.Statut, statut);
-            if (statut == "Approuvee")
-            {
-                update = update.Set(c => c.DateApprobation, DateTime.Now);
-            }
+            var update = BuildStatutUpdate(statut);
             await _context.Commandes.UpdateOneAsync(c => c.Id == id, update);
+        }
+
+        public async Task<bool> TryUpdateStatutAsync(string id, string expectedStatut, string statut)
+        {
+            var update = BuildStatutUpdate(statut);
+            var result = await _context.Commandes.UpdateOneAsync(
+                c => c.Id == id && c.Statut == expectedStatut,
+                update);
+
+            return result.ModifiedCount > 0;
         }
 
         public async Task UpdateStatutPaiementAsync(string id, string statutPaiement)
@@ -72,6 +78,17 @@ namespace BoutiqueApp.Services
         {
             var count = await _context.Commandes.CountDocumentsAsync(_ => true);
             return $"CMD-{DateTime.Now:yyyyMMdd}-{(count + 1):D4}";
+        }
+
+        private static UpdateDefinition<Commande> BuildStatutUpdate(string statut)
+        {
+            var update = Builders<Commande>.Update.Set(c => c.Statut, statut);
+            if (statut == "Approuvee")
+            {
+                update = update.Set(c => c.DateApprobation, DateTime.Now);
+            }
+
+            return update;
         }
     }
 }

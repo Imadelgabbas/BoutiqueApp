@@ -11,6 +11,7 @@ namespace BoutiqueApp.Services.Interfaces
         Task<Commande> CreateAsync(Commande commande);
         Task UpdateAsync(string id, Commande commande);
         Task UpdateStatutAsync(string id, string statut);
+        Task<bool> TryUpdateStatutAsync(string id, string expectedStatut, string statut);
         Task UpdateStatutPaiementAsync(string id, string statutPaiement);
         Task DeleteAsync(string id);
         Task<string> GenerateNumeroCommandeAsync();

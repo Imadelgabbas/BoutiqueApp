@@ -101,21 +101,25 @@ namespace BoutiqueApp.Controllers
                 }
             }
 
+            couleur = NormalizeCartValue(couleur);
+            taille = NormalizeCartValue(taille);
             var quantiteDemandee = quantite > 0 ? quantite : 1;
             var panier = await _panierService.GetOrCreateAsync(userId);
             var quantiteDejaDansPanier = panier.Items
                 .Where(item =>
                     item.ProduitId == produitId
-                    && string.Equals(item.Couleur ?? string.Empty, couleur ?? string.Empty, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(item.Taille ?? string.Empty, taille ?? string.Empty, StringComparison.OrdinalIgnoreCase))
+                    && string.Equals(NormalizeCartValue(item.Couleur) ?? string.Empty, couleur ?? string.Empty, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(NormalizeCartValue(item.Taille) ?? string.Empty, taille ?? string.Empty, StringComparison.OrdinalIgnoreCase))
                 .Sum(item => item.Quantite);
             var quantiteTotaleDemandee = quantiteDemandee + quantiteDejaDansPanier;
             var stockDisponible = produit.GetStockForVariant(couleur, taille);
 
-            if (stockDisponible < quantiteTotaleDemandee)
+            if (quantiteTotaleDemandee > stockDisponible)
             {
                 var variantLabel = BuildVariantLabel(couleur, taille);
-                TempData["Error"] = $"Stock insuffisant pour {variantLabel}. Stock disponible: {stockDisponible}.";
+                TempData["Error"] = quantiteDejaDansPanier > 0
+                    ? $"Stock insuffisant pour {variantLabel}. Stock disponible: {stockDisponible}. Deja dans le panier: {quantiteDejaDansPanier}. Quantite demandee en plus: {quantiteDemandee}. Total demande: {quantiteTotaleDemandee}."
+                    : $"Stock insuffisant pour {variantLabel}. Stock disponible: {stockDisponible}. Quantite demandee: {quantiteDemandee}.";
                 return RedirectToAction("Details", "Produits", new { id = produitId });
             }
 
@@ -145,6 +149,27 @@ namespace BoutiqueApp.Controllers
             if (string.IsNullOrEmpty(userId))
             {
                 return RedirectToAction("Login", "Users");
+            }
+
+            couleur = NormalizeCartValue(couleur);
+            taille = NormalizeCartValue(taille);
+
+            if (quantite > 0)
+            {
+                var produit = await _produitService.GetByIdAsync(produitId);
+                if (produit == null)
+                {
+                    TempData["Error"] = "Ce produit n'est plus disponible.";
+                    return RedirectToAction("Index");
+                }
+
+                produit.NormalizeInventoryData();
+                var stockDisponible = produit.GetStockForVariant(couleur, taille);
+                if (quantite > stockDisponible)
+                {
+                    TempData["Error"] = $"Stock insuffisant pour {produit.Nom} ({BuildVariantLabel(couleur, taille)}). Stock disponible: {stockDisponible}. Quantite demandee: {quantite}.";
+                    return RedirectToAction("Index");
+                }
             }
 
             await _panierService.UpdateItemQuantityAsync(userId, produitId, quantite, taille, couleur);
@@ -243,6 +268,13 @@ namespace BoutiqueApp.Controllers
             return variantParts.Count > 0
                 ? string.Join(" / ", variantParts)
                 : "ce produit";
+        }
+
+        private static string? NormalizeCartValue(string? value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? null
+                : string.Join(" ", value.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim();
         }
     }
 }

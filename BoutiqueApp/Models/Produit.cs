@@ -365,7 +365,7 @@ namespace BoutiqueApp.Models
                     string.Equals(NormalizeDimension(variant.Couleur), normalizedColor, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(NormalizeDimension(variant.Taille), normalizedSize, StringComparison.OrdinalIgnoreCase));
 
-                if (targetVariant == null || targetVariant.Quantite < quantite)
+                if (targetVariant == null || quantite > targetVariant.Quantite)
                 {
                     return false;
                 }
@@ -381,7 +381,7 @@ namespace BoutiqueApp.Models
             if (!string.IsNullOrWhiteSpace(normalizedRequestedSize)
                 && normalizedStockBySize.TryGetValue(normalizedRequestedSize, out var sizeStock))
             {
-                if (sizeStock < quantite)
+                if (quantite > sizeStock)
                 {
                     return false;
                 }
@@ -392,7 +392,7 @@ namespace BoutiqueApp.Models
                 return true;
             }
 
-            if (Stock < quantite)
+            if (quantite > Stock)
             {
                 return false;
             }

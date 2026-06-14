@@ -586,6 +586,8 @@
             <div class="row cp-grid">
                 @foreach (var commande in Model)
                 {
+                    var rejectModalId = $"rejectModal-{commande.Id}";
+
                     <div class="col-lg-6">
                         <div class="cp-card">
                             <div class="cp-card-header">
@@ -673,7 +675,7 @@
                             <div class="cp-card-footer">
                                 <div class="row g-2">
                                     <div class="col-6">
-                                        <form asp-action="Approve" asp-route-id="@commande.Id" method="post">
+                                        <form asp-action="Approve" asp-route-id="@commande.Id" method="post" data-command-action-form>
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="cp-btn w-100">
                                                 <i class="bi bi-check-lg"></i> Approuver
@@ -681,35 +683,11 @@
                                         </form>
                                     </div>
                                     <div class="col-6">
-                                        <button type="button" class="cp-btn-danger w-100" data-bs-toggle="modal" data-bs-target="#rejectModal@(commande.Id)">
+                                        <button type="button" class="cp-btn-danger w-100" data-bs-toggle="modal" data-bs-target="#@rejectModalId">
                                             <i class="bi bi-x-lg"></i> Refuser
                                         </button>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="modal fade cp-modal" id="rejectModal@(commande.Id)" tabindex="-1">
-                        <div class="modal-dialog">
-                            <div class="modal-content">
-                                <form asp-action="Reject" asp-route-id="@commande.Id" method="post">
-                                    @Html.AntiForgeryToken()
-                                    <div class="modal-header">
-                                        <h5 class="modal-title">Refuser la commande @commande.NumeroCommande</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                    </div>
-                                    <div class="modal-body">
-                                        <div class="mb-3">
-                                            <label class="form-label">Motif du refus (optionnel)</label>
-                                            <textarea name="motif" class="form-control" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande..."></textarea>
-                                        </div>
-                                    </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="cp-btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                                        <button type="submit" class="cp-btn-danger">Confirmer le refus</button>
-                                    </div>
-                                </form>
                             </div>
                         </div>
                     </div>
@@ -722,3 +700,59 @@
         </a>
     </div>
 </div>
+
+@if (Model != null && Model.Any())
+{
+    foreach (var commande in Model)
+    {
+        var rejectModalId = $"rejectModal-{commande.Id}";
+        var rejectModalLabelId = $"rejectModalLabel-{commande.Id}";
+
+        <div class="modal fade cp-modal" id="@rejectModalId" tabindex="-1" aria-labelledby="@rejectModalLabelId" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <form asp-action="Reject" asp-route-id="@commande.Id" method="post" data-command-action-form>
+                        @Html.AntiForgeryToken()
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="@rejectModalLabelId">Refuser la commande @commande.NumeroCommande</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label" for="rejectMotif-@commande.Id">Motif du refus (optionnel)</label>
+                                <textarea id="rejectMotif-@commande.Id" name="motif" class="form-control" rows="3" placeholder="Expliquez pourquoi vous refusez cette commande..."></textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="cp-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="cp-btn-danger">Confirmer le refus</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<script>
+    document.querySelectorAll('[data-command-action-form]').forEach((form) => {
+        form.addEventListener('submit', () => {
+            const submitButton = form.querySelector('button[type="submit"]');
+            if (!submitButton) {
+                return;
+            }
+
+            submitButton.disabled = true;
+            submitButton.classList.add('disabled');
+        });
+    });
+
+    document.querySelectorAll('.cp-modal').forEach((modal) => {
+        modal.addEventListener('hidden.bs.modal', () => {
+            document.querySelectorAll('.modal-backdrop').forEach((backdrop) => backdrop.remove());
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('overflow');
+            document.body.style.removeProperty('padding-right');
+        });
+    });
+</script>

@@ -14,6 +14,12 @@ namespace BoutiqueApp.Controllers
         private readonly ILogService _logService;
         private readonly IPaiementService _paiementService;
         private readonly ISettingsService _settingsService;
+        private const string PendingStatus = "EnAttente";
+        private const string ApprovalInProgressStatus = "ValidationStock";
+        private const string ApprovedStatus = "Approuvee";
+        private const string RejectedStatus = "Refusee";
+        private const string CancelledStatus = "Annulee";
+        private const string DeliveredStatus = "Livree";
 
         public CommandesController(
             ICommandeService commandeService, 
@@ -96,6 +102,33 @@ namespace BoutiqueApp.Controllers
             return View(commande);
         }
 
+        // GET: Commandes/Create
+        [HttpGet]
+        public async Task<IActionResult> Create()
+        {
+            var userId = HttpContext.Session.GetString("UserId");
+            if (string.IsNullOrEmpty(userId))
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            var panier = await _panierService.GetByUserIdAsync(userId);
+            if (panier == null || !panier.Items.Any())
+            {
+                TempData["Error"] = "Votre panier est vide!";
+                return RedirectToAction("Index", "Panier");
+            }
+
+            var settings = await _settingsService.GetSettingsAsync() ?? new Settings();
+            var model = await BuildCheckoutViewModelAsync(
+                userId,
+                panier,
+                settings,
+                new CheckoutViewModel(),
+                prefillProfileValues: true);
+            return View("~/Views/Panier/Checkout.cshtml", model);
+        }
+
         // POST: Commandes/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -115,7 +148,12 @@ namespace BoutiqueApp.Controllers
             }
 
             var settings = await _settingsService.GetSettingsAsync() ?? new Settings();
-            model = await BuildCheckoutViewModelAsync(userId, panier, settings, model);
+            model = await BuildCheckoutViewModelAsync(
+                userId,
+                panier,
+                settings,
+                model,
+                prefillProfileValues: false);
 
             if (!ModelState.IsValid)
             {
@@ -123,29 +161,12 @@ namespace BoutiqueApp.Controllers
             }
 
             var user = await _userService.GetByIdAsync(userId);
-            var stockValidationErrors = new List<string>();
-
-            foreach (var item in panier.Items)
-            {
-                var produit = await _produitService.GetByIdAsync(item.ProduitId);
-                if (produit == null)
-                {
-                    stockValidationErrors.Add($"Le produit '{item.NomProduit}' est introuvable.");
-                    continue;
-                }
-
-                produit.NormalizeInventoryData();
-                var stockDisponible = produit.GetStockForVariant(item.Couleur, item.Taille);
-                if (stockDisponible < item.Quantite)
-                {
-                    stockValidationErrors.Add(
-                        $"Stock insuffisant pour '{item.NomProduit}' ({BuildVariantLabel(item.Couleur, item.Taille)}). Disponible: {stockDisponible}.");
-                }
-            }
+            var stockValidationErrors = await ValidatePanierStockAsync(panier);
 
             if (stockValidationErrors.Count > 0)
             {
                 ModelState.AddModelError(string.Empty, stockValidationErrors[0]);
+                TempData["Error"] = stockValidationErrors[0];
                 return View("~/Views/Panier/Checkout.cshtml", model);
             }
 
@@ -211,22 +232,20 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+            if (!IsPendingStatus(commande.Statut))
             {
-                TempData["Error"] = string.Equals(commande.Statut, "Approuvee", StringComparison.OrdinalIgnoreCase)
+                TempData["Error"] = string.Equals(commande.Statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
                     ? "Cette commande est deja approuvee."
                     : "Cette commande a deja ete traitee et ne peut plus etre approuvee.";
                 return RedirectToAction("Pending");
             }
 
-            var approvalResult = await TryApproveCommandeStockAsync(commande);
+            var approvalResult = await ApprovePendingCommandeAsync(commande);
             if (!approvalResult.Success)
             {
                 TempData["Error"] = approvalResult.ErrorMessage;
                 return RedirectToAction("Pending");
             }
-
-            await _commandeService.UpdateStatutAsync(id, "Approuvee");
 
             await _logService.CreateAsync(new Log
             {
@@ -258,13 +277,20 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+            if (!IsPendingStatus(commande.Statut))
             {
                 TempData["Error"] = "Cette commande a deja ete traitee et ne peut plus etre refusee.";
                 return RedirectToAction("Pending");
             }
 
-            commande.Statut = "Refusee";
+            var rejectionStarted = await _commandeService.TryUpdateStatutAsync(id, PendingStatus, RejectedStatus);
+            if (!rejectionStarted)
+            {
+                TempData["Error"] = "Cette commande a deja ete traitee et ne peut plus etre refusee.";
+                return RedirectToAction("Pending");
+            }
+
+            commande.Statut = RejectedStatus;
             commande.Notes = motif ?? "Commande refusÃ©e par l'administrateur";
             await _commandeService.UpdateAsync(id, commande);
 
@@ -298,28 +324,26 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
-            if (string.Equals(statut, "Approuvee", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase))
             {
-                if (!string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+                if (!IsPendingStatus(commande.Statut))
                 {
-                    TempData["Error"] = string.Equals(commande.Statut, "Approuvee", StringComparison.OrdinalIgnoreCase)
+                    TempData["Error"] = string.Equals(commande.Statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
                         ? "Cette commande est deja approuvee."
                         : "Cette commande a deja ete traitee et ne peut plus etre approuvee.";
                     return RedirectToAction("All");
                 }
 
-                var approvalResult = await TryApproveCommandeStockAsync(commande);
+                var approvalResult = await ApprovePendingCommandeAsync(commande);
                 if (!approvalResult.Success)
                 {
                     TempData["Error"] = approvalResult.ErrorMessage;
                     return RedirectToAction("All");
                 }
-
-                await _commandeService.UpdateStatutAsync(id, statut);
             }
-            else if (statut == "Livree")
+            else if (statut == DeliveredStatus)
             {
-                if (string.Equals(commande.Statut, "EnAttente", StringComparison.OrdinalIgnoreCase))
+                if (IsPendingStatus(commande.Statut))
                 {
                     TempData["Error"] = "La commande doit etre approuvee avant d'etre marquee comme livree.";
                     return RedirectToAction("All");
@@ -353,6 +377,16 @@ namespace BoutiqueApp.Controllers
             }
             else
             {
+                if (ShouldReturnStockOnCancellation(commande.Statut, statut))
+                {
+                    var stockReturnResult = await ReturnCommandeStockAsync(commande);
+                    if (!stockReturnResult.Success)
+                    {
+                        TempData["Error"] = stockReturnResult.ErrorMessage;
+                        return RedirectToAction("All");
+                    }
+                }
+
                 await _commandeService.UpdateStatutAsync(id, statut);
             }
 
@@ -475,6 +509,50 @@ namespace BoutiqueApp.Controllers
             return parts.Count > 0 ? string.Join(" / ", parts) : "stock global";
         }
 
+        private async Task<(bool Success, string? ErrorMessage)> ApprovePendingCommandeAsync(Commande commande)
+        {
+            if (string.IsNullOrWhiteSpace(commande.Id))
+            {
+                return (false, "Commande invalide.");
+            }
+
+            var approvalStarted = await _commandeService.TryUpdateStatutAsync(
+                commande.Id,
+                PendingStatus,
+                ApprovalInProgressStatus);
+
+            if (!approvalStarted)
+            {
+                var refreshedCommande = await _commandeService.GetByIdAsync(commande.Id);
+                return (false, BuildApprovalUnavailableMessage(refreshedCommande?.Statut));
+            }
+
+            var stockDecremented = false;
+            try
+            {
+                var approvalResult = await TryApproveCommandeStockAsync(commande);
+                if (!approvalResult.Success)
+                {
+                    await _commandeService.UpdateStatutAsync(commande.Id, PendingStatus);
+                    return approvalResult;
+                }
+
+                stockDecremented = true;
+                await _commandeService.UpdateStatutAsync(commande.Id, ApprovedStatus);
+                return (true, null);
+            }
+            catch
+            {
+                if (stockDecremented)
+                {
+                    await ReturnCommandeStockAsync(commande);
+                }
+
+                await _commandeService.UpdateStatutAsync(commande.Id, PendingStatus);
+                throw;
+            }
+        }
+
         private async Task<(bool Success, string? ErrorMessage)> TryApproveCommandeStockAsync(Commande commande)
         {
             var stockValidationErrors = await ValidateCommandeStockAsync(commande);
@@ -515,7 +593,31 @@ namespace BoutiqueApp.Controllers
 
                 produit.NormalizeInventoryData();
                 var stockDisponible = produit.GetStockForVariant(request.Couleur, request.Taille);
-                return (false, BuildStockInsufficientMessage(request.NomProduit, request.Couleur, request.Taille, stockDisponible));
+                return (false, BuildStockInsufficientMessage(
+                    request.NomProduit,
+                    request.Couleur,
+                    request.Taille,
+                    stockDisponible,
+                    request.Quantite));
+            }
+
+            return (true, null);
+        }
+
+        private async Task<(bool Success, string? ErrorMessage)> ReturnCommandeStockAsync(Commande commande)
+        {
+            foreach (var request in BuildCommandeStockRequests(commande))
+            {
+                var stockUpdated = await _produitService.IncrementVariantStockAsync(
+                    request.ProduitId,
+                    request.Couleur,
+                    request.Taille,
+                    request.Quantite);
+
+                if (!stockUpdated)
+                {
+                    return (false, $"Impossible de remettre le stock pour '{request.NomProduit}'.");
+                }
             }
 
             return (true, null);
@@ -523,9 +625,19 @@ namespace BoutiqueApp.Controllers
 
         private async Task<List<string>> ValidateCommandeStockAsync(Commande commande)
         {
+            return await ValidateStockRequestsAsync(BuildCommandeStockRequests(commande));
+        }
+
+        private async Task<List<string>> ValidatePanierStockAsync(Panier panier)
+        {
+            return await ValidateStockRequestsAsync(BuildPanierStockRequests(panier));
+        }
+
+        private async Task<List<string>> ValidateStockRequestsAsync(IEnumerable<CommandeStockRequest> stockRequests)
+        {
             var stockValidationErrors = new List<string>();
 
-            foreach (var request in BuildCommandeStockRequests(commande))
+            foreach (var request in stockRequests)
             {
                 var produit = await _produitService.GetByIdAsync(request.ProduitId);
                 if (produit == null)
@@ -536,17 +648,52 @@ namespace BoutiqueApp.Controllers
 
                 produit.NormalizeInventoryData();
                 var stockDisponible = produit.GetStockForVariant(request.Couleur, request.Taille);
-                if (stockDisponible < request.Quantite)
+                if (request.Quantite > stockDisponible)
                 {
                     stockValidationErrors.Add(BuildStockInsufficientMessage(
                         request.NomProduit,
                         request.Couleur,
                         request.Taille,
-                        stockDisponible));
+                        stockDisponible,
+                        request.Quantite));
                 }
             }
 
             return stockValidationErrors;
+        }
+
+        private static List<CommandeStockRequest> BuildPanierStockRequests(Panier panier)
+        {
+            var requestsByKey = new Dictionary<string, CommandeStockRequest>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var item in panier.Items ?? new List<PanierItem>())
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.ProduitId) || item.Quantite <= 0)
+                {
+                    continue;
+                }
+
+                var normalizedColor = NormalizeOrderValue(item.Couleur);
+                var normalizedSize = NormalizeOrderValue(item.Taille);
+                var key = $"{item.ProduitId}::{normalizedColor}::{normalizedSize}";
+
+                if (!requestsByKey.TryGetValue(key, out var request))
+                {
+                    request = new CommandeStockRequest
+                    {
+                        ProduitId = item.ProduitId,
+                        NomProduit = item.NomProduit,
+                        Couleur = normalizedColor,
+                        Taille = normalizedSize,
+                        Quantite = 0
+                    };
+                    requestsByKey[key] = request;
+                }
+
+                request.Quantite += item.Quantite;
+            }
+
+            return requestsByKey.Values.ToList();
         }
 
         private static List<CommandeStockRequest> BuildCommandeStockRequests(Commande commande)
@@ -583,12 +730,47 @@ namespace BoutiqueApp.Controllers
             return requestsByKey.Values.ToList();
         }
 
-        private static string BuildStockInsufficientMessage(string nomProduit, string? couleur, string? taille, int stockDisponible)
+        private static string BuildStockInsufficientMessage(string nomProduit, string? couleur, string? taille, int stockDisponible, int quantiteDemandee)
         {
             var variantLabel = BuildVariantLabel(couleur, taille);
             return string.Equals(variantLabel, "stock global", StringComparison.OrdinalIgnoreCase)
-                ? $"Stock insuffisant pour '{nomProduit}'. Disponible: {stockDisponible}."
-                : $"Stock insuffisant pour {variantLabel} sur '{nomProduit}'. Disponible: {stockDisponible}.";
+                ? $"Stock insuffisant pour '{nomProduit}'. Disponible: {stockDisponible}. Quantite demandee: {quantiteDemandee}."
+                : $"Stock insuffisant pour {variantLabel} sur '{nomProduit}'. Disponible: {stockDisponible}. Quantite demandee: {quantiteDemandee}.";
+        }
+
+        private static string BuildApprovalUnavailableMessage(string? statut)
+        {
+            if (string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase))
+            {
+                return "Cette commande est deja approuvee.";
+            }
+
+            if (string.Equals(statut, ApprovalInProgressStatus, StringComparison.OrdinalIgnoreCase))
+            {
+                return "Cette commande est deja en cours d'approbation. Rafraichissez la liste dans un instant.";
+            }
+
+            return "Cette commande a deja ete traitee et ne peut plus etre approuvee.";
+        }
+
+        private static bool IsPendingStatus(string? statut)
+        {
+            return string.Equals(statut, PendingStatus, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool ShouldReturnStockOnCancellation(string? currentStatus, string? nextStatus)
+        {
+            return string.Equals(nextStatus, CancelledStatus, StringComparison.OrdinalIgnoreCase)
+                && HasReservedStock(currentStatus);
+        }
+
+        private static bool HasReservedStock(string? statut)
+        {
+            return string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, "Payee", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, "EnPreparation", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, "Expediee", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, DeliveredStatus, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string NormalizeOrderValue(string? value)
@@ -602,7 +784,8 @@ namespace BoutiqueApp.Controllers
             string userId,
             Panier panier,
             Settings? settings,
-            CheckoutViewModel model)
+            CheckoutViewModel model,
+            bool prefillProfileValues)
         {
             var user = await _userService.GetByIdAsync(userId);
             var resolvedSettings = settings ?? new Settings();
@@ -613,7 +796,9 @@ namespace BoutiqueApp.Controllers
                 : resolvedSettings.FraisLivraisonDefault;
             model.MontantMinLivraisonGratuite = resolvedSettings.MontantMinLivraisonGratuite;
 
-            if (string.IsNullOrWhiteSpace(model.Telephone) && !string.IsNullOrWhiteSpace(user?.Telephone))
+            if (prefillProfileValues
+                && string.IsNullOrWhiteSpace(model.Telephone)
+                && !string.IsNullOrWhiteSpace(user?.Telephone))
             {
                 model.Telephone = user.Telephone.Trim();
             }
