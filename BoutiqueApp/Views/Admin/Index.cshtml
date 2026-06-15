@@ -1,3469 +1,1098 @@
-﻿@{
+@{
     ViewData["Title"] = "Dashboard Admin";
+
     var totalCommandes = ViewBag.TotalCommandes is int tc ? tc : 0;
     var commandesEnAttente = ViewBag.CommandesEnAttente is int cea ? cea : 0;
     var totalProduits = ViewBag.TotalProduits is int tp ? tp : 0;
     var produitsActifs = ViewBag.ProduitsActifs is int pa ? pa : 0;
     var totalClients = ViewBag.TotalClients is int tcl ? tcl : 0;
-    var totalPaiements = ViewBag.TotalPaiements is decimal tpa ? tpa : 0m;
-    var revenusReels = ViewBag.RevenusReels is decimal rr ? rr : 0m; // ✅ NOUVEAU
+    var revenusReels = ViewBag.RevenusReels is decimal rr ? rr : 0m;
     var paiementsEnAttente = ViewBag.PaiementsEnAttente is int pea ? pea : 0;
     var ticketsOuverts = ViewBag.TicketsOuverts is int to ? to : 0;
     var messagesNonLus = ViewBag.MessagesNonLus is int mnl ? mnl : 0;
+    var produitsEpuises = ViewBag.ProduitsEpuises is int pe ? pe : 0;
+    var alertesStock = ViewBag.AlertesStock is int ast ? ast : 0;
+    var produitsInactifs = Math.Max(totalProduits - produitsActifs, 0);
+
     var dernieresCommandes = ViewBag.DernieresCommandes as List<BoutiqueApp.Models.Commande> ?? new List<BoutiqueApp.Models.Commande>();
     var derniersTickets = ViewBag.DerniersTickets as List<BoutiqueApp.Models.SupportTicket> ?? new List<BoutiqueApp.Models.SupportTicket>();
     var derniersMessages = ViewBag.DerniersMessages as List<BoutiqueApp.Models.ContactMessage> ?? new List<BoutiqueApp.Models.ContactMessage>();
-    var produitsStockFaible = ViewBag.ProduitsStockFaible as List<BoutiqueApp.Models.Produit> ?? new List<BoutiqueApp.Models.Produit>(); // ✅ NOUVEAU
-    var produitsEpuises = ViewBag.ProduitsEpuises is int pe ? pe : 0; // ✅ NOUVEAU
-    var topProduitsVendus = ViewBag.TopProduitsVendus as List<dynamic> ?? new List<dynamic>(); // ✅ NOUVEAU
-    var alertesStock = ViewBag.AlertesStock is int ast ? ast : 0; // ✅ NOUVEAU
-    var recentOrdersForChart = dernieresCommandes.OrderBy(c => c.DateCommande).ToList();
-    var revenueChartMax = recentOrdersForChart.Any() ? recentOrdersForChart.Max(c => c.Total) : 1m;
-    var todayOrders = dernieresCommandes.Count(c => c.DateCommande.Date == DateTime.Today);
-    var todayRevenue = dernieresCommandes
-        .Where(c => c.DateCommande.Date == DateTime.Today && c.StatutPaiement == "Paye")
-        .Sum(c => c.Total);
-    var recentOrdersCount = recentOrdersForChart.Count;
-    var chartBase = recentOrdersCount == 0 ? 1 : recentOrdersCount;
-    var recentPaidCount = recentOrdersForChart.Count(c => c.StatutPaiement == "Paye");
-    var recentPendingCount = recentOrdersForChart.Count(c => c.Statut == "EnAttente");
-    var recentDeliveredCount = recentOrdersForChart.Count(c => c.Statut == "Livree");
-    var recentInProgressCount = recentOrdersForChart.Count(c =>
-        c.Statut == "Approuvee" || c.Statut == "EnPreparation" || c.Statut == "Expediee");
-    var recentClosedCount = recentOrdersForChart.Count(c =>
-        c.Statut == "Refusee" || c.Statut == "Annulee");
-    var notificationCount = commandesEnAttente + ticketsOuverts + messagesNonLus;
-    var revenueSeries = recentOrdersForChart
-        .GroupBy(c => c.DateCommande.Date)
-        .OrderBy(g => g.Key)
-        .Select(g => new
-        {
-            Date = g.Key,
-            Revenue = g.Sum(c => c.Total),
-            Orders = g.Count()
-        })
-        .TakeLast(7)
-        .ToList();
-    var revenueChartLabelsJson = System.Text.Json.JsonSerializer.Serialize(
-        revenueSeries.Select(x => x.Date.ToString("dd/MM")).ToList());
-    var revenueChartValuesJson = System.Text.Json.JsonSerializer.Serialize(
-        revenueSeries.Select(x => x.Revenue).ToList());
-    var revenueOrdersValuesJson = System.Text.Json.JsonSerializer.Serialize(
-        revenueSeries.Select(x => x.Orders).ToList());
-    var mixChartValuesJson = System.Text.Json.JsonSerializer.Serialize(new[] {
-        recentPendingCount,
-        recentInProgressCount,
-        recentDeliveredCount,
-        recentClosedCount
-    });
-    var mixOrdersTotal = recentPendingCount + recentInProgressCount + recentDeliveredCount + recentClosedCount;
-    var mixBase = mixOrdersTotal == 0 ? 1 : mixOrdersTotal;
-    var trendWindowSize = Math.Min(3, recentOrdersForChart.Count);
-    var currentTrendOrders = recentOrdersForChart.TakeLast(trendWindowSize).ToList();
-    var previousTrendOrders = recentOrdersForChart
-        .Take(Math.Max(0, recentOrdersForChart.Count - trendWindowSize))
-        .TakeLast(trendWindowSize)
-        .ToList();
-    var currentTrendOrderCount = currentTrendOrders.Count;
-    var previousTrendOrderCount = previousTrendOrders.Count;
-    var currentTrendRevenue = currentTrendOrders.Sum(c => c.Total);
-    var previousTrendRevenue = previousTrendOrders.Sum(c => c.Total);
-    var orderTrendPercent = previousTrendOrderCount == 0
-        ? (currentTrendOrderCount > 0 ? 100m : 0m)
-        : Math.Round(((currentTrendOrderCount - previousTrendOrderCount) / (decimal)previousTrendOrderCount) * 100m, 0);
-    var revenueTrendPercent = previousTrendRevenue == 0
-        ? (currentTrendRevenue > 0 ? 100m : 0m)
-        : Math.Round(((currentTrendRevenue - previousTrendRevenue) / previousTrendRevenue) * 100m, 0);
-    var ticketsSignalClass = ticketsOuverts == 0 ? "trend-up" : ticketsOuverts <= 2 ? "trend-neutral" : "trend-down";
-    var ticketsSignalIcon = ticketsOuverts == 0 ? "bi-check2-circle" : ticketsOuverts <= 2 ? "bi-arrow-right" : "bi-exclamation-circle";
-    var ticketsSignalText = ticketsOuverts == 0 ? "Aucune file critique" : ticketsOuverts <= 2 ? "Charge sous controle" : "Priorite support";
-    var messagesSignalClass = messagesNonLus == 0 ? "trend-up" : messagesNonLus <= 2 ? "trend-neutral" : "trend-down";
-    var messagesSignalIcon = messagesNonLus == 0 ? "bi-check2-circle" : messagesNonLus <= 2 ? "bi-arrow-right" : "bi-bell";
-    var messagesSignalText = messagesNonLus == 0 ? "Boite de reception claire" : messagesNonLus <= 2 ? "A lire prochainement" : "Messages a traiter";
+    var produitsStockFaible = ViewBag.ProduitsStockFaible as List<BoutiqueApp.Models.Produit> ?? new List<BoutiqueApp.Models.Produit>();
+
+    var commandesLivrees = dernieresCommandes.Count(c => c.Statut == "Livree");
+    var commandesEnCours = dernieresCommandes.Count(c => c.Statut == "Approuvee" || c.Statut == "EnPreparation" || c.Statut == "Expediee");
+    var notificationCount = commandesEnAttente + paiementsEnAttente + ticketsOuverts + messagesNonLus + alertesStock;
+    var adminUserName = Context.Session.GetString("UserName")?.Trim();
+    var adminFirstName = string.IsNullOrWhiteSpace(adminUserName)
+        ? "admin"
+        : (adminUserName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "admin");
 
     string GetOrderStatusLabel(string status) => status switch
     {
         "EnAttente" => "En attente",
-        "Approuvee" => "Approuvee",
-        "Payee" => "Payee",
-        "EnPreparation" => "Preparation",
-        "Expediee" => "Expediee",
-        "Livree" => "Livree",
-        "Refusee" => "Refusee",
-        "Annulee" => "Annulee",
+        "Approuvee" => "Confirmée",
+        "Payee" => "Confirmée",
+        "EnPreparation" => "Confirmée",
+        "Expediee" => "Livraison en cours",
+        "Livree" => "Livrée",
+        "Refusee" => "Refusée",
+        "Annulee" => "Annulée",
         _ => status
     };
 
     string GetOrderStatusClass(string status) => status switch
     {
         "EnAttente" => "status-warm",
-        "Approuvee" or "EnPreparation" or "Expediee" => "status-info",
-        "Payee" or "Livree" => "status-success",
+        "Approuvee" or "Payee" or "EnPreparation" or "Expediee" => "status-info",
+        "Livree" => "status-success",
         "Refusee" or "Annulee" => "status-danger",
         _ => "status-muted"
     };
 
-    var dashboardNotifications = new List<(DateTime SortDate, string Title, string Meta, string DateText, string Status, string StatusClass, string Href, string Kind)>();
-    dashboardNotifications.AddRange(dernieresCommandes.Take(4).Select(cmd => (
-        cmd.DateCommande,
-        $"Commande {cmd.NumeroCommande}",
-        cmd.NomClient ?? string.Empty,
-        cmd.DateCommande.ToString("dd/MM/yyyy"),
-        GetOrderStatusLabel(cmd.Statut),
-        GetOrderStatusClass(cmd.Statut),
-        $"/Commandes/Details/{cmd.Id}",
-        "Commande"
-    )));
-    dashboardNotifications.AddRange(derniersTickets.Take(3).Select(ticket => (
-        ticket.DateCreation,
-        ticket.Sujet,
-        "Ticket support",
-        ticket.DateCreation.ToString("dd/MM/yyyy"),
-        ticket.Statut == "Ouvert" ? "Ouvert" : "En cours",
-        ticket.Statut == "Ouvert" ? "status-danger" : "status-info",
-        $"/SupportTicket/Details/{ticket.Id}",
-        "Support"
-    )));
-    dashboardNotifications.AddRange(derniersMessages.Take(3).Select(msg => (
-        msg.DateCreation,
-        $"Message de {msg.Nom}",
-        msg.Sujet,
-        msg.DateCreation.ToString("dd/MM/yyyy"),
-        msg.Lu ? "Lu" : "Nouveau",
-        msg.Lu ? "status-muted" : "status-brand",
-        "/Admin/ContactMessages",
-        "Message"
-    )));
-    var recentDashboardNotifications = dashboardNotifications
-        .OrderByDescending(notification => notification.SortDate)
-        .Take(6)
-        .ToList();
+    var primaryActions = new[]
+    {
+        new { Href = "/Commandes/Pending", Icon = "bi-hourglass-split", Title = "Commandes en attente", Meta = $"{commandesEnAttente} à valider", Tone = "is-warm" },
+        new { Href = "/Commandes/All", Icon = "bi-box-seam", Title = "Toutes les commandes", Meta = "Suivi, statuts et livraison", Tone = "is-neutral" },
+        new { Href = "/Produits/Manage", Icon = "bi-tags", Title = "Catalogue produits", Meta = $"{produitsActifs} actifs / {produitsInactifs} inactif(s)", Tone = "is-neutral" },
+        new { Href = "/Users", Icon = "bi-people", Title = "Clients", Meta = $"{totalClients} comptes", Tone = "is-neutral" }
+    };
+
+    var secondaryActions = new[]
+    {
+        new { Href = "/Paiement/PendingSurPlace", Icon = "bi-cash-coin", Title = "Paiements", Meta = $"{paiementsEnAttente} à confirmer", Tone = "is-gold" },
+        new { Href = "/SupportTicket", Icon = "bi-chat-dots", Title = "Support", Meta = $"{ticketsOuverts} ouverts", Tone = "is-warm" },
+        new { Href = "/Admin/ContactMessages", Icon = "bi-envelope", Title = "Messages contact", Meta = $"{messagesNonLus} non lus", Tone = "is-warm" },
+        new { Href = "/Admin/DeliverySettings", Icon = "bi-sliders", Title = "Livraison", Meta = "Frais et seuils", Tone = "is-neutral" },
+        new { Href = "/Categories", Icon = "bi-folder2", Title = "Categories", Meta = "Structure catalogue", Tone = "is-neutral" },
+        new { Href = "/Hero", Icon = "bi-image", Title = "Hero / Accueil", Meta = "Visuels boutique", Tone = "is-neutral" }
+    };
 }
 
-<script>
-    document.documentElement.classList.add('admin-dashboard-loading');
-</script>
-
 <style>
-    .admin-dashboard {
-        --admin-cream: #fffdf9;
-        --admin-ivory: #f8ead8;
-        --admin-beige: #c6a47a;
-        --admin-sand: #b79562;
-        --admin-gold: #b79562;
-        --admin-brown: #b79562;
-        --admin-brown-deep: #2a1a12;
-        --admin-brown-soft: #6f4b33;
-        --admin-line: rgba(183, 149, 98, 0.3);
-        --admin-shadow: 0 18px 38px rgba(31, 23, 18, 0.3);
-        --admin-soft-shadow: 0 12px 28px rgba(31, 23, 18, 0.25);
-        --admin-success-bg: rgba(111, 163, 111, 0.2);
-        --admin-success-text: #6fa36f;
-        --admin-danger-bg: rgba(214, 106, 106, 0.2);
-        --admin-danger-text: #d66a6a;
-        --admin-warm-bg: rgba(183, 149, 98, 0.25);
-        --admin-warm-text: #b79562;
-        --admin-muted-bg: rgba(139, 107, 76, 0.2);
-        --admin-muted-text: #d4b896;
-        background: radial-gradient(circle at 20% 50%, rgba(183, 149, 98, 0.08) 0%, transparent 50%), 
-                    radial-gradient(circle at 80% 80%, rgba(111, 75, 51, 0.08) 0%, transparent 50%),
-                    linear-gradient(135deg, #1f1712 0%, #2a1a12 100%);
-        border: 1px solid rgba(183, 149, 98, 0.25);
-        border-radius: 34px;
-        box-shadow: inset 0 1px 0 rgba(255, 253, 250, 0.05), 0 0 60px rgba(31, 23, 18, 0.4);
-        color: var(--admin-cream);
-        backdrop-filter: blur(10px);
-    }
-
-    .admin-shell {
-        padding: 1rem 0.15rem 2.35rem;
-        overflow: visible;
-    }
-
-    .admin-hero {
-        position: relative;
-        z-index: 30;
-        overflow: visible;
-        margin-bottom: 1.6rem;
-        padding: 1.5rem 1.55rem 1.35rem;
-        border-radius: 30px;
-        border: 1px solid var(--admin-line);
+    .az-admin {
+        --az-bg: #0c0a09;
+        --az-panel: rgba(23, 18, 15, 0.92);
+        --az-panel-2: rgba(32, 24, 19, 0.9);
+        --az-border: rgba(234, 182, 118, 0.16);
+        --az-border-strong: rgba(234, 182, 118, 0.26);
+        --az-text: #fff4e6;
+        --az-muted: rgba(255, 245, 235, 0.68);
+        --az-soft: rgba(255, 255, 255, 0.045);
+        --az-gold: #eab676;
+        --az-beige: #f8ead8;
+        --az-brown: #c17767;
+        --az-success: #87c38f;
+        --az-danger: #e88f86;
+        min-height: calc(100vh - 78px);
+        padding: 1.15rem 0 2.4rem;
         background:
-            radial-gradient(circle at top right, rgba(183, 149, 98, 0.15), transparent 28%),
-            radial-gradient(circle at bottom left, rgba(111, 75, 51, 0.1), transparent 24%),
-            linear-gradient(135deg, rgba(42, 26, 18, 0.95) 0%, rgba(31, 23, 18, 0.98) 100%);
-        box-shadow: var(--admin-shadow);
-        backdrop-filter: blur(10px);
+            radial-gradient(circle at 12% 8%, rgba(193, 119, 103, 0.16), transparent 25%),
+            radial-gradient(circle at 88% 12%, rgba(234, 182, 118, 0.13), transparent 24%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 58%, #080605 100%);
+        color: var(--az-text);
     }
 
-    .admin-hero::before,
-    .admin-hero::after {
-        content: "";
-        position: absolute;
-        border-radius: 50%;
-        pointer-events: none;
+    .az-admin-shell {
+        width: min(100% - 1.2rem, 1480px);
+        margin: 0 auto;
+        display: grid;
+        gap: 0.8rem;
     }
 
-    .admin-hero::before {
-        top: -56px;
-        right: -38px;
-        width: 170px;
-        height: 170px;
-        background: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(255, 255, 255, 0) 72%);
+    .az-admin-hero,
+    .az-admin-card,
+    .az-admin-stat,
+    .az-admin-action {
+        border: 1px solid var(--az-border);
+        background:
+            linear-gradient(145deg, rgba(30, 23, 19, 0.95), rgba(15, 11, 10, 0.92)),
+            var(--az-panel);
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
     }
 
-    .admin-hero::after {
-        bottom: -62px;
-        left: 24px;
-        width: 140px;
-        height: 140px;
-        background: radial-gradient(circle, rgba(178, 138, 92, 0.18) 0%, rgba(178, 138, 92, 0) 72%);
-    }
-
-    .admin-hero-content {
-        position: relative;
-        z-index: 1;
-        overflow: visible;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
+    .az-admin-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
         gap: 0.9rem;
+        align-items: center;
+        padding: clamp(0.9rem, 1.45vw, 1.2rem);
+        border-radius: 20px;
     }
 
-    .admin-hero-copy {
-        max-width: 40rem;
-    }
-
-    .admin-kicker {
+    .az-admin-kicker {
         display: inline-flex;
         align-items: center;
         gap: 0.55rem;
-        margin-bottom: 0.45rem;
-        color: var(--admin-gold);
+        color: var(--az-gold);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.18em;
         text-transform: uppercase;
     }
 
-    .admin-kicker::after {
+    .az-admin-kicker::before {
         content: "";
-        width: 3rem;
+        width: 28px;
         height: 1px;
-        background: linear-gradient(90deg, var(--admin-gold), rgba(178, 138, 92, 0.14));
+        background: currentColor;
     }
 
-    .admin-hero h1 {
-        margin: 0;
-        font-size: clamp(2rem, 3vw, 2.8rem);
-        line-height: 1;
-        color: var(--admin-cream);
-        font-family: 'Playfair Display', 'Georgia', serif;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+    .az-admin-title {
+        margin: 0.32rem 0 0;
+        color: #fff8ef;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(1.35rem, 2vw, 1.85rem);
+        font-weight: 800;
+        line-height: 1.08;
     }
 
-    .admin-hero p {
-        max-width: 34rem;
-        margin: 0.55rem 0 0;
-        color: rgba(255, 253, 249, 0.75);
-        font-size: 0.98rem;
-        line-height: 1.65;
+    .az-admin-subtitle {
+        max-width: 58ch;
+        margin: 0.35rem 0 0;
+        color: var(--az-muted);
+        font-size: 0.9rem;
+        line-height: 1.45;
     }
 
-    .admin-hero-meta {
+    .az-admin-subtitle strong {
+        color: #fff1df;
+        font-weight: 900;
+    }
+
+    .az-admin-hero-side {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.55rem;
+    }
+
+    .az-admin-signal {
         display: inline-flex;
         align-items: center;
         gap: 0.55rem;
-        min-height: 2.65rem;
-        padding: 0.68rem 0.98rem;
+        min-height: 2.25rem;
+        padding: 0.5rem 0.8rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.88);
-        border: 1px solid rgba(111, 75, 51, 0.12);
-        color: var(--admin-brown);
-        font-size: 0.82rem;
-        font-weight: 700;
-        box-shadow: 0 10px 18px rgba(31, 23, 18, 0.06);
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        background: rgba(234, 182, 118, 0.08);
+        color: #f8ead8;
+        font-weight: 800;
+        white-space: nowrap;
     }
 
-    .admin-hero-tools {
-        position: relative;
-        z-index: 1;
-        min-width: min(100%, 27rem);
-        overflow: visible;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.75rem;
-    }
-
-    .admin-search-shell {
-        display: flex;
-        align-items: center;
-        gap: 0.7rem;
-        min-height: 3.25rem;
-        padding: 0.78rem 0.95rem;
-        border-radius: 999px;
-        border: 1px solid rgba(111, 75, 51, 0.12);
-        background: rgba(255, 255, 255, 0.92);
-        box-shadow: 0 12px 20px rgba(31, 23, 18, 0.05);
-        transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
-    }
-
-    .admin-search-shell:focus-within {
-        transform: translateY(-1px);
-        border-color: rgba(111, 75, 51, 0.18);
-        box-shadow: 0 16px 26px rgba(31, 23, 18, 0.08);
-    }
-
-    .admin-search-shell i {
-        color: var(--admin-gold);
-        font-size: 0.96rem;
-    }
-
-    .admin-search-input {
-        flex: 1;
-        min-width: 0;
-        border: 0;
-        outline: 0;
-        background: transparent;
-        color: var(--admin-brown-deep);
-        font-size: 0.92rem;
-    }
-
-    .admin-search-input::placeholder {
-        color: #8d7e72;
-    }
-
-    .admin-search-feedback {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        color: #7b6d62;
-        font-size: 0.78rem;
-        font-weight: 700;
-    }
-
-    .admin-utility-row {
+    .az-admin-hero-actions {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
         justify-content: flex-end;
-        gap: 0.7rem;
+        gap: 0.5rem;
     }
 
-    .admin-notify-wrap {
-        position: relative;
-        z-index: 10000;
-        overflow: visible;
-    }
-
-    .admin-notify-btn {
-        position: relative;
-        width: 2.9rem;
-        height: 2.9rem;
+    .az-admin-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(111, 75, 51, 0.12);
+        gap: 0.45rem;
+        min-height: 2.35rem;
+        padding: 0.58rem 0.85rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.92);
-        color: var(--admin-brown-deep);
-        cursor: pointer;
-        box-shadow: 0 12px 20px rgba(31, 23, 18, 0.05);
-        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
-    }
-
-    .admin-notify-btn:hover,
-    .admin-notify-btn:focus {
-        transform: translateY(-1px);
-        border-color: rgba(111, 75, 51, 0.18);
-        background: #ffffff;
-        box-shadow: 0 16px 26px rgba(31, 23, 18, 0.08);
-    }
-
-    .admin-notify-btn i {
-        font-size: 1rem;
-        color: var(--admin-brown);
-    }
-
-    .admin-notify-badge {
-        position: absolute;
-        top: -0.18rem;
-        right: -0.18rem;
-        min-width: 1.35rem;
-        height: 1.35rem;
-        padding: 0 0.24rem;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, #8f5d44 0%, #b28a5c 100%);
-        color: #fff8ee;
-        font-size: 0.68rem;
+        border: 1px solid rgba(248, 234, 216, 0.34);
+        background: transparent;
+        color: var(--az-beige);
+        font-size: 0.76rem;
         font-weight: 800;
-        line-height: 1;
-        border: 2px solid #fffaf3;
-        box-shadow: 0 8px 14px rgba(31, 23, 18, 0.12);
+        text-decoration: none;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
     }
 
-    .admin-notify-panel {
-        position: absolute;
-        top: calc(100% + 12px);
-        right: 0;
-        width: min(100vw - 2rem, 23rem);
-        padding: 0.75rem;
-        border-radius: 24px;
-        border: 1px solid rgba(111, 75, 51, 0.1);
-        background: linear-gradient(180deg, rgba(255, 253, 250, 0.98) 0%, rgba(248, 240, 229, 0.98) 100%);
-        box-shadow: 0 26px 42px rgba(31, 23, 18, 0.14);
-        backdrop-filter: blur(14px);
-        z-index: 9999;
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(10px) scale(0.98);
-        transform-origin: top right;
-        pointer-events: none;
-        transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
+    .az-admin-btn:hover,
+    .az-admin-btn:focus {
+        transform: translateY(-2px);
+        border-color: rgba(248, 234, 216, 0.52);
+        background: rgba(248, 234, 216, 0.08);
+        color: #fff8ef;
+        text-decoration: none;
     }
 
-    .admin-notify-panel::before {
-        content: "";
-        position: absolute;
-        top: -7px;
-        right: 1.1rem;
-        width: 14px;
-        height: 14px;
-        border-top: 1px solid rgba(111, 75, 51, 0.1);
-        border-left: 1px solid rgba(111, 75, 51, 0.1);
-        background: #fdf8f1;
-        transform: rotate(45deg);
+    .az-admin-btn.is-primary {
+        border-color: rgba(248, 234, 216, 0.58);
+        background: linear-gradient(135deg, #f8ead8 0%, #f2d1a4 48%, #eab676 100%);
+        color: #1b120d;
+        box-shadow:
+            0 18px 34px rgba(234, 182, 118, 0.2),
+            inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
-    .admin-notify-panel.is-open {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0) scale(1);
-        pointer-events: auto;
+    .az-admin-btn.is-primary i {
+        color: #3b271e;
     }
 
-    .admin-notify-panel[hidden] {
-        display: none !important;
+    .az-admin-btn.is-primary:hover,
+    .az-admin-btn.is-primary:focus {
+        color: #1b120d;
+        background: linear-gradient(135deg, #fff4e6 0%, #f3d8b2 48%, #efc284 100%);
+        box-shadow:
+            0 22px 40px rgba(234, 182, 118, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.32);
     }
 
-    .admin-notify-panel-header {
+    .az-admin-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.58rem;
+    }
+
+    .az-admin-stat {
+        min-height: 70px;
+        padding: 0.56rem 0.68rem;
+        border-radius: 15px;
+        display: grid;
+        align-content: center;
+        gap: 0.32rem;
+    }
+
+    .az-admin-stat-top {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 0.8rem;
-        padding: 0.2rem 0.18rem 0.75rem;
-        border-bottom: 1px solid rgba(111, 75, 51, 0.08);
+        gap: 0.55rem;
     }
 
-    .admin-notify-panel-title {
-        min-width: 0;
+    .az-admin-stat-label {
+        color: rgba(234, 182, 118, 0.84);
+        font-size: 0.64rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
     }
 
-    .admin-notify-panel-title strong {
-        display: block;
-        color: var(--admin-brown-deep);
-        font-size: 0.9rem;
+    .az-admin-stat-value {
+        margin: 0.16rem 0 0;
+        color: #fff8ef;
+        font-size: clamp(1.02rem, 1.28vw, 1.28rem);
+        font-weight: 900;
+        line-height: 1;
+        overflow-wrap: anywhere;
+    }
+
+    .az-admin-stat-value.is-catalog {
+        font-size: clamp(0.86rem, 1vw, 1rem);
+        line-height: 1.12;
+    }
+
+    .az-admin-stat-icon {
+        width: 1.9rem;
+        height: 1.9rem;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(234, 182, 118, 0.1);
+        color: var(--az-gold);
+    }
+
+    .az-admin-stat-note {
+        color: var(--az-muted);
+        font-size: 0.68rem;
+        font-weight: 700;
         line-height: 1.25;
     }
 
-    .admin-notify-panel-title small {
-        display: block;
-        margin-top: 0.12rem;
-        color: #85766a;
-        font-size: 0.75rem;
+    .az-admin-main-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.8fr) minmax(300px, 0.55fr);
+        gap: 0.85rem;
+        align-items: start;
     }
 
-    .admin-notify-panel-pill {
-        flex: 0 0 auto;
-        min-width: 2.15rem;
-        min-height: 2.15rem;
-        padding: 0.25rem 0.55rem;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--admin-brown);
-        font-size: 0.82rem;
-        font-weight: 800;
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.06);
+    .az-admin-left,
+    .az-admin-side {
+        display: grid;
+        gap: 0.85rem;
+        min-width: 0;
     }
 
-    .admin-notify-list {
-        max-height: min(56vh, 23rem);
-        margin: 0;
-        padding: 0.65rem 0.05rem 0.35rem;
-        overflow-y: auto;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(111, 75, 51, 0.3) transparent;
+    .az-admin-card {
+        border-radius: 20px;
+        overflow: hidden;
     }
 
-    .admin-notify-list::-webkit-scrollbar {
-        width: 8px;
-    }
-
-    .admin-notify-list::-webkit-scrollbar-thumb {
-        border-radius: 999px;
-        background: rgba(111, 75, 51, 0.22);
-    }
-
-    .admin-notify-item {
+    .az-admin-card-header {
         display: flex;
         align-items: flex-start;
-        gap: 0.78rem;
-        padding: 0.82rem 0.8rem;
-        border-radius: 16px;
-        text-decoration: none;
-        color: var(--admin-brown-deep);
-        border: 1px solid transparent;
-        transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 0.82rem 0.95rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.025);
     }
 
-    .admin-notify-item + .admin-notify-item {
-        margin-top: 0.4rem;
-    }
-
-    .admin-notify-item:hover,
-    .admin-notify-item:focus {
-        background: rgba(255, 255, 255, 0.74);
-        color: var(--admin-brown-deep);
-        text-decoration: none;
-        transform: translateY(-2px);
-        border-color: rgba(111, 75, 51, 0.08);
-        box-shadow: 0 14px 22px rgba(31, 23, 18, 0.06);
-    }
-
-    .admin-notify-icon {
-        flex: 0 0 auto;
-        width: 2.5rem;
-        height: 2.5rem;
-        border-radius: 16px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--admin-brown);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.06);
-    }
-
-    .admin-notify-icon i {
-        font-size: 0.95rem;
-    }
-
-    .admin-notify-copy {
-        min-width: 0;
-        flex: 1 1 auto;
-    }
-
-    .admin-notify-copy strong {
-        display: block;
-        font-size: 0.84rem;
-        line-height: 1.4;
-    }
-
-    .admin-notify-copy small {
-        color: #85766a;
-        font-size: 0.76rem;
-    }
-
-    .admin-notify-meta {
+    .az-admin-card-title {
         display: flex;
-        flex-wrap: wrap;
         align-items: center;
-        gap: 0.38rem 0.55rem;
+        gap: 0.5rem;
+        color: #fff1df;
+        font-size: 0.8rem;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+    }
+
+    .az-admin-card-caption {
         margin-top: 0.18rem;
-        color: #8b7d72;
-        font-size: 0.74rem;
-    }
-
-    .admin-notify-meta span {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.28rem;
-    }
-
-    .admin-notify-status {
-        flex: 0 0 auto;
-        margin-left: 0.3rem;
-    }
-
-    .admin-notify-footer {
-        padding-top: 0.75rem;
-        border-top: 1px solid rgba(111, 75, 51, 0.08);
-    }
-
-    .admin-notify-all {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.48rem;
-        width: 100%;
-        min-height: 2.7rem;
-        padding: 0.72rem 0.95rem;
-        border-radius: 16px;
-        border: 1px solid rgba(111, 75, 51, 0.12);
-        background: linear-gradient(135deg, #6f4b33 0%, #8a6546 100%);
-        color: #fff8ee;
-        font-size: 0.8rem;
-        font-weight: 800;
-        letter-spacing: 0.06em;
-        text-decoration: none;
-        text-transform: uppercase;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
-    }
-
-    .admin-notify-all:hover,
-    .admin-notify-all:focus {
-        color: #fff8ee;
-        text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 16px 24px rgba(31, 23, 18, 0.12);
-        filter: saturate(1.02);
-    }
-
-    .admin-notify-empty {
-        padding: 1rem 0.55rem 0.7rem;
-        text-align: center;
-        color: #86786d;
-        font-size: 0.82rem;
-        line-height: 1.55;
-    }
-
-    .admin-notify-empty i {
-        display: block;
-        margin-bottom: 0.4rem;
-        color: var(--admin-gold);
-        font-size: 1.05rem;
-    }
-
-    .admin-notify-count {
-        flex: 0 0 auto;
-        min-width: 2rem;
-        min-height: 2rem;
-        padding: 0.3rem 0.55rem;
-        border-radius: 999px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: #f5efe6;
-        color: var(--admin-brown);
+        color: var(--az-muted);
         font-size: 0.78rem;
-        font-weight: 800;
     }
 
-    .admin-stats-row {
-        --bs-gutter-x: 1rem;
-        --bs-gutter-y: 1rem;
-        margin-bottom: 1.45rem;
-    }
-
-    .admin-stat-card {
-        height: 100%;
-        padding: 1.12rem 1.1rem 1.02rem;
-        border-radius: 26px;
-        border: 1px solid var(--admin-line);
-        background: linear-gradient(135deg, rgba(42, 26, 18, 0.6) 0%, rgba(31, 23, 18, 0.7) 100%);
-        box-shadow: 0 20px 40px rgba(31, 23, 18, 0.35), inset 0 1px 0 rgba(183, 149, 98, 0.1);
-        will-change: transform;
-        transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease, background 0.28s ease;
-        backdrop-filter: blur(20px);
-    }
-
-    .admin-stat-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(183, 149, 98, 0.5);
-        box-shadow: 0 24px 48px rgba(31, 23, 18, 0.45), inset 0 1px 0 rgba(183, 149, 98, 0.15);
-        background: linear-gradient(135deg, rgba(52, 36, 28, 0.7) 0%, rgba(42, 26, 18, 0.8) 100%);
-    }
-
-    .admin-stat-content {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.9rem;
-    }
-
-    .admin-stat-copy {
-        min-width: 0;
-    }
-
-    .admin-stat-label {
-        margin-bottom: 0.32rem;
-        color: var(--admin-brown-soft);
-        font-size: 0.73rem;
-        font-weight: 800;
-        letter-spacing: 0.16em;
-        text-transform: uppercase;
-    }
-
-    .admin-stat-value {
-        margin: 0;
-        color: var(--admin-brown-deep);
-        font-size: 1.55rem;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .admin-stat-note {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.4rem;
-        margin-top: 0.48rem;
-        font-size: 0.8rem;
-        font-weight: 700;
-    }
-
-    .admin-stat-note.note-gold {
-        color: var(--admin-gold);
-    }
-
-    .admin-stat-note.note-success {
-        color: var(--admin-success-text);
-    }
-
-    .admin-stat-note.note-danger {
-        color: var(--admin-danger-text);
-    }
-
-    .admin-stat-note.note-muted {
-        color: #8f8378;
-    }
-
-    .admin-stat-value.is-muted {
-        color: #9a8f84;
-    }
-
-    .admin-stat-icon {
-        flex: 0 0 auto;
-        width: 50px;
-        height: 50px;
-        border-radius: 18px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--admin-brown);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
-        transition: transform 0.28s ease, box-shadow 0.28s ease, background 0.28s ease;
-    }
-
-    .admin-stat-icon i {
-        font-size: 1.4rem;
-    }
-
-    .admin-stat-card:hover .admin-stat-icon {
-        transform: translateY(-2px);
-        background: linear-gradient(135deg, rgba(200, 162, 122, 0.22) 0%, rgba(111, 75, 51, 0.1) 100%);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.1), 0 10px 18px rgba(17, 12, 10, 0.06);
-    }
-
-    .admin-insights-panel {
-        margin-bottom: 1.45rem;
-        padding: 1.05rem 1.1rem;
-        border-radius: 24px;
-        border: 1px solid var(--admin-line);
-        background: rgba(255, 252, 247, 0.84);
-        box-shadow: var(--admin-soft-shadow);
-    }
-
-    .admin-insights-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.8rem;
-        margin-bottom: 0.8rem;
-    }
-
-    .admin-insights-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--admin-brown-deep);
-        font-size: 0.86rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-    }
-
-    .admin-insights-title i {
-        color: var(--admin-gold);
-    }
-
-    .admin-insights-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-        gap: 0.7rem;
-    }
-
-    .admin-insight-chip {
-        display: flex;
-        align-items: center;
-        gap: 0.72rem;
-        min-height: 78px;
-        padding: 0.82rem 0.9rem;
-        border-radius: 20px;
-        border: 1px solid rgba(111, 75, 51, 0.08);
-        background: #ffffff;
-        will-change: transform;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-    }
-
-    .admin-insight-chip:hover {
-        transform: translateY(-2px);
-        border-color: rgba(111, 75, 51, 0.14);
-        box-shadow: 0 14px 24px rgba(31, 23, 18, 0.06);
-    }
-
-    .admin-insight-icon {
-        flex: 0 0 auto;
-        width: 40px;
-        height: 40px;
-        border-radius: 14px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.16) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: var(--admin-brown);
-    }
-
-    .admin-insight-icon i {
-        font-size: 1rem;
-    }
-
-    .admin-insight-copy {
-        min-width: 0;
-    }
-
-    .admin-insight-label {
-        margin: 0 0 0.16rem;
-        color: #837468;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .admin-insight-value {
-        margin: 0;
-        color: var(--admin-brown-deep);
-        font-size: 1.02rem;
-        font-weight: 800;
-        line-height: 1.2;
-    }
-
-    .admin-insight-trend {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.38rem;
-        margin-top: 0.4rem;
-        font-size: 0.74rem;
-        font-weight: 800;
-        line-height: 1.3;
-    }
-
-    .admin-insight-trend i {
-        font-size: 0.82rem;
-    }
-
-    .admin-insight-trend.trend-up {
-        color: var(--admin-success-text);
-    }
-
-    .admin-insight-trend.trend-down {
-        color: var(--admin-danger-text);
-    }
-
-    .admin-insight-trend.trend-neutral {
-        color: var(--admin-warm-text);
-    }
-
-    .admin-analytics-row {
-        --bs-gutter-x: 1rem;
-        --bs-gutter-y: 1rem;
-        margin-bottom: 1.45rem;
-    }
-
-    .admin-chart-card .admin-panel-body {
-        padding-top: 1.05rem;
-    }
-
-    .admin-chart-note {
-        margin: 0 0 0.9rem;
-        color: #85766a;
-        font-size: 0.83rem;
-        line-height: 1.55;
-    }
-
-    .admin-chart-surface {
-        position: relative;
-        min-height: 265px;
-        padding: 0.4rem 0.2rem 0.1rem;
-        border-radius: 24px;
-        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
-        border: 1px solid rgba(111, 75, 51, 0.08);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-    }
-
-    .admin-chart-canvas {
-        width: 100% !important;
-        height: 260px !important;
-    }
-
-    .admin-chart-fallback {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
-        min-height: 220px;
-        text-align: center;
-        color: #7f7064;
-    }
-
-    .admin-chart-fallback i {
-        color: var(--admin-gold);
-        font-size: 1.15rem;
-    }
-
-    .admin-chart-fallback small {
-        color: #8b7d72;
-        font-size: 0.78rem;
-        line-height: 1.45;
-    }
-
-    .admin-donut-shell {
-        display: grid;
-        grid-template-columns: minmax(0, 198px) minmax(0, 1fr);
-        gap: 0.95rem;
-        align-items: center;
-    }
-
-    .admin-donut-stage {
-        position: relative;
-        min-height: 220px;
-        padding: 0.65rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 24px;
-        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
-        border: 1px solid rgba(111, 75, 51, 0.08);
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-    }
-
-    .admin-donut-canvas {
-        width: 180px !important;
-        height: 180px !important;
-    }
-
-    .admin-donut-center {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        pointer-events: none;
-        text-align: center;
-    }
-
-    .admin-donut-center strong {
-        color: var(--admin-brown-deep);
-        font-size: 1.42rem;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .admin-donut-center small {
-        margin-top: 0.22rem;
-        color: #8a7b70;
+    .az-admin-card-link {
+        color: #f2d6ad;
         font-size: 0.76rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .admin-bar-chart {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
-        align-items: end;
-        gap: 0.7rem;
-        min-height: 220px;
-    }
-
-    .admin-bar-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    .admin-bar-track {
-        width: 100%;
-        height: 150px;
-        padding: 0.35rem;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        border-radius: 18px;
-        background: linear-gradient(180deg, #f8f1e7 0%, #efe3d2 100%);
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.06);
-    }
-
-    .admin-bar-fill {
-        display: block;
-        width: 100%;
-        border-radius: 14px;
-        background: linear-gradient(180deg, #caa275 0%, #7a573e 100%);
-        box-shadow: 0 12px 18px rgba(111, 75, 51, 0.14);
-        transition: height 0.45s ease, transform 0.22s ease;
-    }
-
-    .admin-bar-item:hover .admin-bar-fill {
-        transform: translateY(-2px);
-    }
-
-    .admin-bar-label {
-        color: #8a7c70;
-        font-size: 0.74rem;
-        font-weight: 700;
-    }
-
-    .admin-bar-value {
-        color: var(--admin-brown-deep);
-        font-size: 0.8rem;
         font-weight: 800;
+        white-space: nowrap;
+        text-decoration: none;
     }
 
-    .admin-mix-meter {
-        display: flex;
-        width: 100%;
-        height: 14px;
-        overflow: hidden;
-        border-radius: 999px;
-        background: #ede3d7;
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.06);
+    .az-admin-card-link:hover {
+        color: #fff4e0;
+        text-decoration: underline;
+        text-underline-offset: 0.2rem;
     }
 
-    .admin-mix-segment {
-        height: 100%;
-        transition: width 0.35s ease;
-    }
-
-    .admin-mix-segment.pending {
-        background: #d6b183;
-    }
-
-    .admin-mix-segment.paid {
-        background: #6f8b6b;
-    }
-
-    .admin-mix-segment.progress {
-        background: #9d7a58;
-    }
-
-    .admin-mix-segment.other {
-        background: #cab8a7;
-    }
-
-    .admin-mix-legend {
+    .az-admin-actions-grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.7rem;
-        margin-top: 1rem;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.65rem;
+        padding: 0.82rem;
     }
 
-    .admin-mix-legend-item {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.55rem;
-        padding: 0.7rem 0.75rem;
+    .az-admin-actions-grid.is-primary {
+        padding-bottom: 0.68rem;
+    }
+
+    .az-admin-secondary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.65rem;
+        padding: 0.75rem 0 0;
+    }
+
+    .az-admin-action {
+        min-height: 94px;
+        padding: 0.72rem;
         border-radius: 16px;
-        background: #fbf6ef;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-    }
-
-    .admin-mix-legend-item:hover {
-        transform: translateY(-1px);
-        background: #fffaf2;
-        box-shadow: 0 12px 18px rgba(31, 23, 18, 0.05);
-    }
-
-    .admin-legend-swatch {
-        flex: 0 0 auto;
-        width: 11px;
-        height: 11px;
-        margin-top: 0.32rem;
-        border-radius: 999px;
-    }
-
-    .admin-legend-swatch.pending {
-        background: #d6b183;
-    }
-
-    .admin-legend-swatch.progress {
-        background: #9d7a58;
-    }
-
-    .admin-legend-swatch.paid {
-        background: #6f8b6b;
-    }
-
-    .admin-legend-swatch.other {
-        background: #cab8a7;
-    }
-
-    .admin-legend-copy strong {
-        display: block;
-        font-size: 0.82rem;
-        color: var(--admin-brown-deep);
-    }
-
-    .admin-legend-copy small {
-        color: #85766a;
-        font-size: 0.75rem;
-    }
-
-    .admin-panel {
-        border-radius: 28px;
-        border: 1px solid var(--admin-line);
-        background: rgba(255, 251, 246, 0.95);
-        box-shadow: var(--admin-shadow);
-        overflow: hidden;
-        will-change: transform;
-        transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
-    }
-
-    .admin-panel:hover {
-        transform: translateY(-2px);
-        border-color: rgba(111, 75, 51, 0.1);
-        box-shadow: 0 22px 40px rgba(17, 12, 10, 0.08);
-    }
-
-    .admin-panel + .admin-panel {
-        margin-top: 1.3rem;
-    }
-
-    .admin-panel-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.8rem;
-        padding: 1rem 1.05rem;
-        background: linear-gradient(135deg, #6a4e3b 0%, #8c6a4a 100%);
-        color: #fff7eb;
-    }
-
-    .admin-panel-header.soft-header {
-        background: linear-gradient(180deg, #fbf7f1 0%, #f2e6d5 100%);
-        color: var(--admin-brown-deep);
-        border-bottom: 1px solid rgba(111, 75, 51, 0.1);
-    }
-
-    .admin-panel-title {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        font-size: 0.92rem;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .admin-panel-body {
-        padding: 1.08rem 1.12rem 1.15rem;
-    }
-
-    .admin-panel-body.flush-body {
-        padding: 0;
-    }
-
-    .admin-orders-toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 0.8rem;
-        padding: 0.95rem 1rem 0.85rem;
-        border-bottom: 1px solid rgba(111, 75, 51, 0.08);
-        background: linear-gradient(180deg, #fffdfa 0%, #f9f3ea 100%);
-    }
-
-    .admin-orders-filter-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.7rem;
-    }
-
-    .admin-filter-field {
-        display: flex;
-        flex-direction: column;
-        gap: 0.28rem;
-        min-width: 150px;
-    }
-
-    .admin-filter-field label {
-        color: #85766a;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-    }
-
-    .admin-filter-select {
-        min-height: 2.55rem;
-        padding: 0.6rem 0.82rem;
-        border-radius: 14px;
-        border: 1px solid rgba(111, 75, 51, 0.12);
-        background: #ffffff;
-        color: var(--admin-brown-deep);
-        font-size: 0.86rem;
-        box-shadow: 0 8px 14px rgba(31, 23, 18, 0.03);
-        transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
-    }
-
-    .admin-filter-select:focus {
-        outline: 0;
-        border-color: rgba(111, 75, 51, 0.2);
-        box-shadow: 0 12px 20px rgba(31, 23, 18, 0.08);
-        transform: translateY(-1px);
-    }
-
-    .admin-filter-reset {
-        min-height: auto;
-        padding: 0.25rem 0.625rem;
-        border-radius: 6px;
-        border: 1px solid #ccc;
-        background: transparent;
-        color: #85766a;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        transition: all 0.2s ease;
-    }
-
-    .admin-filter-reset:hover,
-    .admin-filter-reset:focus {
-        border-color: #8B4513;
-        background: rgba(139, 69, 19, 0.04);
-        color: #8B4513;
-        box-shadow: none;
-    }
-
-    .panel-link-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 2.2rem;
-        padding: 0.44rem 0.82rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 247, 235, 0.18);
-        background: rgba(255, 255, 255, 0.16);
-        color: inherit;
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        color: var(--az-beige);
         text-decoration: none;
-        text-transform: uppercase;
-        will-change: transform;
-        transition: background-color 0.22s ease, transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
-    }
-
-    .soft-header .panel-link-btn {
-        border-color: rgba(111, 75, 51, 0.12);
-        background: rgba(255, 255, 255, 0.9);
-        color: var(--admin-brown-deep);
-    }
-
-    .panel-link-btn:hover,
-    .panel-link-btn:focus {
-        color: inherit;
-        text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 10px 18px rgba(31, 23, 18, 0.07);
-    }
-
-    .admin-actions-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
-        gap: 0.75rem;
+        align-content: space-between;
+        gap: 0.6rem;
+        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
     }
 
-    .admin-action-card {
+    .az-admin-action.is-featured {
+        min-height: 104px;
+        border-color: rgba(234, 182, 118, 0.22);
+        background:
+            linear-gradient(145deg, rgba(48, 36, 29, 0.94), rgba(18, 13, 11, 0.94)),
+            var(--az-panel);
+    }
+
+    .az-admin-secondary-grid .az-admin-action {
+        min-height: 92px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.032);
+    }
+
+    .az-admin-more-actions {
+        margin: 0 0.82rem 0.82rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.025);
+    }
+
+    .az-admin-more-actions summary {
         display: flex;
-        flex-direction: column;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        min-height: 108px;
-        padding: 0.88rem;
-        border-radius: 20px;
-        border: 1px solid rgba(111, 75, 51, 0.1);
-        background: rgba(255, 251, 246, 0.95);
-        color: var(--admin-brown-deep);
-        text-decoration: none;
-        box-shadow: 0 12px 24px rgba(17, 12, 10, 0.05);
-        will-change: transform;
-        transition: all 0.2s ease;
+        gap: 0.8rem;
+        padding: 0.72rem 0.85rem;
+        color: #f2d6ad;
+        cursor: pointer;
+        font-size: 0.8rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        list-style: none;
     }
 
-    .admin-action-card:hover,
-    .admin-action-card:focus {
-        color: var(--admin-brown-deep);
-        text-decoration: none;
-        transform: translateY(-2px);
-        border: 1px solid rgba(139, 69, 19, 0.25);
-        background: rgba(139, 69, 19, 0.08);
-        box-shadow: 0 18px 30px rgba(17, 12, 10, 0.07);
+    .az-admin-more-actions summary::-webkit-details-marker {
+        display: none;
     }
 
-    .admin-action-icon {
-        width: 42px;
-        height: 42px;
-        border-radius: 14px;
+    .az-admin-more-actions summary::after {
+        content: "+";
+        width: 1.7rem;
+        height: 1.7rem;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, rgba(178, 138, 92, 0.18) 0%, rgba(111, 75, 51, 0.08) 100%);
-        color: #8d8276;
-        box-shadow: inset 0 0 0 1px rgba(111, 75, 51, 0.08);
-        transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        background: rgba(234, 182, 118, 0.08);
+        color: #f8ead8;
     }
 
-    .admin-action-icon i {
-        font-size: 1.1rem;
+    .az-admin-more-actions[open] summary::after {
+        content: "-";
     }
 
-    .admin-action-card:hover .admin-action-icon,
-    .admin-action-card:focus .admin-action-icon,
-    .admin-action-card:hover .admin-action-icon i,
-    .admin-action-card:focus .admin-action-icon i {
-        color: #8B4513;
+    .az-admin-more-body {
+        padding: 0 0.85rem 0.85rem;
     }
 
-    .admin-action-card strong {
-        margin-top: 0.72rem;
-        font-size: 0.88rem;
-        line-height: 1.35;
+    .az-admin-action:hover,
+    .az-admin-action:focus {
+        transform: translateY(-3px);
+        border-color: var(--az-border-strong);
+        background: linear-gradient(145deg, rgba(42, 31, 25, 0.96), rgba(20, 15, 12, 0.94));
+        color: #fff8ef;
+        text-decoration: none;
     }
 
-    .admin-action-card small {
-        margin-top: 0.24rem;
-        color: #7a6a5d;
-        font-size: 0.75rem;
-        line-height: 1.45;
+    .az-admin-action-icon {
+        width: 2.08rem;
+        height: 2.08rem;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(234, 182, 118, 0.1);
+        color: var(--az-gold);
     }
 
-    .admin-dashboard-panels {
-        --bs-gutter-x: 1.1rem;
-        --bs-gutter-y: 1.1rem;
-        margin-top: 1.25rem !important;
+    .az-admin-action strong {
+        display: block;
+        color: #fff1df;
+        font-size: 0.84rem;
+        line-height: 1.25;
     }
 
-    .admin-table {
+    .az-admin-action small {
+        display: block;
+        margin-top: 0.2rem;
+        color: var(--az-muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+
+    .az-admin-table-wrap {
+        padding: 0.55rem 0.85rem 0.9rem;
+    }
+
+    .az-admin-table {
+        width: 100%;
+        min-width: 820px;
         margin: 0;
+        border-collapse: separate;
+        border-spacing: 0 0.52rem;
     }
 
-    .admin-table thead th {
-        padding: 0.84rem 0.95rem;
+    .az-admin-table th {
+        padding: 0.55rem 0.75rem;
         border: 0;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #fff8ee;
-        font-size: 0.75rem;
-        font-weight: 800;
+        color: rgba(234, 182, 118, 0.84);
+        font-size: 0.72rem;
+        font-weight: 900;
         letter-spacing: 0.1em;
         text-transform: uppercase;
         white-space: nowrap;
     }
 
-    .admin-table tbody td {
-        padding: 0.9rem 0.95rem;
+    .az-admin-table td {
+        padding: 0.68rem 0.75rem;
+        border-top: 1px solid rgba(234, 182, 118, 0.13);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.13);
+        background: rgba(255, 255, 255, 0.035);
+        color: rgba(255, 245, 235, 0.84);
         vertical-align: middle;
-        border-color: rgba(111, 75, 51, 0.08);
-        color: #4f4339;
-        font-size: 0.9rem;
     }
 
-    .admin-table tbody tr {
-        background: #fffdfa;
-        transition: background-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .admin-table tbody tr:hover {
-        background: rgba(139, 69, 19, 0.04);
-        cursor: pointer;
-    }
-
-    .admin-table a {
-        color: var(--admin-brown);
-        font-weight: 700;
-        text-decoration: none;
-    }
-
-    .admin-table a:hover,
-    .admin-table a:focus {
-        color: var(--admin-brown-deep);
-        text-decoration: underline;
-    }
-
-    .admin-orders-table {
-        border-collapse: separate;
-        border-spacing: 0 0.7rem;
-    }
-
-    .admin-orders-table thead th {
-        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(38, 29, 25, 0.96) 100%);
-        border-top: 1px solid rgba(234, 182, 118, 0.15);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
-        color: #f8ead8;
-    }
-
-    .admin-orders-table thead th:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.15);
+    .az-admin-table td:first-child {
+        border-left: 1px solid rgba(234, 182, 118, 0.13);
         border-top-left-radius: 16px;
         border-bottom-left-radius: 16px;
     }
 
-    .admin-orders-table thead th:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.15);
+    .az-admin-table td:last-child {
+        border-right: 1px solid rgba(234, 182, 118, 0.13);
         border-top-right-radius: 16px;
         border-bottom-right-radius: 16px;
     }
 
-    .admin-orders-table tbody tr {
-        background: transparent;
-    }
-
-    .admin-orders-table tbody td {
-        background: rgba(20, 15, 12, 0.75);
-        border-top: 1px solid rgba(234, 182, 118, 0.15);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
-        color: rgba(248, 234, 216, 0.82);
-        box-shadow: none;
-        transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
-    }
-
-    .admin-orders-table tbody td:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.15);
-        border-top-left-radius: 18px;
-        border-bottom-left-radius: 18px;
-    }
-
-    .admin-orders-table tbody td:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.15);
-        border-top-right-radius: 18px;
-        border-bottom-right-radius: 18px;
-    }
-
-    .admin-orders-table tbody tr:hover td {
-        background: rgba(31, 24, 20, 0.92);
-        border-color: rgba(234, 182, 118, 0.22);
-    }
-
-    .admin-order-number {
-        color: #f0d3a4 !important;
-        font-weight: 800;
+    .az-admin-order-code {
+        color: #f0d3a4;
+        font-weight: 900;
         text-decoration: none;
     }
 
-    .admin-order-number:hover,
-    .admin-order-number:focus {
-        color: #f8ead8 !important;
+    .az-admin-order-code:hover {
+        color: #fff0d4;
         text-decoration: underline;
-        text-underline-offset: 0.16rem;
+        text-underline-offset: 0.2rem;
     }
 
-    .admin-order-client {
-        color: #f8ead8;
-        font-weight: 700;
+    .az-admin-muted {
+        color: var(--az-muted);
+        font-size: 0.82rem;
     }
 
-    .admin-order-total {
-        color: #ffffff;
-        font-weight: 800;
+    .az-admin-total {
+        color: #fff8ef;
+        font-weight: 900;
         white-space: nowrap;
-    }
-
-    .admin-order-date {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin-top: 0.24rem;
-        color: rgba(255, 245, 235, 0.75);
-        font-size: 0.78rem;
-        font-weight: 600;
-    }
-
-    .admin-orders-table .admin-mini-btn-soft {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.18);
-        color: #1a120f;
-        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.18);
-    }
-
-    .admin-orders-table .admin-mini-btn-soft:hover,
-    .admin-orders-table .admin-mini-btn-soft:focus {
-        background: linear-gradient(135deg, #d18c79 0%, #f0c387 100%);
-        color: #1a120f;
-    }
-
-    .admin-orders-table .admin-mini-btn-ghost {
-        background: rgba(23, 18, 16, 0.82);
-        border-color: rgba(234, 182, 118, 0.14);
-        color: #f8ead8;
-    }
-
-    .admin-orders-table .admin-mini-btn-ghost:hover,
-    .admin-orders-table .admin-mini-btn-ghost:focus {
-        background: rgba(33, 26, 22, 0.94);
-        border-color: rgba(234, 182, 118, 0.22);
-        color: #fefae0;
     }
 
     .status-badge {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 90px;
-        min-height: 1.85rem;
-        padding: 0.34rem 0.7rem;
+        min-height: 1.65rem;
+        padding: 0.28rem 0.62rem;
         border-radius: 999px;
-        text-align: center;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.04em;
+        border: 1px solid transparent;
+        font-size: 0.68rem;
+        font-weight: 800;
         white-space: nowrap;
     }
 
     .status-warm {
-        background: rgba(255, 165, 0, 0.15);
-        color: #e67e00;
+        background: rgba(243, 156, 18, 0.14);
+        border-color: rgba(243, 156, 18, 0.2);
+        color: #f2bd68;
     }
 
-    .status-info {
-        background: rgba(52, 152, 219, 0.15);
-        color: #2980b9;
-    }
-
-    .status-muted {
-        background: var(--admin-muted-bg);
-        color: var(--admin-muted-text);
+    .status-info,
+    .status-brand {
+        background: rgba(234, 182, 118, 0.1);
+        border-color: rgba(234, 182, 118, 0.18);
+        color: #f0d3a4;
     }
 
     .status-success {
-        background: rgba(39, 174, 96, 0.15);
-        color: #27ae60;
-    }
-
-    .status-delivered {
-        background: rgba(52, 152, 219, 0.16);
-        color: #8fd3ff;
+        background: rgba(73, 150, 102, 0.16);
+        border-color: rgba(73, 150, 102, 0.22);
+        color: var(--az-success);
     }
 
     .status-danger {
-        background: rgba(192, 57, 43, 0.15);
-        color: #c0392b;
+        background: rgba(193, 119, 103, 0.16);
+        border-color: rgba(193, 119, 103, 0.24);
+        color: var(--az-danger);
     }
 
-    .status-brand {
-        background: rgba(139, 69, 19, 0.15);
-        color: #8B4513;
-        font-weight: 600;
+    .status-muted {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(255, 255, 255, 0.08);
+        color: var(--az-muted);
     }
 
-    .admin-action-stack {
+    .az-admin-mini-actions {
         display: flex;
-        flex-wrap: wrap;
-        gap: 0.42rem;
+        flex-wrap: nowrap;
+        justify-content: flex-end;
+        gap: 0.36rem;
     }
 
-    .admin-mini-btn {
+    .az-admin-mini-btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 2.2rem;
-        min-height: 2.2rem;
-        padding: 0.42rem 0.62rem;
-        border-radius: 999px;
-        border: 1px solid rgba(111, 75, 51, 0.14);
-        background: #fffefb;
-        color: var(--admin-brown-deep);
-        font-size: 0.76rem;
-        font-weight: 700;
-        text-decoration: none;
-        will-change: transform;
-        transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
-    }
-
-    .admin-mini-btn-label {
         gap: 0.35rem;
-        min-width: auto;
-        padding-inline: 0.72rem;
-    }
-
-    .admin-mini-btn:hover,
-    .admin-mini-btn:focus {
-        color: var(--admin-brown-deep);
+        min-height: 1.95rem;
+        padding: 0.42rem 0.6rem;
+        border-radius: 999px;
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background: rgba(255, 255, 255, 0.045);
+        color: var(--az-beige);
+        font-size: 0.7rem;
+        font-weight: 800;
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 10px 16px rgba(31, 23, 18, 0.08);
     }
 
-    .admin-mini-btn-soft {
-        background: linear-gradient(135deg, var(--admin-brown-deep) 0%, #5d3d2b 100%);
-        border-color: var(--admin-brown);
-        color: #fff7eb;
+    .az-admin-mini-btn:hover {
+        color: #fff8ef;
+        background: rgba(234, 182, 118, 0.1);
+        text-decoration: none;
     }
 
-    .admin-mini-btn-soft:hover,
-    .admin-mini-btn-soft:focus {
-        color: #fff7eb;
-        background: linear-gradient(135deg, #1e130d 0%, #5a3927 100%);
+    .az-admin-feed {
+        display: grid;
+        gap: 0.5rem;
+        padding: 0.75rem;
     }
 
-    .admin-mini-btn-ghost {
-        background: #f6ede0;
-        border-color: rgba(111, 75, 51, 0.1);
-        color: var(--admin-brown);
-    }
-
-    .admin-feed {
-        margin: 0;
-    }
-
-    .admin-feed .list-group-item {
-        padding: 0.95rem 1rem;
-        border-color: rgba(111, 75, 51, 0.08);
-        background: #ffffff;
-        transition: background-color 0.22s ease;
-    }
-
-    .admin-feed .list-group-item:hover {
-        background: #fbf6ef;
-    }
-
-    .admin-feed .list-group-item:last-child {
-        border-bottom: 0;
-    }
-
-    .admin-feed-row {
+    .az-admin-feed-item {
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 0.7rem;
-    }
-
-    .admin-feed-title {
-        color: var(--admin-brown-deep);
-        font-size: 0.92rem;
-        font-weight: 700;
+        gap: 0.65rem;
+        padding: 0.65rem;
+        border-radius: 14px;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--az-beige);
         text-decoration: none;
     }
 
-    .admin-feed-title:hover,
-    .admin-feed-title:focus {
-        color: var(--admin-brown);
-        text-decoration: underline;
+    .az-admin-feed-item:hover {
+        color: #fff8ef;
+        border-color: rgba(234, 182, 118, 0.22);
+        background: rgba(255, 255, 255, 0.055);
+        text-decoration: none;
     }
 
-    .admin-feed-meta {
+    .az-admin-feed-title {
         display: block;
-        margin-top: 0.18rem;
-        color: #897a6e;
-        font-size: 0.8rem;
-        line-height: 1.45;
+        color: #fff1df;
+        font-size: 0.82rem;
+        font-weight: 800;
+        line-height: 1.35;
     }
 
-    .admin-empty {
-        padding: 1rem;
-        color: #8c7d71;
-        font-size: 0.9rem;
+    .az-admin-empty {
+        padding: 0.95rem;
+        color: var(--az-muted);
         text-align: center;
-        background: linear-gradient(180deg, #fffdfa 0%, #f7efe3 100%);
     }
 
-    /* Premium dark harmonization */
-    .admin-dashboard {
-        --admin-cream: #fefae0;
-        --admin-ivory: #f8ead8;
-        --admin-beige: #eab676;
-        --admin-sand: #c17767;
-        --admin-gold: #eab676;
-        --admin-brown: #c17767;
-        --admin-brown-deep: #1a120f;
-        --admin-brown-soft: #d6b390;
-        --admin-line: rgba(234, 182, 118, 0.16);
-        --admin-shadow: 0 26px 54px rgba(0, 0, 0, 0.34);
-        --admin-soft-shadow: 0 18px 36px rgba(0, 0, 0, 0.26);
-        --admin-success-bg: rgba(73, 150, 102, 0.18);
-        --admin-success-text: #8bd4a0;
-        --admin-danger-bg: rgba(193, 119, 103, 0.18);
-        --admin-danger-text: #f2a393;
-        --admin-warm-bg: rgba(193, 119, 103, 0.18);
-        --admin-warm-text: #eab676;
-        --admin-muted-bg: rgba(254, 250, 224, 0.08);
-        --admin-muted-text: rgba(248, 234, 216, 0.7);
-        --admin-chart-text: #f8ead8;
-        --admin-chart-muted: rgba(248, 234, 216, 0.7);
-        --admin-chart-grid: rgba(234, 182, 118, 0.14);
-        background:
-            radial-gradient(circle at 16% 18%, rgba(193, 119, 103, 0.14) 0%, transparent 34%),
-            radial-gradient(circle at 83% 82%, rgba(234, 182, 118, 0.09) 0%, transparent 28%),
-            linear-gradient(135deg, #0c0a09 0%, #14100f 48%, #1b1512 100%);
-        border: 1px solid rgba(193, 119, 103, 0.18);
-        box-shadow: inset 0 1px 0 rgba(254, 250, 224, 0.04), 0 0 80px rgba(0, 0, 0, 0.4);
+    .az-admin-alert-list {
+        display: grid;
+        gap: 0.45rem;
+        padding: 0.75rem;
     }
 
-    .admin-hero {
-        border-color: rgba(193, 119, 103, 0.22);
-        background:
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
-            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.12), transparent 24%),
-            linear-gradient(145deg, rgba(16, 13, 11, 0.94) 0%, rgba(23, 18, 15, 0.97) 52%, rgba(12, 10, 9, 0.98) 100%);
-        box-shadow: 0 24px 52px rgba(0, 0, 0, 0.38);
+    .az-admin-alert-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 0.62rem;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--az-muted);
     }
 
-    .admin-hero::before {
-        background: radial-gradient(circle, rgba(234, 182, 118, 0.24) 0%, rgba(234, 182, 118, 0) 72%);
+    .az-admin-tabs {
+        display: flex;
+        gap: 0.35rem;
+        padding: 0.65rem 0.75rem 0;
+        overflow-x: auto;
     }
 
-    .admin-hero::after {
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.16) 0%, rgba(193, 119, 103, 0) 72%);
+    .az-admin-tab {
+        flex: 1 1 0;
+        min-height: 2.1rem;
+        border: 1px solid rgba(234, 182, 118, 0.12);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.035);
+        color: rgba(255, 245, 235, 0.72);
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
     }
 
-    .admin-hero h1,
-    .admin-panel-title,
-    .admin-insights-title {
-        font-family: 'Playfair Display', 'Georgia', serif;
-    }
-
-    .admin-hero p {
-        color: rgba(248, 234, 216, 0.78);
-    }
-
-    .admin-hero-meta,
-    .admin-search-shell,
-    .admin-notify-btn {
-        border-color: rgba(234, 182, 118, 0.16);
-        background: rgba(21, 17, 15, 0.78);
-        color: var(--admin-cream);
-        box-shadow: 0 16px 26px rgba(0, 0, 0, 0.18);
-        backdrop-filter: blur(16px);
-    }
-
-    .admin-hero-meta i,
-    .admin-search-shell i,
-    .admin-notify-btn i,
-    .admin-search-feedback i {
-        color: var(--admin-gold);
-    }
-
-    .admin-search-shell:focus-within,
-    .admin-notify-btn:hover,
-    .admin-notify-btn:focus {
-        border-color: rgba(193, 119, 103, 0.36);
-        background: rgba(28, 22, 19, 0.88);
-        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.24);
-    }
-
-    .admin-search-input {
-        color: var(--admin-cream);
-    }
-
-    .admin-search-input::placeholder,
-    .admin-search-feedback {
-        color: rgba(248, 234, 216, 0.6);
-    }
-
-    .admin-notify-badge {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        color: #1a120f;
-        border-color: rgba(26, 18, 15, 0.9);
-        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.24);
-    }
-
-    .admin-notify-panel {
-        border-color: rgba(193, 119, 103, 0.18);
-        background: linear-gradient(180deg, rgba(18, 15, 13, 0.96) 0%, rgba(24, 19, 17, 0.96) 100%);
-        box-shadow: 0 26px 42px rgba(0, 0, 0, 0.3);
-    }
-
-    .admin-notify-panel::before {
-        border-top-color: rgba(193, 119, 103, 0.18);
-        border-left-color: rgba(193, 119, 103, 0.18);
-        background: #171311;
-    }
-
-    .admin-notify-panel-header,
-    .admin-notify-footer {
-        border-color: rgba(234, 182, 118, 0.1);
-    }
-
-    .admin-notify-panel-title strong,
-    .admin-notify-copy strong {
-        color: var(--admin-cream);
-    }
-
-    .admin-notify-panel-title small,
-    .admin-notify-copy small,
-    .admin-notify-meta,
-    .admin-notify-empty {
-        color: rgba(248, 234, 216, 0.64);
-    }
-
-    .admin-notify-panel-pill,
-    .admin-notify-icon,
-    .admin-notify-count {
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.14) 0%, rgba(193, 119, 103, 0.12) 100%);
-        color: var(--admin-gold);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
-    }
-
-    .admin-notify-item {
-        color: var(--admin-cream);
-    }
-
-    .admin-notify-item:hover,
-    .admin-notify-item:focus {
-        background: rgba(193, 119, 103, 0.08);
-        border-color: rgba(193, 119, 103, 0.16);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
-    }
-
-    .admin-notify-all {
-        border-color: rgba(193, 119, 103, 0.22);
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        color: #1a120f;
-        box-shadow: 0 16px 26px rgba(0, 0, 0, 0.2);
-    }
-
-    .admin-notify-all:hover,
-    .admin-notify-all:focus {
-        color: #1a120f;
-        box-shadow: 0 20px 30px rgba(0, 0, 0, 0.24);
-        filter: saturate(1.04);
-    }
-
-    .admin-stat-card,
-    .admin-insights-panel,
-    .admin-panel {
-        border-color: rgba(193, 119, 103, 0.18);
-        background: linear-gradient(145deg, rgba(18, 15, 13, 0.92) 0%, rgba(24, 19, 17, 0.92) 100%);
-        box-shadow: 0 24px 42px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(254, 250, 224, 0.04);
-        backdrop-filter: blur(18px);
-    }
-
-    .admin-stat-card:hover,
-    .admin-insight-chip:hover,
-    .admin-panel:hover {
-        border-color: rgba(234, 182, 118, 0.3);
-        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(254, 250, 224, 0.06);
-    }
-
-    .admin-stat-label,
-    .admin-insight-label,
-    .admin-filter-field label {
-        color: rgba(248, 234, 216, 0.62);
-    }
-
-    .admin-stat-value,
-    .admin-insight-value,
-    .admin-panel-title,
-    .admin-insights-title,
-    .admin-bar-value,
-    .admin-donut-center strong,
-    .admin-legend-copy strong {
-        color: var(--admin-cream);
-    }
-
-    .admin-stat-value.is-muted,
-    .admin-empty,
-    .admin-feed-meta,
-    .admin-legend-copy small,
-    .admin-chart-note,
-    .admin-chart-fallback,
-    .admin-donut-center small,
-    .admin-bar-label {
-        color: rgba(248, 234, 216, 0.62);
-    }
-
-    .admin-stat-icon,
-    .admin-insight-icon,
-    .admin-action-icon {
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(193, 119, 103, 0.12) 100%);
-        color: var(--admin-gold);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
-    }
-
-    .admin-insights-header {
-        margin-bottom: 0.95rem;
-    }
-
-    .admin-insight-chip,
-    .admin-mix-legend-item,
-    .admin-action-card,
-    .admin-feed .list-group-item {
-        border-color: rgba(234, 182, 118, 0.1);
-        background: rgba(30, 24, 21, 0.76);
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.16);
-    }
-
-    .admin-action-card {
-        color: var(--admin-cream);
-    }
-
-    .admin-action-card strong,
-    .admin-action-card h3,
-    .admin-action-card .action-title {
-        color: #f8ead8 !important;
-        text-shadow: 0 0 16px rgba(234, 182, 118, 0.08);
-    }
-
-    .admin-action-card small,
-    .admin-action-card p,
-    .admin-action-card .action-description {
-        color: rgba(255, 245, 235, 0.78) !important;
-    }
-
-    .admin-action-card .admin-action-icon,
-    .admin-action-card i,
-    .admin-action-card svg {
-        color: #eab676 !important;
-    }
-
-    .admin-insight-chip:hover,
-    .admin-mix-legend-item:hover,
-    .admin-feed .list-group-item:hover {
-        background: rgba(36, 28, 24, 0.88);
-        border-color: rgba(193, 119, 103, 0.18);
-    }
-
-    .admin-action-card:hover,
-    .admin-action-card:focus {
-        background: rgba(40, 31, 27, 0.92);
-        border-color: rgba(234, 182, 118, 0.2);
-        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
-    }
-
-    .admin-action-card:hover .admin-action-icon,
-    .admin-action-card:focus .admin-action-icon {
-        transform: translateY(-2px);
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.22) 0%, rgba(193, 119, 103, 0.16) 100%);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12), 0 12px 20px rgba(0, 0, 0, 0.18);
-    }
-
-    .admin-panel-header {
-        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
-        background: linear-gradient(135deg, rgba(35, 28, 24, 0.92) 0%, rgba(54, 41, 34, 0.92) 100%);
-        color: var(--admin-cream);
-    }
-
-    .admin-panel-header.soft-header {
-        background: linear-gradient(135deg, rgba(24, 19, 17, 0.94) 0%, rgba(33, 26, 22, 0.94) 100%);
-        color: var(--admin-cream);
-        border-bottom-color: rgba(234, 182, 118, 0.08);
-    }
-
-    .admin-orders-toolbar {
-        border-bottom-color: rgba(234, 182, 118, 0.08);
-        background: linear-gradient(180deg, rgba(18, 15, 13, 0.94) 0%, rgba(24, 19, 17, 0.94) 100%);
-    }
-
-    .admin-filter-select {
-        border-color: rgba(234, 182, 118, 0.14);
-        background: rgba(20, 17, 15, 0.88);
-        color: var(--admin-cream);
-        box-shadow: 0 10px 18px rgba(0, 0, 0, 0.14);
-    }
-
-    .admin-filter-select:focus {
-        border-color: rgba(193, 119, 103, 0.32);
-        box-shadow: 0 0 0 0.2rem rgba(193, 119, 103, 0.12);
-    }
-
-    .admin-filter-reset,
-    .panel-link-btn,
-    .admin-mini-btn,
-    .admin-mini-btn-ghost {
-        border-color: rgba(234, 182, 118, 0.14);
-        background: rgba(23, 18, 16, 0.78);
-        color: var(--admin-ivory);
-        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.14);
-    }
-
-    .admin-filter-reset:hover,
-    .admin-filter-reset:focus,
-    .panel-link-btn:hover,
-    .panel-link-btn:focus,
-    .admin-mini-btn:hover,
-    .admin-mini-btn:focus,
-    .admin-mini-btn-ghost:hover,
-    .admin-mini-btn-ghost:focus {
-        border-color: rgba(193, 119, 103, 0.26);
-        background: rgba(33, 26, 22, 0.92);
-        color: var(--admin-cream);
-    }
-
-    .panel-link-btn,
-    .admin-mini-btn-soft {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #1a120f;
-    }
-
-    .panel-link-btn:hover,
-    .panel-link-btn:focus,
-    .admin-mini-btn-soft:hover,
-    .admin-mini-btn-soft:focus {
-        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
-        color: #1a120f;
-    }
-
-    .admin-chart-surface,
-    .admin-donut-stage,
-    .admin-bar-track,
-    .admin-empty {
-        border-color: rgba(234, 182, 118, 0.1);
-        background: linear-gradient(180deg, rgba(20, 17, 15, 0.94) 0%, rgba(30, 24, 21, 0.94) 100%);
-        box-shadow: inset 0 0 0 1px rgba(254, 250, 224, 0.03);
-    }
-
-    .admin-mix-meter {
-        background: rgba(254, 250, 224, 0.08);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
-    }
-
-    .admin-table thead th {
-        background: linear-gradient(135deg, #261d19 0%, #3a2b24 100%);
-        color: var(--admin-ivory);
-    }
-
-    .admin-table tbody tr {
-        background: rgba(17, 14, 12, 0.88);
-    }
-
-    .admin-table tbody td {
-        border-color: rgba(234, 182, 118, 0.08);
-        color: rgba(248, 234, 216, 0.88);
-    }
-
-    .admin-table tbody tr:hover {
-        background: rgba(193, 119, 103, 0.08);
-    }
-
-    .admin-table a,
-    .admin-feed-title {
-        color: var(--admin-gold);
-    }
-
-    .admin-table a:hover,
-    .admin-table a:focus,
-    .admin-feed-title:hover,
-    .admin-feed-title:focus {
-        color: var(--admin-cream);
-    }
-
-    .status-badge {
-        border: 1px solid transparent;
-        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
-    }
-
-    .status-warm {
+    .az-admin-tab.is-active {
+        border-color: rgba(234, 182, 118, 0.32);
         background: rgba(234, 182, 118, 0.12);
-        color: #f0c387;
-        border-color: rgba(234, 182, 118, 0.16);
+        color: #fff1df;
     }
 
-    .status-info {
-        background: rgba(193, 119, 103, 0.16);
-        color: #f0b3a5;
-        border-color: rgba(193, 119, 103, 0.18);
+    .az-admin-tab-panel {
+        display: none;
     }
 
-    .status-muted {
-        border-color: rgba(254, 250, 224, 0.1);
+    .az-admin-tab-panel.is-active {
+        display: block;
+        max-height: 342px;
+        overflow-y: auto;
     }
 
-    .status-success {
-        background: rgba(73, 150, 102, 0.18);
-        color: #8bd4a0;
-        border-color: rgba(73, 150, 102, 0.18);
+    .az-admin-panel-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        margin: 0 0.75rem 0.75rem;
+        color: #f2d6ad;
+        font-size: 0.78rem;
+        font-weight: 900;
+        text-decoration: none;
     }
 
-    .status-danger {
-        background: rgba(193, 119, 103, 0.16);
-        color: #f2a393;
-        border-color: rgba(193, 119, 103, 0.18);
+    .az-admin-panel-link:hover {
+        color: #fff4e6;
+        text-decoration: underline;
+        text-underline-offset: 0.2rem;
     }
 
-    .status-brand {
-        background: rgba(234, 182, 118, 0.16);
-        color: var(--admin-gold);
-        border-color: rgba(234, 182, 118, 0.18);
-    }
+    @@media (max-width: 1199.98px) {
+        .az-admin-actions-grid,
+        .az-admin-secondary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
 
-    .admin-feed .list-group-item:last-child {
-        border-bottom: 0;
-    }
-
-    .admin-dashboard-loading .admin-dashboard .skeleton-target::after {
-        background: linear-gradient(90deg, rgba(234, 182, 118, 0), rgba(234, 182, 118, 0.16), rgba(234, 182, 118, 0));
-    }
-
-    .admin-dashboard-loading .admin-dashboard .skeleton-target {
-        position: relative;
-        overflow: hidden;
-    }
-
-    .admin-dashboard-loading .admin-dashboard .skeleton-target > * {
-        opacity: 0.28;
-        transition: opacity 0.22s ease;
-    }
-
-    .admin-dashboard-loading .admin-dashboard .skeleton-target::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
-        transform: translateX(-100%);
-        animation: adminShimmer 1.2s infinite;
-        pointer-events: none;
-    }
-
-    @@keyframes adminShimmer {
-        to {
-            transform: translateX(100%);
+        .az-admin-main-grid {
+            grid-template-columns: 1fr;
         }
     }
 
-    @@media (max-width: 991px) {
-        .admin-shell {
-            padding-top: 0.65rem;
+    @@media (max-width: 991.98px) {
+        .az-admin-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 767.98px) {
+        .az-admin {
+            padding-top: 1rem;
         }
 
-        .admin-hero {
-            padding: 1.2rem 1rem 1.05rem;
+        .az-admin-hero {
+            grid-template-columns: 1fr;
+            border-radius: 18px;
         }
 
-        .admin-hero-content {
+        .az-admin-hero-side {
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .az-admin-hero-actions {
+            justify-content: flex-start;
+        }
+
+        .az-admin-actions-grid,
+        .az-admin-secondary-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .az-admin-card-header {
             flex-direction: column;
             align-items: flex-start;
         }
 
-        .admin-panel-header {
-            padding: 0.88rem 0.92rem;
+        .az-admin-table-wrap {
+            padding-left: 0.7rem;
+            padding-right: 0.7rem;
         }
 
-        .admin-insights-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .admin-hero-tools,
-        .admin-hero-copy {
-            width: 100%;
-            max-width: none;
-        }
-
-        .admin-utility-row {
-            justify-content: space-between;
-        }
-
-        .admin-notify-panel {
-            width: min(100vw - 2rem, 21.5rem);
-        }
-
-        .admin-mix-legend {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .admin-donut-shell {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .admin-donut-stage {
-            min-height: 190px;
+        .az-admin-mini-actions {
+            flex-wrap: wrap;
         }
     }
 
-    @@media (max-width: 575px) {
-        .admin-hero {
-            border-radius: 22px;
-            padding: 1rem 0.9rem 0.95rem;
+    @@media (max-width: 575.98px) {
+        .az-admin-stats {
+            grid-template-columns: 1fr;
         }
 
-        .admin-hero::before,
-        .admin-hero::after {
-            display: none;
-        }
-
-        .admin-hero h1 {
-            font-size: 1.7rem;
-        }
-
-        .admin-stat-card,
-        .admin-panel,
-        .admin-insights-panel {
-            border-radius: 22px;
-        }
-
-        .admin-panel-body {
-            padding: 0.88rem;
-        }
-
-        .admin-insights-grid {
-            grid-template-columns: minmax(0, 1fr);
-        }
-
-        .admin-orders-toolbar {
-            padding: 0.9rem 0.88rem 0.82rem;
-        }
-
-        .admin-notify-panel {
-            right: -0.1rem;
-            width: min(100vw - 1.35rem, 20.2rem);
-            padding: 0.68rem;
-        }
-
-        .admin-notify-panel::before {
-            right: 0.95rem;
-        }
-
-        .admin-notify-item {
-            padding: 0.75rem 0.72rem;
-        }
-
-        .admin-orders-filter-group {
+        .az-admin-hero-actions,
+        .az-admin-btn {
             width: 100%;
-        }
-
-        .admin-filter-field,
-        .admin-filter-reset {
-            width: 100%;
-        }
-
-        .admin-bar-chart {
-            gap: 0.5rem;
-        }
-
-        .admin-feed .list-group-item,
-        .admin-table tbody td,
-        .admin-table thead th {
-            padding-left: 0.8rem;
-            padding-right: 0.8rem;
         }
     }
 </style>
 
-<div class="admin-dashboard">
-    <div class="container-fluid admin-shell">
-        <section class="admin-hero">
-            <div class="admin-hero-content">
-                <div class="admin-hero-copy">
-                    <span class="admin-kicker">Maison Cuir</span>
-                    <h1>Dashboard Administrateur</h1>
-                    <p>Une lecture plus claire et plus premium de l'activit&eacute; boutique, avec les m&ecirc;mes donn&eacute;es et les m&ecirc;mes actions dans une interface mieux align&eacute;e.</p>
-                </div>
-
-                <div class="admin-hero-tools">
-                    <label class="admin-search-shell" for="adminGlobalSearch">
-                        <i class="bi bi-search"></i>
-                        <input id="adminGlobalSearch" class="admin-search-input" type="search" placeholder="Rechercher produits, clients, commandes..." autocomplete="off" />
-                    </label>
-
-                    <div class="admin-utility-row">
-                        <div class="admin-hero-meta">
-                            <i class="bi bi-grid-1x2-fill"></i>
-                            Vue d'ensemble admin
-                        </div>
-
-                        <div class="admin-notify-wrap">
-                            <button type="button" class="admin-notify-btn" id="adminNotifyToggle" aria-label="Notifications admin" aria-expanded="false" aria-controls="adminNotifyPanel">
-                                <i class="bi bi-bell"></i>
-                                @if (notificationCount > 0)
-                                {
-                                    <span class="admin-notify-badge">@notificationCount</span>
-                                }
-                            </button>
-
-                            <div class="admin-notify-panel" id="adminNotifyPanel" hidden>
-                                <div class="admin-notify-panel-header">
-                                    <div class="admin-notify-panel-title">
-                                        <strong>Notifications recentes</strong>
-                                        <small>Commandes, support et messages a surveiller</small>
-                                    </div>
-                                    <span class="admin-notify-panel-pill">@notificationCount</span>
-                                </div>
-
-                                <div class="admin-notify-list">
-                                    @if (recentDashboardNotifications.Any())
-                                    {
-                                        @foreach (var notification in recentDashboardNotifications)
-                                        {
-                                            var iconClass = notification.Kind switch
-                                            {
-                                                "Commande" => "bi-box-seam",
-                                                "Support" => "bi-life-preserver",
-                                                _ => "bi-envelope-paper"
-                                            };
-
-                                            <a href="@notification.Href" class="admin-notify-item">
-                                                <span class="admin-notify-icon">
-                                                    <i class="bi @iconClass"></i>
-                                                </span>
-
-                                                <div class="admin-notify-copy">
-                                                    <strong>@notification.Title</strong>
-                                                    <small>@notification.Meta</small>
-                                                    <div class="admin-notify-meta">
-                                                        <span><i class="bi bi-calendar3"></i>@notification.DateText</span>
-                                                        <span><i class="bi bi-dot"></i>@notification.Kind</span>
-                                                    </div>
-                                                </div>
-
-                                                <span class="status-badge admin-notify-status @notification.StatusClass">@notification.Status</span>
-                                            </a>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <div class="admin-notify-empty">
-                                            <i class="bi bi-bell-slash"></i>
-                                            Aucune notification recente pour le moment.
-                                        </div>
-                                    }
-                                </div>
-
-                                <div class="admin-notify-footer">
-                                    <a href="#adminActivityPanels" class="admin-notify-all">
-                                        <i class="bi bi-arrow-down-right"></i>
-                                        Voir toutes les notifications
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="admin-search-feedback" id="adminSearchFeedback" hidden>
-                        <i class="bi bi-stars"></i>
-                        Recherche active sur le dashboard
-                    </div>
-                </div>
+<div class="az-admin">
+    <div class="az-admin-shell">
+        <section class="az-admin-hero">
+            <div>
+                <span class="az-admin-kicker">Back-office quotidien</span>
+                <h1 class="az-admin-title">Bonjour @adminFirstName</h1>
+                <p class="az-admin-subtitle">
+                    <strong>@notificationCount action(s)</strong> nécessitent votre attention aujourd'hui.
+                    Commandes, clients et catalogue restent accessibles sans bruit visuel.
+                </p>
             </div>
+
+            <aside class="az-admin-hero-side">
+                <div class="az-admin-hero-actions">
+                    <a class="az-admin-btn is-primary" href="/Commandes/Pending">
+                        <i class="bi bi-check2-circle"></i>
+                        Valider commandes
+                    </a>
+                    <a class="az-admin-btn is-outline" href="/">
+                        <i class="bi bi-arrow-left"></i>
+                        Retour à la boutique
+                    </a>
+                </div>
+            </aside>
         </section>
 
-        <div class="row admin-stats-row">
-            <div class="col-xl-3 col-md-6">
-                <article class="admin-stat-card skeleton-target">
-                    <div class="admin-stat-content">
-                        <div class="admin-stat-copy">
-                            <div class="admin-stat-label">Commandes</div>
-                            <p class="admin-stat-value">@totalCommandes</p>
-                            <span class="admin-stat-note @(commandesEnAttente == 0 ? "note-muted" : "note-gold")">
-                                @(commandesEnAttente == 0 ? "Aucune attente" : $"{commandesEnAttente} en attente")
-                            </span>
-                        </div>
-                        <span class="admin-stat-icon">
-                            <i class="bi bi-box-seam"></i>
-                        </span>
+        <section class="az-admin-stats" aria-label="Statistiques admin">
+            <article class="az-admin-stat">
+                <div class="az-admin-stat-top">
+                    <div>
+                        <div class="az-admin-stat-label">Commandes</div>
+                        <p class="az-admin-stat-value">@totalCommandes</p>
                     </div>
-                </article>
-            </div>
-
-            <div class="col-xl-3 col-md-6">
-                <article class="admin-stat-card skeleton-target">
-                    <div class="admin-stat-content">
-                        <div class="admin-stat-copy">
-                            <div class="admin-stat-label">Revenus réels</div>
-                            <p class="admin-stat-value">@revenusReels.ToString("N2") DH</p>
-                            <span class="admin-stat-note @(paiementsEnAttente == 0 ? "note-muted" : "note-gold")">
-                                @(paiementsEnAttente == 0 ? "Aucun paiement en attente" : $"{paiementsEnAttente} paiements en attente")
-                            </span>
-                        </div>
-                        <span class="admin-stat-icon">
-                            <i class="bi bi-cash-coin"></i>
-                        </span>
-                    </div>
-                </article>
-            </div>
-
-            <div class="col-xl-3 col-md-6">
-                <article class="admin-stat-card skeleton-target">
-                    <div class="admin-stat-content">
-                        <div class="admin-stat-copy">
-                            <div class="admin-stat-label">Produits</div>
-                            <p class="admin-stat-value">@totalProduits</p>
-                            <span class="admin-stat-note @(alertesStock == 0 ? "note-success" : "note-danger")">
-                                @if (alertesStock > 0)
-                                {
-                                    <text>@alertesStock en alerte stock</text>
-                                }
-                                else
-                                {
-                                    <text>@produitsActifs actifs · Stock OK</text>
-                                }
-                            </span>
-                        </div>
-                        <span class="admin-stat-icon">
-                            <i class="bi bi-tags"></i>
-                        </span>
-                    </div>
-                </article>
-            </div>
-
-            <div class="col-xl-3 col-md-6">
-                <article class="admin-stat-card skeleton-target">
-                    <div class="admin-stat-content">
-                        <div class="admin-stat-copy">
-                            <div class="admin-stat-label">Clients</div>
-                            <p class="admin-stat-value @(totalClients == 0 ? "is-muted" : string.Empty)">@totalClients</p>
-                            <span class="admin-stat-note @(ticketsOuverts == 0 ? "note-muted" : "note-danger")">
-                                @(ticketsOuverts == 0 ? "Aucun ticket" : $"{ticketsOuverts} tickets ouverts")
-                            </span>
-                        </div>
-                        <span class="admin-stat-icon">
-                            <i class="bi bi-people"></i>
-                        </span>
-                    </div>
-                </article>
-            </div>
-        </div>
-
-        <section class="admin-insights-panel skeleton-target">
-            <div class="admin-insights-header">
-                <span class="admin-insights-title">
-                    <i class="bi bi-activity"></i>
-                    Quick Insights
-                </span>
-            </div>
-
-            <div class="admin-insights-grid">
-                <article class="admin-insight-chip">
-                    <span class="admin-insight-icon"><i class="bi bi-hourglass-split"></i></span>
-                    <div class="admin-insight-copy">
-                        <p class="admin-insight-label">Commandes du jour</p>
-                        <p class="admin-insight-value">@todayOrders aujourd'hui</p>
-                        <span class="admin-insight-trend @(orderTrendPercent >= 0 ? "trend-up" : "trend-down")">
-                            <i class="bi @(orderTrendPercent >= 0 ? "bi-arrow-up-right" : "bi-arrow-down-right")"></i>
-                            @Math.Abs(orderTrendPercent).ToString("N0")% vs fenetre recente
-                        </span>
-                    </div>
-                </article>
-
-                <article class="admin-insight-chip">
-                    <span class="admin-insight-icon"><i class="bi bi-currency-exchange"></i></span>
-                    <div class="admin-insight-copy">
-                        <p class="admin-insight-label">Revenus du jour</p>
-                        <p class="admin-insight-value">@todayRevenue.ToString("N2") DH</p>
-                        <span class="admin-insight-trend @(revenueTrendPercent >= 0 ? "trend-up" : "trend-down")">
-                            <i class="bi @(revenueTrendPercent >= 0 ? "bi-arrow-up-right" : "bi-arrow-down-right")"></i>
-                            @Math.Abs(revenueTrendPercent).ToString("N0")% vs fenetre recente
-                        </span>
-                    </div>
-                </article>
-
-                <article class="admin-insight-chip">
-                    <span class="admin-insight-icon"><i class="bi bi-life-preserver"></i></span>
-                    <div class="admin-insight-copy">
-                        <p class="admin-insight-label">Tickets en cours</p>
-                        <p class="admin-insight-value">@ticketsOuverts ouverts</p>
-                        <span class="admin-insight-trend @ticketsSignalClass">
-                            <i class="bi @ticketsSignalIcon"></i>
-                            @ticketsSignalText
-                        </span>
-                    </div>
-                </article>
-
-                <article class="admin-insight-chip">
-                    <span class="admin-insight-icon"><i class="bi bi-envelope-paper"></i></span>
-                    <div class="admin-insight-copy">
-                        <p class="admin-insight-label">Messages non lus</p>
-                        <p class="admin-insight-value">@messagesNonLus &agrave; lire</p>
-                        <span class="admin-insight-trend @messagesSignalClass">
-                            <i class="bi @messagesSignalIcon"></i>
-                            @messagesSignalText
-                        </span>
-                    </div>
-                </article>
-            </div>
-        </section>
-
-        <div class="row admin-analytics-row">
-            <div class="col-lg-7">
-                <section class="admin-panel admin-chart-card skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-graph-up-arrow"></i>
-                            Revenus r&eacute;cents
-                        </span>
-                        <span class="panel-link-btn">7 derniers mouvements</span>
-                    </div>
-
-                    <div class="admin-panel-body">
-                        <p class="admin-chart-note">Lecture visuelle des derni&egrave;res commandes pour suivre le rythme d'encaissement sans quitter le dashboard.</p>
-
-                        @if (revenueSeries.Any())
-                        {
-                            <div class="admin-chart-surface">
-                                <canvas id="adminRevenueChart" class="admin-chart-canvas" aria-label="Graphique interactif des revenus r&eacute;cents"></canvas>
-                                <div id="adminRevenueChartFallback" class="admin-chart-fallback" hidden>
-                                    <i class="bi bi-graph-down"></i>
-                                    <span>Le graphique interactif n'a pas pu se charger.</span>
-                                    <small>Les donn&eacute;es restent disponibles dans vos tableaux.</small>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="admin-chart-fallback">
-                                <i class="bi bi-bar-chart"></i>
-                                <span>Aucune commande r&eacute;cente pour alimenter le graphique.</span>
-                                <small>Le dashboard affichera la tendance d&egrave;s les prochains encaissements.</small>
-                            </div>
-                        }
-                    </div>
-                </section>
-            </div>
-
-            <div class="col-lg-5">
-                <section class="admin-panel admin-chart-card skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-pie-chart"></i>
-                            Mix commandes
-                        </span>
-                        <span class="panel-link-btn">Vue synth&egrave;se</span>
-                    </div>
-
-                    <div class="admin-panel-body">
-                        <p class="admin-chart-note">R&eacute;partition rapide des statuts r&eacute;cents pour rep&eacute;rer la charge en attente, en cours et finalis&eacute;e.</p>
-
-                        @if (mixOrdersTotal > 0)
-                        {
-                            <div class="admin-donut-shell">
-                                <div class="admin-donut-stage">
-                                    <canvas id="adminMixChart" class="admin-donut-canvas" aria-label="Mix commandes"></canvas>
-                                    <div class="admin-donut-center">
-                                        <strong>@mixOrdersTotal</strong>
-                                        <small>commandes</small>
-                                    </div>
-                                    <div id="adminMixChartFallback" class="admin-chart-fallback" hidden>
-                                        <i class="bi bi-pie-chart"></i>
-                                        <span>Le mix interactif est momentan&eacute;ment indisponible.</span>
-                                    </div>
-                                </div>
-
-                                <div class="admin-mix-legend">
-                                    <div class="admin-mix-legend-item">
-                                        <span class="admin-legend-swatch pending"></span>
-                                        <div class="admin-legend-copy">
-                                            <strong>En attente</strong>
-                                            <small>@recentPendingCount commande(s) · @Math.Round((recentPendingCount / (decimal)mixBase) * 100m, 0)%</small>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-mix-legend-item">
-                                        <span class="admin-legend-swatch progress"></span>
-                                        <div class="admin-legend-copy">
-                                            <strong>En cours</strong>
-                                            <small>@recentInProgressCount commande(s) · @Math.Round((recentInProgressCount / (decimal)mixBase) * 100m, 0)%</small>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-mix-legend-item">
-                                        <span class="admin-legend-swatch paid"></span>
-                                        <div class="admin-legend-copy">
-                                            <strong>Livr&eacute;es</strong>
-                                            <small>@recentDeliveredCount commande(s) · @Math.Round((recentDeliveredCount / (decimal)mixBase) * 100m, 0)%</small>
-                                        </div>
-                                    </div>
-
-                                    <div class="admin-mix-legend-item">
-                                        <span class="admin-legend-swatch other"></span>
-                                        <div class="admin-legend-copy">
-                                            <strong>Cl&ocirc;tur&eacute;es</strong>
-                                            <small>@recentClosedCount commande(s) · @Math.Round((recentClosedCount / (decimal)mixBase) * 100m, 0)%</small>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            <div class="admin-chart-fallback">
-                                <i class="bi bi-pie-chart"></i>
-                                <span>Aucun statut r&eacute;cent &agrave; synth&eacute;tiser.</span>
-                                <small>Le mix se remplira automatiquement avec les prochaines commandes.</small>
-                            </div>
-                        }
-                    </div>
-                </section>
-            </div>
-        </div>
-
-        <section class="admin-panel skeleton-target">
-            <div class="admin-panel-header soft-header">
-                <span class="admin-panel-title">
-                    <i class="bi bi-lightning-charge"></i>
-                    Actions rapides
-                </span>
-            </div>
-
-            <div class="admin-panel-body">
-                <div class="admin-actions-grid">
-                    <a href="/Commandes/Pending" class="admin-action-card js-admin-searchable" data-search="commandes pending validation">
-                        <span class="admin-action-icon"><i class="bi bi-hourglass-split"></i></span>
-                        <div>
-                            <strong>Commandes en attente</strong>
-                            <small>Valider rapidement les nouvelles demandes.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Paiement/PendingSurPlace" class="admin-action-card js-admin-searchable" data-search="paiements sur place cash reglements">
-                        <span class="admin-action-icon"><i class="bi bi-cash"></i></span>
-                        <div>
-                            <strong>Paiements sur place</strong>
-                            <small>Suivre les r&egrave;glements &agrave; confirmer.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Produits/Create" class="admin-action-card js-admin-searchable" data-search="produit creation catalogue">
-                        <span class="admin-action-icon"><i class="bi bi-plus-lg"></i></span>
-                        <div>
-                            <strong>Nouveau produit</strong>
-                            <small>Ajouter une nouvelle r&eacute;f&eacute;rence catalogue.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Produits/Manage" class="admin-action-card js-admin-searchable" data-search="produits gestion fiches catalogue">
-                        <span class="admin-action-icon"><i class="bi bi-tags"></i></span>
-                        <div>
-                            <strong>G&eacute;rer produits</strong>
-                            <small>Modifier l'offre et les fiches existantes.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Users" class="admin-action-card js-admin-searchable" data-search="clients users comptes">
-                        <span class="admin-action-icon"><i class="bi bi-people"></i></span>
-                        <div>
-                            <strong>G&eacute;rer clients</strong>
-                            <small>Consulter les comptes et l'activit&eacute; client.</small>
-                        </div>
-                    </a>
-
-                    <a href="/SupportTicket" class="admin-action-card js-admin-searchable" data-search="support tickets assistance">
-                        <span class="admin-action-icon"><i class="bi bi-chat-dots"></i></span>
-                        <div>
-                            <strong>Tickets support</strong>
-                            <small>Traiter les demandes ouvertes et en cours.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Admin/ContactMessages" class="admin-action-card js-admin-searchable" data-search="messages contact demandes clients">
-                        <span class="admin-action-icon"><i class="bi bi-envelope"></i></span>
-                        <div>
-                            <strong>Messages contact</strong>
-                            <small>Lire les demandes re&ccedil;ues depuis le site.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Admin/DeliverySettings" class="admin-action-card js-admin-searchable" data-search="livraison frais parametres">
-                        <span class="admin-action-icon"><i class="bi bi-sliders"></i></span>
-                        <div>
-                            <strong>Frais livraison</strong>
-                            <small>Ajuster les r&egrave;gles et bar&egrave;mes.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Categories" class="admin-action-card js-admin-searchable" data-search="categories sous categories catalogue">
-                        <span class="admin-action-icon"><i class="bi bi-folder2"></i></span>
-                        <div>
-                            <strong>Cat&eacute;gories</strong>
-                            <small>Organiser la structure catalogue.</small>
-                        </div>
-                    </a>
-
-                    <a href="/Hero" class="admin-action-card js-admin-searchable" data-search="hero images textes page accueil personnalisation">
-                        <span class="admin-action-icon"><i class="bi bi-image"></i></span>
-                        <div>
-                            <strong>Hero Page</strong>
-                            <small>Modifier les images et textes de la page d'accueil.</small>
-                        </div>
-                    </a>
-
+                    <span class="az-admin-stat-icon"><i class="bi bi-box-seam"></i></span>
                 </div>
-            </div>
+                <span class="az-admin-stat-note">@commandesEnAttente en attente de validation</span>
+            </article>
+
+            <article class="az-admin-stat">
+                <div class="az-admin-stat-top">
+                    <div>
+                        <div class="az-admin-stat-label">Montant des commandes</div>
+                        <p class="az-admin-stat-value">@revenusReels.ToString("N2") DH</p>
+                    </div>
+                    <span class="az-admin-stat-icon"><i class="bi bi-cash-coin"></i></span>
+                </div>
+                <span class="az-admin-stat-note">@paiementsEnAttente paiement(s) à confirmer</span>
+            </article>
+
+            <article class="az-admin-stat">
+                <div class="az-admin-stat-top">
+                    <div>
+                        <div class="az-admin-stat-label">Catalogue</div>
+                        <p class="az-admin-stat-value is-catalog">@produitsActifs actifs / @produitsInactifs inactif(s)</p>
+                    </div>
+                    <span class="az-admin-stat-icon"><i class="bi bi-tags"></i></span>
+                </div>
+                <span class="az-admin-stat-note">@alertesStock alerte(s) stock, @produitsEpuises épuisé(s)</span>
+            </article>
+
+            <article class="az-admin-stat">
+                <div class="az-admin-stat-top">
+                    <div>
+                        <div class="az-admin-stat-label">Clients</div>
+                        <p class="az-admin-stat-value">@totalClients</p>
+                    </div>
+                    <span class="az-admin-stat-icon"><i class="bi bi-people"></i></span>
+                </div>
+                <span class="az-admin-stat-note">@ticketsOuverts ticket(s), @messagesNonLus message(s) non lus</span>
+            </article>
         </section>
 
-        <div class="row admin-dashboard-panels mt-3" id="adminActivityPanels">
-            <div class="col-lg-6">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-box-seam"></i>
-                            Derni&egrave;res commandes
-                        </span>
-                        <a href="/Commandes/All" class="panel-link-btn">Voir tout</a>
+        <div class="az-admin-main-grid">
+            <main class="az-admin-left">
+                <section class="az-admin-card az-admin-orders-card">
+                    <div class="az-admin-card-header">
+                        <div>
+                            <div class="az-admin-card-title"><i class="bi bi-box-seam"></i> Dernieres commandes</div>
+                            <div class="az-admin-card-caption">@commandesEnCours commande(s) en cours, @commandesLivrees livree(s) dans les mouvements recents.</div>
+                        </div>
+                        <a href="/Commandes/All" class="az-admin-card-link">Voir tout</a>
                     </div>
 
-                    <div class="admin-panel-body flush-body">
-                        <div class="admin-orders-toolbar">
-                            <div class="admin-orders-filter-group">
-                                <div class="admin-filter-field">
-                                    <label for="ordersStatusFilter">Statut</label>
-                                    <select id="ordersStatusFilter" class="admin-filter-select">
-                                        <option value="">Tous les statuts</option>
-                                        <option value="EnAttente">En attente</option>
-                                        <option value="Approuvee">Approuv&eacute;e</option>
-                                        <option value="Payee">Pay&eacute;e</option>
-                                        <option value="EnPreparation">En pr&eacute;paration</option>
-                                        <option value="Expediee">Exp&eacute;di&eacute;e</option>
-                                        <option value="Livree">Livr&eacute;e</option>
-                                        <option value="Refusee">Refus&eacute;e</option>
-                                        <option value="Annulee">Annul&eacute;e</option>
-                                    </select>
-                                </div>
-
-                                <div class="admin-filter-field">
-                                    <label for="ordersDateFilter">P&eacute;riode</label>
-                                    <select id="ordersDateFilter" class="admin-filter-select">
-                                        <option value="">Toutes les dates</option>
-                                        <option value="today">Aujourd'hui</option>
-                                        <option value="7">7 derniers jours</option>
-                                        <option value="30">30 derniers jours</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <button type="button" class="admin-filter-reset" id="ordersFiltersReset">R&eacute;initialiser</button>
-                        </div>
-
-                        <div class="table-responsive">
-                            <table class="table table-hover admin-table admin-orders-table">
+                    @if (dernieresCommandes.Any())
+                    {
+                        <div class="table-responsive az-admin-table-wrap">
+                            <table class="az-admin-table">
                                 <thead>
                                     <tr>
-                                        <th>N&deg;</th>
+                                        <th>Commande</th>
                                         <th>Client</th>
+                                        <th>Date</th>
                                         <th>Total</th>
                                         <th>Statut</th>
-                                        <th>Actions</th>
+                                        <th></th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    @if (dernieresCommandes.Any())
-                                    {
-                                        @foreach (var cmd in dernieresCommandes)
-                                        {
-                                            <tr class="js-admin-searchable js-order-row" data-status="@cmd.Statut" data-date="@cmd.DateCommande.ToString("yyyy-MM-dd")" data-href="/Commandes/Details/@cmd.Id" data-search="@($"{cmd.NumeroCommande} {cmd.NomClient} {cmd.Statut} {cmd.Total}")">
-                                                <td>
-                                                    <a href="/Commandes/Details/@cmd.Id" class="admin-order-number">@cmd.NumeroCommande</a>
-                                                    <span class="admin-order-date">
-                                                        <i class="bi bi-calendar3"></i>
-                                                        @cmd.DateCommande.ToString("dd/MM/yyyy")
-                                                    </span>
-                                                </td>
-                                                <td><span class="admin-order-client">@cmd.NomClient</span></td>
-                                                <td><span class="admin-order-total">@cmd.Total.ToString("N2") DH</span></td>
-                                                <td>
-                                                    @switch (cmd.Statut)
-                                                    {
-                                                        case "EnAttente":
-                                                            <span class="status-badge status-warm">En attente</span>
-                                                            break;
-                                                        case "Approuvee":
-                                                            <span class="status-badge status-success">Approuv&eacute;e</span>
-                                                            break;
-                                                        case "Payee":
-                                                            <span class="status-badge status-info">En cours</span>
-                                                            break;
-                                                        case "EnPreparation":
-                                                            <span class="status-badge status-info">En cours</span>
-                                                            break;
-                                                        case "Expediee":
-                                                            <span class="status-badge status-info">En cours</span>
-                                                            break;
-                                                        case "Livree":
-                                                            <span class="status-badge status-delivered">Livr&eacute;e</span>
-                                                            break;
-                                                        case "Refusee":
-                                                            <span class="status-badge status-danger">Refus&eacute;e</span>
-                                                            break;
-                                                        case "Annulee":
-                                                            <span class="status-badge status-danger">Annul&eacute;e</span>
-                                                            break;
-                                                        default:
-                                                            <span class="status-badge status-muted">@cmd.Statut</span>
-                                                            break;
-                                                    }
-                                                </td>
-                                                <td>
-                                                    <div class="admin-action-stack">
-                                                        <a href="/Commandes/Details/@cmd.Id" class="admin-mini-btn admin-mini-btn-soft admin-mini-btn-label" title="Voir la commande">
-                                                            <i class="bi bi-eye"></i>
-                                                            <span>Voir</span>
-                                                        </a>
-                                                        @if (!cmd.Statut.Equals("EnAttente") && !cmd.Statut.Equals("Refusee") && !cmd.Statut.Equals("Annulee"))
-                                                        {
-                                                            <a href="/Commandes/ManageLivraison/@cmd.Id" class="admin-mini-btn admin-mini-btn-ghost" title="G&eacute;rer livraison">
-                                                                <i class="bi bi-truck"></i>
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                </td>
-                                            </tr>
-                                        }
-                                    }
-                                    else
+                                    @foreach (var cmd in dernieresCommandes.Take(8))
                                     {
                                         <tr>
-                                            <td colspan="5" class="admin-empty">Aucune commande r&eacute;cente</td>
+                                            <td>
+                                                <a class="az-admin-order-code" href="/Commandes/Details/@cmd.Id">@cmd.NumeroCommande</a>
+                                            </td>
+                                            <td>
+                                                <strong>@cmd.NomClient</strong>
+                                                <div class="az-admin-muted">@cmd.EmailClient</div>
+                                            </td>
+                                            <td>@cmd.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
+                                            <td><span class="az-admin-total">@cmd.Total.ToString("N2") DH</span></td>
+                                            <td>
+                                                <span class="status-badge @GetOrderStatusClass(cmd.Statut)">
+                                                    @GetOrderStatusLabel(cmd.Statut)
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <div class="az-admin-mini-actions">
+                                                    <a href="/Commandes/Details/@cmd.Id" class="az-admin-mini-btn">
+                                                        <i class="bi bi-eye"></i>
+                                                        Voir
+                                                    </a>
+                                                    @if (!cmd.Statut.Equals("EnAttente") && !cmd.Statut.Equals("Refusee") && !cmd.Statut.Equals("Annulee"))
+                                                    {
+                                                        <a href="/Commandes/ManageLivraison/@cmd.Id" class="az-admin-mini-btn">
+                                                            <i class="bi bi-truck"></i>
+                                                            Livraison
+                                                        </a>
+                                                    }
+                                                </div>
+                                            </td>
                                         </tr>
                                     }
                                 </tbody>
                             </table>
                         </div>
-                    </div>
+                    }
+                    else
+                    {
+                        <div class="az-admin-empty">Aucune commande recente.</div>
+                    }
                 </section>
-            </div>
 
-            <div class="col-lg-3">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-chat-dots"></i>
-                            Tickets ouverts
-                        </span>
-                        <a href="/SupportTicket" class="panel-link-btn">Voir tout</a>
+                <section class="az-admin-card az-admin-actions-card">
+                    <div class="az-admin-card-header">
+                        <div>
+                            <div class="az-admin-card-title"><i class="bi bi-lightning-charge"></i> Acces rapides</div>
+                            <div class="az-admin-card-caption">Actions frequentes, organisees comme un poste de pilotage.</div>
+                        </div>
                     </div>
 
-                    <div class="admin-panel-body flush-body">
-                        <ul class="list-group list-group-flush admin-feed">
+                    <div class="az-admin-actions-grid is-primary">
+                        @foreach (var action in primaryActions)
+                        {
+                            <a href="@action.Href" class="az-admin-action is-featured @action.Tone">
+                                <span class="az-admin-action-icon"><i class="bi @action.Icon"></i></span>
+                                <span>
+                                    <strong>@action.Title</strong>
+                                    <small>@action.Meta</small>
+                                </span>
+                            </a>
+                        }
+                    </div>
+
+                    <details class="az-admin-more-actions">
+                        <summary>Voir plus d'actions</summary>
+                        <div class="az-admin-more-body">
+                            <div class="az-admin-secondary-grid">
+                                @foreach (var action in secondaryActions)
+                                {
+                                    <a href="@action.Href" class="az-admin-action @action.Tone">
+                                        <span class="az-admin-action-icon"><i class="bi @action.Icon"></i></span>
+                                        <span>
+                                            <strong>@action.Title</strong>
+                                            <small>@action.Meta</small>
+                                        </span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </details>
+                </section>
+            </main>
+
+            <aside class="az-admin-side">
+                <section class="az-admin-card az-admin-ops-card">
+                    <div class="az-admin-card-header">
+                        <div>
+                            <div class="az-admin-card-title"><i class="bi bi-ui-checks-grid"></i> Suivi operationnel</div>
+                            <div class="az-admin-card-caption">Tickets, messages et alertes dans une seule carte compacte.</div>
+                        </div>
+                        <span class="status-badge @(notificationCount > 0 ? "status-warm" : "status-success")">@notificationCount</span>
+                    </div>
+
+                    <div class="az-admin-tabs" role="tablist" aria-label="Suivi operationnel">
+                        <button type="button" class="az-admin-tab is-active" data-admin-tab="tickets" role="tab" aria-selected="true">Tickets</button>
+                        <button type="button" class="az-admin-tab" data-admin-tab="messages" role="tab" aria-selected="false">Messages</button>
+                        <button type="button" class="az-admin-tab" data-admin-tab="alertes" role="tab" aria-selected="false">Alertes</button>
+                    </div>
+
+                    <div class="az-admin-tab-panel is-active" data-admin-panel="tickets" role="tabpanel">
+                        <div class="az-admin-feed">
                             @if (derniersTickets.Any())
                             {
-                                @foreach (var ticket in derniersTickets)
+                                @foreach (var ticket in derniersTickets.Take(4))
                                 {
-                                    <li class="list-group-item js-admin-searchable" data-search="@($"{ticket.Sujet} {ticket.Statut} {ticket.DateCreation:dd/MM/yyyy}")">
-                                        <div class="admin-feed-row">
-                                            <div>
-                                                <a href="/SupportTicket/Details/@ticket.Id" class="admin-feed-title">@ticket.Sujet</a>
-                                                <span class="admin-feed-meta">@ticket.DateCreation.ToString("dd/MM/yyyy")</span>
-                                            </div>
-
-                                            @if (ticket.Statut == "Ouvert")
-                                            {
-                                                <span class="status-badge status-danger">Ouvert</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="status-badge status-info">En cours</span>
-                                            }
-                                        </div>
-                                    </li>
+                                    <a href="/SupportTicket/Details/@ticket.Id" class="az-admin-feed-item">
+                                        <span>
+                                            <span class="az-admin-feed-title">@ticket.Sujet</span>
+                                            <span class="az-admin-muted">@ticket.DateCreation.ToString("dd/MM/yyyy")</span>
+                                        </span>
+                                        <span class="status-badge @(ticket.Statut == "Ouvert" ? "status-danger" : "status-info")">@ticket.Statut</span>
+                                    </a>
                                 }
                             }
                             else
                             {
-                                <li class="admin-empty">Aucun ticket ouvert</li>
+                                <div class="az-admin-empty">Aucun ticket ouvert.</div>
                             }
-                        </ul>
-                    </div>
-                </section>
-            </div>
-
-            <div class="col-lg-3">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-envelope"></i>
-                            Messages r&eacute;cents
-                        </span>
-                        <a href="/Admin/ContactMessages" class="panel-link-btn">Voir tout</a>
+                        </div>
+                        <a class="az-admin-panel-link" href="/SupportTicket"><i class="bi bi-arrow-right"></i> Voir tous les tickets</a>
                     </div>
 
-                    <div class="admin-panel-body flush-body">
-                        <ul class="list-group list-group-flush admin-feed">
+                    <div class="az-admin-tab-panel" data-admin-panel="messages" role="tabpanel">
+                        <div class="az-admin-feed">
                             @if (derniersMessages.Any())
                             {
-                                @foreach (var msg in derniersMessages)
+                                @foreach (var msg in derniersMessages.Take(4))
                                 {
-                                    <li class="list-group-item js-admin-searchable" data-search="@($"{msg.Nom} {msg.Sujet} {msg.DateCreation:dd/MM/yyyy}")">
-                                        <div class="admin-feed-row">
-                                            <div>
-                                                <strong class="admin-feed-title">@msg.Nom</strong>
-                                                <span class="admin-feed-meta">@msg.Sujet</span>
-                                                <span class="admin-feed-meta">@msg.DateCreation.ToString("dd/MM/yyyy")</span>
-                                            </div>
-
-                                            @if (!msg.Lu)
-                                            {
-                                                <span class="status-badge status-brand">Nouveau</span>
-                                            }
-                                        </div>
-                                    </li>
+                                    <a href="/Admin/ContactMessages" class="az-admin-feed-item">
+                                        <span>
+                                            <span class="az-admin-feed-title">@msg.Nom</span>
+                                            <span class="az-admin-muted">@msg.Sujet</span>
+                                        </span>
+                                        <span class="status-badge @(msg.Lu ? "status-muted" : "status-brand")">@(msg.Lu ? "Lu" : "Nouveau")</span>
+                                    </a>
                                 }
                             }
                             else
                             {
-                                <li class="admin-empty">Aucun message</li>
+                                <div class="az-admin-empty">Aucun message recent.</div>
                             }
-                        </ul>
+                        </div>
+                        <a class="az-admin-panel-link" href="/Admin/ContactMessages"><i class="bi bi-arrow-right"></i> Voir les messages</a>
+                    </div>
+
+                    <div class="az-admin-tab-panel" data-admin-panel="alertes" role="tabpanel">
+                        <div class="az-admin-alert-list">
+                            <div class="az-admin-alert-row">
+                                <span>Commandes en attente</span>
+                                <span class="status-badge @(commandesEnAttente > 0 ? "status-warm" : "status-success")">@commandesEnAttente</span>
+                            </div>
+                            <div class="az-admin-alert-row">
+                                <span>Produits épuisés</span>
+                                <span class="status-badge @(produitsEpuises > 0 ? "status-danger" : "status-success")">@produitsEpuises</span>
+                            </div>
+                            <div class="az-admin-alert-row">
+                                <span>Stock faible</span>
+                                <span class="status-badge @(produitsStockFaible.Any() ? "status-warm" : "status-success")">@produitsStockFaible.Count</span>
+                            </div>
+                        </div>
                     </div>
                 </section>
-            </div>
-        </div>
-
-        <!-- ✅ NOUVEAU: Stock faible + Top produits vendus -->
-        <div class="row admin-analytics-row">
-            <div class="col-lg-4">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-exclamation-triangle"></i>
-                            Stock faible
-                        </span>
-                        <span class="panel-link-btn">@produitsStockFaible.Count produit(s)</span>
-                    </div>
-
-                    <div class="admin-panel-body flush-body">
-                        <ul class="list-group list-group-flush admin-feed">
-                            @if (produitsStockFaible.Any())
-                            {
-                                @foreach (var prod in produitsStockFaible)
-                                {
-                                    <li class="list-group-item">
-                                        <div class="admin-feed-row">
-                                            <div>
-                                                <a href="/Produits/Edit/@prod.Id" class="admin-feed-title">@prod.Nom</a>
-                                                <span class="admin-feed-meta">Stock: @prod.StockTotal unité(s)</span>
-                                            </div>
-                                            @if (prod.StockTotal <= 1)
-                                            {
-                                                <span class="status-badge status-danger">Critique</span>
-                                            }
-                                            else if (prod.StockTotal <= 3)
-                                            {
-                                                <span class="status-badge status-warm">Faible</span>
-                                            }
-                                        </div>
-                                    </li>
-                                }
-                            }
-                            else if (produitsEpuises > 0)
-                            {
-                                <li class="list-group-item">
-                                    <div class="admin-feed-row">
-                                        <div>
-                                            <span class="admin-feed-title">@produitsEpuises produit(s) épuisé(s)</span>
-                                            <span class="admin-feed-meta">À réapprovisionner rapidement</span>
-                                        </div>
-                                        <span class="status-badge status-danger">Urgent</span>
-                                    </div>
-                                </li>
-                            }
-                            else
-                            {
-                                <li class="admin-empty">Aucun stock faible - Tout va bien!</li>
-                            }
-                        </ul>
-                    </div>
-                </section>
-            </div>
-
-            <div class="col-lg-4">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-star"></i>
-                            Top 5 produits vendus
-                        </span>
-                        <span class="panel-link-btn">Commandes livrées</span>
-                    </div>
-
-                    <div class="admin-panel-body flush-body">
-                        <ul class="list-group list-group-flush admin-feed">
-                            @if (topProduitsVendus.Any())
-                            {
-                                @foreach (var top in topProduitsVendus)
-                                {
-                                    <li class="list-group-item">
-                                        <div class="admin-feed-row">
-                                            <div>
-                                                <a href="/Produits/Edit/@top.ProduitId" class="admin-feed-title">@top.Nom</a>
-                                                <span class="admin-feed-meta">@top.QuantiteVendue unité(s) · @top.RevenueGenere.ToString("N2") DH</span>
-                                            </div>
-                                            <span class="admin-notify-pill">@top.QuantiteVendue</span>
-                                        </div>
-                                    </li>
-                                }
-                            }
-                            else
-                            {
-                                <li class="admin-empty">Aucune vente enregistrée</li>
-                            }
-                        </ul>
-                    </div>
-                </section>
-            </div>
-
-            <div class="col-lg-4">
-                <section class="admin-panel skeleton-target">
-                    <div class="admin-panel-header soft-header">
-                        <span class="admin-panel-title">
-                            <i class="bi bi-bell-fill"></i>
-                            Alertes importantes
-                        </span>
-                        <span class="panel-link-btn">Voir tout</span>
-                    </div>
-
-                    <div class="admin-panel-body flush-body">
-                        <ul class="list-group list-group-flush admin-feed">
-                            @if (commandesEnAttente > 0)
-                            {
-                                <li class="list-group-item">
-                                    <div class="admin-feed-row">
-                                        <div>
-                                            <span class="admin-feed-title">Commandes en attente</span>
-                                            <span class="admin-feed-meta">À approuver ou refuser</span>
-                                        </div>
-                                        <span class="status-badge status-warm">@commandesEnAttente</span>
-                                    </div>
-                                </li>
-                            }
-                            @if (produitsEpuises > 0)
-                            {
-                                <li class="list-group-item">
-                                    <div class="admin-feed-row">
-                                        <div>
-                                            <span class="admin-feed-title">Produits épuisés</span>
-                                            <span class="admin-feed-meta">Signaler ou désactiver</span>
-                                        </div>
-                                        <span class="status-badge status-danger">@produitsEpuises</span>
-                                    </div>
-                                </li>
-                            }
-                            @if (produitsStockFaible.Any())
-                            {
-                                <li class="list-group-item">
-                                    <div class="admin-feed-row">
-                                        <div>
-                                            <span class="admin-feed-title">Stock faible</span>
-                                            <span class="admin-feed-meta">À surveiller</span>
-                                        </div>
-                                        <span class="status-badge status-warm">@produitsStockFaible.Count</span>
-                                    </div>
-                                </li>
-                            }
-                            @if (ticketsOuverts > 0)
-                            {
-                                <li class="list-group-item">
-                                    <div class="admin-feed-row">
-                                        <div>
-                                            <span class="admin-feed-title">Tickets support</span>
-                                            <span class="admin-feed-meta">En attente de réponse</span>
-                                        </div>
-                                        <span class="status-badge status-info">@ticketsOuverts</span>
-                                    </div>
-                                </li>
-                            }
-                            @if (commandesEnAttente == 0 && produitsEpuises == 0 && !produitsStockFaible.Any() && ticketsOuverts == 0)
-                            {
-                                <li class="admin-empty">
-                                    <i class="bi bi-check-circle" style="font-size: 1.5rem; color: #6fa36f; margin-bottom: 0.5rem;"></i>
-                                    Aucune alerte - Dashboard sain!
-                                </li>
-                            }
-                        </ul>
-                    </div>
-                </section>
-            </div>
+            </aside>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
-    (() => {
-        const root = document.querySelector('.admin-dashboard');
-        if (!root) {
+    document.addEventListener('DOMContentLoaded', function () {
+        const tabs = Array.from(document.querySelectorAll('[data-admin-tab]'));
+        const panels = Array.from(document.querySelectorAll('[data-admin-panel]'));
+
+        if (!tabs.length || !panels.length) {
             return;
         }
 
-        const html = document.documentElement;
-        const searchInput = document.getElementById('adminGlobalSearch');
-        const searchFeedback = document.getElementById('adminSearchFeedback');
-        const searchableItems = Array.from(root.querySelectorAll('.js-admin-searchable'));
-        const statusFilter = document.getElementById('ordersStatusFilter');
-        const dateFilter = document.getElementById('ordersDateFilter');
-        const resetBtn = document.getElementById('ordersFiltersReset');
-        const notifyToggle = document.getElementById('adminNotifyToggle');
-        const notifyPanel = document.getElementById('adminNotifyPanel');
-        const revenueCanvas = document.getElementById('adminRevenueChart');
-        const mixCanvas = document.getElementById('adminMixChart');
-        const revenueLabels = @Html.Raw(revenueChartLabelsJson);
-        const revenueValues = @Html.Raw(revenueChartValuesJson);
-        const revenueOrders = @Html.Raw(revenueOrdersValuesJson);
-        const mixValues = @Html.Raw(mixChartValuesJson);
-        let revenueChart = null;
-        let mixChart = null;
-        let notifyCloseTimer = 0;
+        tabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = tab.getAttribute('data-admin-tab');
 
-        const revealChartFallback = (canvas, fallbackId) => {
-            const fallback = document.getElementById(fallbackId);
-            if (canvas) {
-                canvas.hidden = true;
-                const center = canvas.parentElement?.querySelector('.admin-donut-center');
-                if (center) {
-                    center.hidden = true;
-                }
-            }
-            if (fallback) {
-                fallback.hidden = false;
-            }
-        };
-
-        const openNotifyPanel = () => {
-            if (!notifyPanel || !notifyToggle) {
-                return;
-            }
-
-            window.clearTimeout(notifyCloseTimer);
-            notifyPanel.hidden = false;
-            requestAnimationFrame(() => {
-                notifyPanel.classList.add('is-open');
-            });
-            notifyToggle.setAttribute('aria-expanded', 'true');
-        };
-
-        const closeNotifyPanel = () => {
-            if (!notifyPanel || !notifyToggle) {
-                return;
-            }
-
-            notifyPanel.classList.remove('is-open');
-            notifyToggle.setAttribute('aria-expanded', 'false');
-            notifyCloseTimer = window.setTimeout(() => {
-                if (!notifyPanel.classList.contains('is-open')) {
-                    notifyPanel.hidden = true;
-                }
-            }, 220);
-        };
-
-        const matchesDateFilter = (dateValue, filterValue) => {
-            if (!filterValue || !dateValue) {
-                return true;
-            }
-
-            const rowDate = new Date(`${dateValue}T00:00:00`);
-            const now = new Date();
-            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-            if (filterValue === 'today') {
-                return rowDate.getTime() === today.getTime();
-            }
-
-            const days = Number(filterValue);
-            if (!Number.isFinite(days)) {
-                return true;
-            }
-
-            const cutoff = new Date(today);
-            cutoff.setDate(cutoff.getDate() - days);
-            return rowDate >= cutoff;
-        };
-
-        const applyDashboardFilters = () => {
-            const query = (searchInput?.value || '').trim().toLowerCase();
-            const hasAdvancedFilters = Boolean(statusFilter?.value || dateFilter?.value);
-            let visibleCount = 0;
-
-            searchableItems.forEach((item) => {
-                const haystack = ((item.dataset.search || item.textContent || '') + '').toLowerCase();
-                const queryMatch = !query || haystack.includes(query);
-
-                if (item.classList.contains('js-order-row')) {
-                    const statusMatch = !statusFilter?.value || item.dataset.status === statusFilter.value;
-                    const dateMatch = matchesDateFilter(item.dataset.date || '', dateFilter?.value || '');
-                    const isMatch = queryMatch && statusMatch && dateMatch;
-                    item.classList.toggle('d-none', !isMatch);
-                    if (isMatch) {
-                        visibleCount++;
-                    }
-                    return;
-                }
-
-                item.classList.toggle('d-none', !queryMatch);
-                if (queryMatch) {
-                    visibleCount++;
-                }
-            });
-
-            if (searchFeedback) {
-                if (query || hasAdvancedFilters) {
-                    searchFeedback.hidden = false;
-                    searchFeedback.innerHTML = visibleCount
-                        ? '<i class="bi bi-stars"></i> ' + visibleCount + ' element(s) visibles'
-                        : '<i class="bi bi-search"></i> Aucun resultat visible';
-                } else {
-                    searchFeedback.hidden = true;
-                }
-            }
-        };
-
-        const initializeCharts = () => {
-            if (typeof Chart === 'undefined') {
-                revealChartFallback(revenueCanvas, 'adminRevenueChartFallback');
-                revealChartFallback(mixCanvas, 'adminMixChartFallback');
-                return;
-            }
-
-            const styles = getComputedStyle(root);
-            const brownDeep = styles.getPropertyValue('--admin-brown-deep').trim() || '#241710';
-            const brown = styles.getPropertyValue('--admin-brown').trim() || '#6f4b33';
-            const gold = styles.getPropertyValue('--admin-gold').trim() || '#b28a5c';
-            const warm = styles.getPropertyValue('--admin-warm-text').trim() || '#6a4b2d';
-            const success = styles.getPropertyValue('--admin-success-text').trim() || '#425646';
-            const muted = styles.getPropertyValue('--admin-muted-text').trim() || '#64574c';
-            const chartText = styles.getPropertyValue('--admin-chart-text').trim() || '#f8ead8';
-            const chartMuted = styles.getPropertyValue('--admin-chart-muted').trim() || 'rgba(248, 234, 216, 0.7)';
-            const line = styles.getPropertyValue('--admin-chart-grid').trim() || 'rgba(234, 182, 118, 0.14)';
-
-            if (revenueCanvas && revenueLabels.length && !revenueChart) {
-                revenueChart = new Chart(revenueCanvas, {
-                    data: {
-                        labels: revenueLabels,
-                        datasets: [
-                            {
-                                type: 'line',
-                                label: 'Revenus',
-                                data: revenueValues,
-                                yAxisID: 'yRevenue',
-                                borderColor: brown,
-                                borderWidth: 2,
-                                pointRadius: 4,
-                                pointHoverRadius: 6,
-                                pointBackgroundColor: '#fff7eb',
-                                pointBorderColor: gold,
-                                pointBorderWidth: 2,
-                                tension: 0.38,
-                                fill: true,
-                                backgroundColor: (context) => {
-                                    const chart = context.chart;
-                                    const chartArea = chart.chartArea;
-                                    if (!chartArea) {
-                                        return 'rgba(178, 138, 92, 0.22)';
-                                    }
-
-                                    const gradient = chart.ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                                    gradient.addColorStop(0, 'rgba(178, 138, 92, 0.32)');
-                                    gradient.addColorStop(1, 'rgba(178, 138, 92, 0.04)');
-                                    return gradient;
-                                }
-                            },
-                            {
-                                type: 'bar',
-                                label: 'Commandes',
-                                data: revenueOrders,
-                                yAxisID: 'yOrders',
-                                backgroundColor: 'rgba(178, 138, 92, 0.28)',
-                                borderRadius: 999,
-                                borderSkipped: false,
-                                maxBarThickness: 18
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        interaction: {
-                            mode: 'index',
-                            intersect: false
-                        },
-                        animation: {
-                            duration: 900,
-                            easing: 'easeOutQuart'
-                        },
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: {
-                                backgroundColor: brownDeep,
-                                titleColor: '#fff8ee',
-                                bodyColor: '#fff8ee',
-                                padding: 12,
-                                displayColors: false,
-                                callbacks: {
-                                    label: (context) => {
-                                        if (context.dataset.yAxisID === 'yRevenue') {
-                                            return 'Revenus: ' + Number(context.parsed.y).toLocaleString('fr-FR', {
-                                                minimumFractionDigits: 2,
-                                                maximumFractionDigits: 2
-                                            }) + ' DH';
-                                        }
-                                        return 'Commandes: ' + context.parsed.y;
-                                    }
-                                }
-                            }
-                        },
-                        scales: {
-                            x: {
-                                grid: {
-                                    display: false
-                                },
-                                ticks: {
-                                    color: chartMuted,
-                                    font: {
-                                        weight: '700'
-                                    }
-                                }
-                            },
-                            yRevenue: {
-                                beginAtZero: true,
-                                grid: {
-                                    color: line
-                                },
-                                ticks: {
-                                    color: chartText,
-                                    callback: (value) => value + ' DH'
-                                }
-                            },
-                            yOrders: {
-                                beginAtZero: true,
-                                position: 'right',
-                                grid: {
-                                    display: false
-                                },
-                                ticks: {
-                                    color: warm,
-                                    precision: 0
-                                }
-                            }
-                        }
-                    }
+                tabs.forEach((item) => {
+                    const isActive = item === tab;
+                    item.classList.toggle('is-active', isActive);
+                    item.setAttribute('aria-selected', isActive.toString());
                 });
-            }
 
-            if (mixCanvas && mixValues.some((value) => value > 0) && !mixChart) {
-                mixChart = new Chart(mixCanvas, {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['En attente', 'En cours', 'Livrees', 'Cloturees'],
-                        datasets: [{
-                            data: mixValues,
-                            backgroundColor: ['#d6b183', '#9d7a58', '#6f8b6b', '#cab8a7'],
-                            hoverBackgroundColor: ['#c8a16f', '#8c6a4a', '#617c5d', '#bea893'],
-                            borderWidth: 0,
-                            spacing: 3,
-                            hoverOffset: 8
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        cutout: '72%',
-                        animation: {
-                            animateRotate: true,
-                            duration: 900,
-                            easing: 'easeOutQuart'
-                        },
-                        plugins: {
-                            legend: {
-                                display: false
-                            },
-                            tooltip: {
-                                backgroundColor: brownDeep,
-                                titleColor: '#fff8ee',
-                                bodyColor: '#fff8ee',
-                                padding: 12,
-                                callbacks: {
-                                    label: (context) => {
-                                        const value = Number(context.parsed || 0);
-                                        return context.label + ': ' + value + ' commande(s)';
-                                    }
-                                }
-                            }
-                        }
-                    }
+                panels.forEach((panel) => {
+                    panel.classList.toggle('is-active', panel.getAttribute('data-admin-panel') === target);
                 });
-            }
-        };
-
-        searchInput?.addEventListener('input', applyDashboardFilters);
-        statusFilter?.addEventListener('change', applyDashboardFilters);
-        dateFilter?.addEventListener('change', applyDashboardFilters);
-
-        resetBtn?.addEventListener('click', () => {
-            if (statusFilter) {
-                statusFilter.value = '';
-            }
-            if (dateFilter) {
-                dateFilter.value = '';
-            }
-            applyDashboardFilters();
-        });
-
-        root.querySelectorAll('.js-order-row[data-href]').forEach((row) => {
-            row.addEventListener('click', (event) => {
-                if (event.target instanceof HTMLElement && event.target.closest('a, button, input, select, textarea, label')) {
-                    return;
-                }
-
-                const href = row.getAttribute('data-href');
-                if (href) {
-                    window.location.href = href;
-                }
             });
         });
-
-        notifyToggle?.addEventListener('click', () => {
-            if (!notifyPanel) {
-                return;
-            }
-
-            const isClosed = notifyPanel.hidden || !notifyPanel.classList.contains('is-open');
-            if (isClosed) {
-                openNotifyPanel();
-            } else {
-                closeNotifyPanel();
-            }
-        });
-
-        document.addEventListener('click', (event) => {
-            if (!notifyPanel || !notifyToggle || notifyPanel.hidden) {
-                return;
-            }
-
-            if (notifyPanel.contains(event.target) || notifyToggle.contains(event.target)) {
-                return;
-            }
-
-            closeNotifyPanel();
-        });
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && notifyPanel && !notifyPanel.hidden) {
-                closeNotifyPanel();
-            }
-        });
-
-        notifyPanel?.querySelectorAll('a').forEach((link) => {
-            link.addEventListener('click', () => {
-                closeNotifyPanel();
-            });
-        });
-
-        window.addEventListener('load', () => {
-            initializeCharts();
-            window.setTimeout(() => {
-                html.classList.remove('admin-dashboard-loading');
-            }, 450);
-        });
-
-        applyDashboardFilters();
-    })();
+    });
 </script>

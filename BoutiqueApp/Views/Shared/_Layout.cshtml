@@ -75,12 +75,23 @@
     var layoutIsLoginPage = layoutController == "users" && layoutAction == "login";
     var layoutIsRegisterPage = layoutController == "users" && layoutAction == "register";
     var layoutIsProfilePage = layoutController == "users" && layoutAction == "profile";
+    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+    var layoutIsAdminProductPage = layoutController == "produits"
+        && (layoutAction == "manage" || layoutAction == "create" || layoutAction == "edit" || layoutAction == "delete");
+    var layoutIsAdminOrdersPage = layoutController == "commandes"
+        && (layoutAction == "pending" || layoutAction == "all" || layoutAction == "managelivraison");
+    var layoutIsAdminUsersPage = layoutController == "users"
+        && (layoutAction == "index" || layoutAction == "edit" || layoutAction == "delete");
     var layoutIsAdminArea = layoutController == "admin"
-        || (layoutController == "produits" && layoutAction == "manage")
-        || (layoutController == "commandes" && (layoutAction == "pending" || layoutAction == "all"))
+        || layoutIsAdminProductPage
+        || layoutIsAdminOrdersPage
         || layoutController == "paiement"
-        || (layoutController == "users" && layoutAction == "index")
-        || layoutController == "log";
+        || layoutIsAdminUsersPage
+        || layoutController == "log"
+        || layoutController == "categories"
+        || layoutController == "hero"
+        || (layoutCanAccessAdmin && layoutController == "supportticket");
+    var layoutUseAdminNavigation = layoutCanAccessAdmin && layoutIsAdminArea;
     var layoutIsAccountArea = layoutIsProfilePage
         || layoutIsOrdersPage
         || layoutIsSupportPage
@@ -95,6 +106,11 @@
     if (layoutController == "home" || layoutController == "produits")
     {
         layoutBodyClasses.Add("maison-cuir-premium");
+    }
+
+    if (layoutUseAdminNavigation)
+    {
+        layoutBodyClasses.Add("maison-cuir-admin-shell");
     }
 
     if (layoutController == "produits" && layoutAction == "manage")
@@ -3026,6 +3042,164 @@
                 grid-template-columns: minmax(0, 1fr);
             }
         }
+
+        body.maison-cuir-admin-shell {
+            background: #0c0a09;
+        }
+
+        body.maison-cuir-admin-shell .main-shell {
+            width: 100%;
+            max-width: none;
+            padding: 0;
+        }
+
+        body.maison-cuir-admin-shell .main-shell > .alert {
+            width: min(100% - 1.5rem, 1480px);
+            margin: 1rem auto 0;
+        }
+
+        .navbar-custom.navbar-admin {
+            padding: 0.58rem 0 0.28rem;
+            background: linear-gradient(180deg, rgba(12, 10, 9, 0.96), rgba(12, 10, 9, 0.78));
+            border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+            backdrop-filter: blur(20px);
+        }
+
+        .navbar-custom.navbar-admin .navbar-shell {
+            width: min(100% - 1rem, 1500px);
+            max-width: 1500px;
+        }
+
+        .navbar-custom.navbar-admin .navbar-frame {
+            border-color: rgba(234, 182, 118, 0.18);
+            border-radius: 20px;
+            background:
+                linear-gradient(145deg, rgba(28, 21, 17, 0.96), rgba(12, 10, 9, 0.96)),
+                #0c0a09;
+            box-shadow:
+                0 20px 44px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            padding: 0.58rem 0.78rem;
+        }
+
+        .navbar-custom.navbar-admin .navbar-frame::after {
+            display: none;
+        }
+
+        .navbar-custom.navbar-admin .navbar-brand {
+            color: #f8ead8 !important;
+        }
+
+        .navbar-custom.navbar-admin .brand-mark {
+            background: linear-gradient(145deg, #f8ead8, #eab676);
+            color: #1b120d;
+            border-color: rgba(248, 234, 216, 0.28);
+            width: 40px;
+            height: 40px;
+            border-radius: 14px;
+            box-shadow: 0 12px 24px rgba(234, 182, 118, 0.15);
+        }
+
+        .navbar-custom.navbar-admin .brand-name {
+            color: #fff6e8;
+            font-size: 1.08rem;
+            letter-spacing: 0.08em;
+        }
+
+        .navbar-custom.navbar-admin .brand-note {
+            color: rgba(234, 182, 118, 0.82);
+        }
+
+        .navbar-custom.navbar-admin .navbar-primary-shell {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .navbar-custom.navbar-admin .navbar-utility-shell {
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+
+        .navbar-custom.navbar-admin .nav-admin-primary,
+        .navbar-custom.navbar-admin .nav-admin-utility {
+            gap: 0.24rem;
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link {
+            min-height: 2.32rem;
+            padding: 0.5rem 0.76rem !important;
+            border: 1px solid rgba(234, 182, 118, 0.1);
+            background: rgba(255, 255, 255, 0.035);
+            color: rgba(255, 245, 235, 0.82) !important;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link i {
+            color: #eab676;
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link:hover,
+        .navbar-custom.navbar-admin .navbar-nav .nav-link:focus-visible,
+        .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current {
+            border-color: rgba(234, 182, 118, 0.28);
+            background: rgba(234, 182, 118, 0.12);
+            color: #fff6e8 !important;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .navbar-custom.navbar-admin .nav-admin-primary .nav-link::after {
+            display: none;
+        }
+
+        .navbar-custom.navbar-admin .nav-admin-shop-link {
+            border-color: rgba(248, 234, 216, 0.2);
+            background: rgba(248, 234, 216, 0.06);
+            color: #f8ead8 !important;
+        }
+
+        .navbar-custom.navbar-admin .nav-admin-logout {
+            border-color: rgba(248, 234, 216, 0.4);
+            background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
+            color: #1b120d !important;
+            box-shadow: 0 13px 24px rgba(234, 182, 118, 0.15);
+        }
+
+        .navbar-custom.navbar-admin .nav-admin-logout i {
+            color: #3d271d !important;
+        }
+
+        .navbar-custom.navbar-admin .navbar-toggler {
+            border-color: rgba(234, 182, 118, 0.18);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        @@media (max-width: 1199px) {
+            .navbar-custom.navbar-admin .navbar-collapse {
+                border-color: rgba(234, 182, 118, 0.14);
+                background: rgba(12, 10, 9, 0.98);
+            }
+
+            .navbar-custom.navbar-admin .navbar-primary-shell,
+            .navbar-custom.navbar-admin .navbar-utility-shell,
+            .navbar-custom.navbar-admin .nav-admin-primary,
+            .navbar-custom.navbar-admin .nav-admin-utility {
+                width: 100%;
+            }
+
+            .navbar-custom.navbar-admin .navbar-utility-shell {
+                margin-left: 0;
+            }
+        }
+
+        @@media (max-width: 575px) {
+            body.maison-cuir-admin-shell .main-shell > .alert {
+                width: min(100% - 1rem, 1480px);
+            }
+        }
     </style>
 </head>
 <body class="@layoutBodyClass"
@@ -3045,103 +3219,138 @@
       data-cart-add-url="@layoutCartAddUrl"
       data-cart-login-url="@layoutWishlistLoginUrl"
       data-wishlist-cart-url="@layoutWishlistCartUrl">
-    <nav class="navbar navbar-expand-xl navbar-custom sticky-top">
+    <nav class="navbar navbar-expand-xl navbar-custom@(layoutUseAdminNavigation ? " navbar-admin" : string.Empty) sticky-top">
         <div class="container navbar-shell">
             <div class="navbar-frame">
-                <a class="navbar-brand" href="/">
+                <a class="navbar-brand" href="@(layoutUseAdminNavigation ? "/Admin" : "/")">
                     <span class="brand-mark">
                         <i class="bi bi-bag-heart"></i>
                     </span>
                     <span class="brand-copy">
                         <span class="brand-name">Maison Cuir</span>
-                        <span class="brand-note">Chaussures &amp; Sandales</span>
+                        <span class="brand-note">@(layoutUseAdminNavigation ? "Back-office admin" : "Chaussures & Sandales")</span>
                     </span>
                 </a>
                 <button class="navbar-toggler" type="button" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarNav">
-                    <div class="navbar-primary-shell">
-                        <ul class="navbar-nav nav-primary">
-                            <li class="nav-item">
-                                <a class="nav-link@(layoutIsHomePage ? " is-current" : string.Empty)" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Accueil</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link@(layoutIsProductsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Index"><i class="bi bi-shop"></i> Produits</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link@(layoutIsPromotionsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Promotions"><i class="bi bi-tag"></i> Promotions</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link@(layoutIsContactPage ? " is-current" : string.Empty)" asp-controller="Home" asp-action="Contact"><i class="bi bi-envelope"></i> Contact</a>
-                            </li>
-                        </ul>
-                    </div>
-                    <div class="navbar-utility-shell">
-                        <ul class="navbar-nav nav-utility">
-                            <li class="nav-item">
-                                <button type="button" class="nav-link nav-wishlist-trigger@(layoutIsWishlistPage ? " is-current" : string.Empty)" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false">
-                                    <span class="nav-wishlist-copy">
-                                        <i class="bi bi-heart"></i>
-                                        <span class="nav-action-text">Wishlist</span>
-                                    </span>
-                                    <span class="wishlist-count-badge@(layoutWishlistCount == 0 ? " is-empty" : string.Empty)" id="wishlistCountBadge">@layoutWishlistCount</span>
-                                </button>
-                            </li>
-                            @if (Context.Session.GetString("UserId") != null)
-                            {
+                    @if (layoutUseAdminNavigation)
+                    {
+                        <div class="navbar-primary-shell admin-navbar-primary-shell">
+                            <ul class="navbar-nav nav-primary nav-admin-primary">
                                 <li class="nav-item">
-                                    <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index">
-                                        <span class="nav-cart-copy">
-                                            <i class="bi bi-cart3"></i>
-                                            <span class="nav-action-text">Panier</span>
-                                        </span>
-                                        <span class="cart-count-badge@(layoutCartCount == 0 ? " is-empty" : string.Empty)" id="cartCountBadge">@layoutCartCount</span>
-                                    </a>
+                                    <a class="nav-link@(layoutController == "admin" ? " is-current" : string.Empty)" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard</a>
                                 </li>
-                                <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <span class="user-avatar" aria-hidden="true">@layoutUserInitials</span>
-                                        <span class="user-menu-copy">
-                                            <span class="user-menu-label">Compte</span>
-                                            <span class="user-name">@layoutUserDisplayName</span>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsAdminOrdersPage || layoutController == "paiement" ? " is-current" : string.Empty)" asp-controller="Commandes" asp-action="All"><i class="bi bi-box-seam"></i> Commandes</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsAdminProductPage || layoutController == "categories" || layoutController == "hero" ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Manage"><i class="bi bi-tags"></i> Produits</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsAdminUsersPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Clients</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutController == "supportticket" ? " is-current" : string.Empty)" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="navbar-utility-shell admin-navbar-utility-shell">
+                            <ul class="navbar-nav nav-utility nav-admin-utility">
+                                <li class="nav-item">
+                                    <a class="nav-link nav-admin-shop-link" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Retour a la boutique</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link nav-admin-logout" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Deconnexion</a>
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="navbar-primary-shell">
+                            <ul class="navbar-nav nav-primary">
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsHomePage ? " is-current" : string.Empty)" asp-controller="Home" asp-action="Index"><i class="bi bi-house-door"></i> Accueil</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsProductsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Index"><i class="bi bi-shop"></i> Produits</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsPromotionsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Promotions"><i class="bi bi-tag"></i> Promotions</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link@(layoutIsContactPage ? " is-current" : string.Empty)" asp-controller="Home" asp-action="Contact"><i class="bi bi-envelope"></i> Contact</a>
+                                </li>
+                            </ul>
+                        </div>
+                        <div class="navbar-utility-shell">
+                            <ul class="navbar-nav nav-utility">
+                                <li class="nav-item">
+                                    <button type="button" class="nav-link nav-wishlist-trigger@(layoutIsWishlistPage ? " is-current" : string.Empty)" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false">
+                                        <span class="nav-wishlist-copy">
+                                            <i class="bi bi-heart"></i>
+                                            <span class="nav-action-text">Wishlist</span>
                                         </span>
-                                    </a>
-                                    <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
-                                        <li class="dropdown-menu-header">
-                                            <span class="dropdown-menu-title">@layoutUserDisplayName</span>
-                                            <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
-                                        </li>
-                                        <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
-                                        <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
-                                        <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
-                                        @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
-                                        {
+                                        <span class="wishlist-count-badge@(layoutWishlistCount == 0 ? " is-empty" : string.Empty)" id="wishlistCountBadge">@layoutWishlistCount</span>
+                                    </button>
+                                </li>
+                                @if (Context.Session.GetString("UserId") != null)
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index">
+                                            <span class="nav-cart-copy">
+                                                <i class="bi bi-cart3"></i>
+                                                <span class="nav-action-text">Panier</span>
+                                            </span>
+                                            <span class="cart-count-badge@(layoutCartCount == 0 ? " is-empty" : string.Empty)" id="cartCountBadge">@layoutCartCount</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item dropdown">
+                                        <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <span class="user-avatar" aria-hidden="true">@layoutUserInitials</span>
+                                            <span class="user-menu-copy">
+                                                <span class="user-menu-label">Compte</span>
+                                                <span class="user-name">@layoutUserDisplayName</span>
+                                            </span>
+                                        </a>
+                                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
+                                            <li class="dropdown-menu-header">
+                                                <span class="dropdown-menu-title">@layoutUserDisplayName</span>
+                                                <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
+                                            </li>
+                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
+                                            <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                            @if (layoutCanAccessAdmin)
+                                            {
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard admin</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
+                                            }
                                             <li><hr class="dropdown-divider"></li>
-                                            <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard admin</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
-                                        }
-                                        <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> D&eacute;connexion</a></li>
-                                    </ul>
-                                </li>
-                            }
-                            else
-                            {
-                                <li class="nav-item">
-                                    <a class="nav-link nav-link-outline@(layoutIsLoginPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Connexion</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link nav-link-button@(layoutIsRegisterPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Register"><i class="bi bi-person-plus"></i> Inscription</a>
-                                </li>
-                            }
-                        </ul>
-                    </div>
+                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> D&eacute;connexion</a></li>
+                                        </ul>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-outline@(layoutIsLoginPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Login"><i class="bi bi-box-arrow-in-right"></i> Connexion</a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-button@(layoutIsRegisterPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Register"><i class="bi bi-person-plus"></i> Inscription</a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
                 </div>
             </div>
         </div>

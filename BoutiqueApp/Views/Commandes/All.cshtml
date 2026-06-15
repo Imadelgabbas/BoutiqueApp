@@ -81,18 +81,20 @@
     .ca-shell {
         position: relative;
         z-index: 1;
-        padding: 2rem 0 3.8rem;
+        width: min(100% - 1.5rem, 1500px);
+        margin: 0 auto;
+        padding: 1.5rem 0 3.8rem;
     }
 
     .ca-hero {
         display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(260px, 0.92fr);
-        gap: 1.35rem;
+        grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.72fr);
+        gap: 1rem;
         align-items: stretch;
-        margin-bottom: 1.2rem;
-        padding: 1.55rem;
+        margin-bottom: 1rem;
+        padding: clamp(1.2rem, 2vw, 1.65rem);
         border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 30px;
+        border-radius: 26px;
         background:
             linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
             rgba(12, 10, 9, 0.88);
@@ -126,7 +128,7 @@
         margin: 0;
         color: #fdf2e0;
         font-family: "Playfair Display", Georgia, serif;
-        font-size: clamp(2.1rem, 3.9vw, 3.2rem);
+        font-size: clamp(1.9rem, 3vw, 2.8rem);
         font-weight: 800;
         line-height: 1.04;
         letter-spacing: 0.02em;
@@ -200,15 +202,15 @@
     }
 
     .ca-stats {
-        --bs-gutter-x: 1rem;
-        --bs-gutter-y: 1rem;
-        margin-bottom: 1.15rem;
+        --bs-gutter-x: 0.85rem;
+        --bs-gutter-y: 0.85rem;
+        margin-bottom: 1rem;
     }
 
     .ca-stat-card {
         height: 100%;
         padding: 1.05rem;
-        border-radius: 22px;
+        border-radius: 18px;
         border: 1px solid rgba(234, 182, 118, 0.14);
         background:
             linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
@@ -238,7 +240,7 @@
     .ca-stat-value {
         margin: 0.35rem 0 0;
         color: #fff4e6;
-        font-size: 1.5rem;
+        font-size: 1.45rem;
         font-weight: 800;
         line-height: 1;
     }
@@ -271,7 +273,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.8rem;
-        padding: 1rem 1.1rem;
+        padding: 1rem 1.15rem;
         border-bottom: 1px solid rgba(234, 182, 118, 0.12);
         color: #ffffff;
         background:
@@ -292,13 +294,31 @@
     }
 
     .ca-table {
+        width: 100%;
+        min-width: 980px;
         margin: 0;
         border-collapse: separate;
-        border-spacing: 0 0.7rem;
+        border-spacing: 0 0.58rem;
+        table-layout: auto;
+    }
+
+    .ca-table th:nth-child(1),
+    .ca-table td:nth-child(1) {
+        min-width: 150px;
+    }
+
+    .ca-table th:nth-child(2),
+    .ca-table td:nth-child(2) {
+        min-width: 230px;
+    }
+
+    .ca-table th:nth-child(4),
+    .ca-table td:nth-child(4) {
+        min-width: 130px;
     }
 
     .ca-table thead th {
-        padding: 0.95rem 1rem;
+        padding: 0.78rem 0.9rem;
         border: none;
         background:
             linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.16)),
@@ -322,11 +342,11 @@
     }
 
     .ca-table tbody td {
-        padding: 1rem;
+        padding: 0.86rem 0.9rem;
         vertical-align: middle;
         border: none;
         color: #f8ead8;
-        background: rgba(20, 15, 12, 0.75);
+        background: rgba(20, 15, 12, 0.78);
         border-top: 1px solid rgba(234, 182, 118, 0.15);
         border-bottom: 1px solid rgba(234, 182, 118, 0.15);
     }
@@ -360,12 +380,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 92px;
+        min-width: 112px;
         min-height: 1.9rem;
         padding: 0.36rem 0.78rem;
         border-radius: 999px;
         font-size: 0.72rem;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: 0.04em;
         border: 1px solid transparent;
         text-align: center;
@@ -436,7 +456,9 @@
     .ca-actions {
         display: flex;
         flex-wrap: wrap;
+        justify-content: flex-end;
         gap: 0.5rem;
+        min-width: 0;
     }
 
     .ca-btn {
@@ -444,8 +466,8 @@
         align-items: center;
         justify-content: center;
         gap: 0.45rem;
-        min-height: 2.55rem;
-        padding: 0.7rem 0.92rem;
+        min-height: 2.35rem;
+        padding: 0.58rem 0.78rem;
         border-radius: 999px;
         border: 1px solid transparent;
         text-decoration: none;
@@ -453,6 +475,7 @@
         font-weight: 800;
         letter-spacing: 0.05em;
         transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+        white-space: nowrap;
     }
 
     .ca-btn-view {
@@ -522,11 +545,11 @@
     }
 
     .ca-table-wrap {
-        padding: 0 1rem 1rem;
+        padding: 0.55rem 1rem 1rem;
     }
 
     .ca-actions-cell {
-        min-width: 0;
+        min-width: 260px;
     }
 
     .ca-action-form {
@@ -541,7 +564,8 @@
 
     @@media (max-width: 767.98px) {
         .ca-shell {
-            padding-top: 1.35rem;
+            width: min(100% - 1rem, 1500px);
+            padding-top: 1rem;
             padding-bottom: 3rem;
         }
 
@@ -612,6 +636,7 @@
 
         .ca-actions {
             width: 100%;
+            justify-content: flex-start;
         }
 
         .ca-actions .ca-btn,
@@ -638,7 +663,7 @@
 </style>
 
 <div class="ca-page">
-    <div class="container ca-shell">
+    <div class="ca-shell">
         <section class="ca-hero">
             <div class="ca-hero-main">
                 <span class="ca-kicker">Pilotage commandes</span>

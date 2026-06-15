@@ -1,6 +1,9 @@
 @model List<BoutiqueApp.Models.Commande>
 @{
     ViewData["Title"] = "Commandes en Attente";
+    var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var totalArticlesEnAttente = commandes.Sum(c => c.Items?.Sum(i => i.Quantite) ?? 0);
+    var totalEnAttente = commandes.Sum(c => c.Total);
 }
 
 <style>
@@ -37,18 +40,20 @@
     .cp-shell {
         position: relative;
         z-index: 1;
-        padding: 2rem 0 3.6rem;
+        width: min(100% - 1.5rem, 1440px);
+        margin: 0 auto;
+        padding: 1.5rem 0 3.6rem;
     }
 
     .cp-hero {
         display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.9fr);
-        gap: 1.35rem;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.72fr);
+        gap: 1rem;
         align-items: stretch;
-        margin-bottom: 1.25rem;
-        padding: 1.55rem;
+        margin-bottom: 1rem;
+        padding: clamp(1.2rem, 2vw, 1.65rem);
         border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 30px;
+        border-radius: 26px;
         background:
             linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
             rgba(12, 10, 9, 0.88);
@@ -86,7 +91,7 @@
         margin: 0;
         color: #fdf2e0;
         font-family: "Playfair Display", Georgia, serif;
-        font-size: clamp(2.1rem, 3.8vw, 3.2rem);
+        font-size: clamp(1.9rem, 3vw, 2.8rem);
         font-weight: 800;
         line-height: 1.04;
         letter-spacing: 0.02em;
@@ -160,7 +165,7 @@
     }
 
     .cp-alert {
-        margin-bottom: 1.05rem;
+        margin-bottom: 1rem;
         padding: 1rem 1.05rem;
         border: 1px solid rgba(234, 182, 118, 0.14);
         border-radius: 20px;
@@ -179,14 +184,16 @@
     }
 
     .cp-grid {
-        --bs-gutter-x: 1rem;
-        --bs-gutter-y: 1rem;
+        --bs-gutter-x: 1.05rem;
+        --bs-gutter-y: 1.05rem;
     }
 
     .cp-card {
         height: 100%;
+        display: flex;
+        flex-direction: column;
         border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 24px;
+        border-radius: 22px;
         background:
             linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
             rgba(12, 10, 9, 0.9);
@@ -231,13 +238,24 @@
     }
 
     .cp-card-body {
+        flex: 1 1 auto;
         padding: 1.1rem;
     }
 
     .cp-card-footer {
+        margin-top: auto;
         padding: 1rem 1.05rem 1.05rem;
         border-top: 1px solid rgba(234, 182, 118, 0.12);
         background: rgba(255, 255, 255, 0.025);
+    }
+
+    .cp-card-footer .row {
+        --bs-gutter-x: 0.7rem;
+        --bs-gutter-y: 0.7rem;
+    }
+
+    .cp-card-footer form {
+        height: 100%;
     }
 
     .cp-section-title {
@@ -388,8 +406,8 @@
         align-items: center;
         justify-content: center;
         gap: 0.45rem;
-        min-height: 2.6rem;
-        padding: 0.72rem 1rem;
+        min-height: 2.85rem;
+        padding: 0.8rem 1rem;
         border-radius: 999px;
         border: 1px solid transparent;
         font-size: 0.82rem;
@@ -400,24 +418,28 @@
     }
 
     .cp-btn {
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.22);
-        color: #fffaf2;
+        background: linear-gradient(135deg, #f8ead8 0%, #f2d1a4 48%, #eab676 100%);
+        border-color: rgba(248, 234, 216, 0.48);
+        color: #1b120d;
         box-shadow:
-            0 16px 30px rgba(193, 119, 103, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            0 18px 34px rgba(234, 182, 118, 0.2),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    }
+
+    .cp-btn i {
+        color: #3b271e;
     }
 
     .cp-btn:hover,
     .cp-btn:focus {
-        color: #fffdf8;
+        color: #1b120d;
         text-decoration: none;
         transform: translateY(-2px);
         box-shadow:
-            0 22px 36px rgba(193, 119, 103, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
-        border-color: rgba(234, 182, 118, 0.26);
+            0 22px 38px rgba(234, 182, 118, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        background: linear-gradient(135deg, #fff4e6 0%, #f3d8b2 48%, #efc284 100%);
+        border-color: rgba(248, 234, 216, 0.58);
     }
 
     .cp-btn-secondary {
@@ -437,9 +459,9 @@
     }
 
     .cp-btn-danger {
-        background: rgba(123, 33, 28, 0.18);
-        border-color: rgba(214, 106, 106, 0.24);
-        color: #ffb5ab;
+        background: rgba(139, 44, 38, 0.36);
+        border-color: rgba(232, 143, 134, 0.36);
+        color: #ffd4cd;
         box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
@@ -461,6 +483,10 @@
             rgba(12, 10, 9, 0.92);
         box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
         color: #f8ead8;
+    }
+
+    .cp-modal {
+        z-index: 1060;
     }
 
     .cp-modal .modal-header {
@@ -507,8 +533,45 @@
         margin-top: 1.1rem;
     }
 
+    .cp-metrics {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1rem;
+    }
+
+    .cp-metric {
+        padding: 1rem;
+        border: 1px solid rgba(234, 182, 118, 0.14);
+        border-radius: 18px;
+        background:
+            linear-gradient(145deg, rgba(27, 21, 18, 0.9), rgba(16, 12, 10, 0.84)),
+            rgba(12, 10, 9, 0.86);
+        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.24);
+    }
+
+    .cp-metric-label {
+        color: rgba(234, 182, 118, 0.82);
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .cp-metric-value {
+        margin: 0.35rem 0 0;
+        color: #fff4e6;
+        font-size: 1.45rem;
+        font-weight: 900;
+        line-height: 1;
+    }
+
     @@media (max-width: 991.98px) {
         .cp-hero {
+            grid-template-columns: 1fr;
+        }
+
+        .cp-metrics {
             grid-template-columns: 1fr;
         }
     }
@@ -520,6 +583,10 @@
             align-items: flex-start;
         }
 
+        .cp-card-footer .row > div {
+            width: 100%;
+        }
+
         .cp-item-prices {
             width: 100%;
             align-items: flex-start;
@@ -529,7 +596,8 @@
 
     @@media (max-width: 575px) {
         .cp-shell {
-            padding-top: 1.2rem;
+            width: min(100% - 1rem, 1440px);
+            padding-top: 1rem;
             padding-bottom: 3rem;
         }
 
@@ -571,7 +639,22 @@
             </aside>
         </section>
 
-        @if (Model == null || !Model.Any())
+        <section class="cp-metrics" aria-label="Synthese commandes en attente">
+            <article class="cp-metric">
+                <div class="cp-metric-label">Commandes</div>
+                <p class="cp-metric-value">@commandes.Count</p>
+            </article>
+            <article class="cp-metric">
+                <div class="cp-metric-label">Articles</div>
+                <p class="cp-metric-value">@totalArticlesEnAttente</p>
+            </article>
+            <article class="cp-metric">
+                <div class="cp-metric-label">Valeur</div>
+                <p class="cp-metric-value">@totalEnAttente.ToString("N2") DH</p>
+            </article>
+        </section>
+
+        @if (!commandes.Any())
         {
             <div class="cp-alert">
                 <i class="bi bi-check-circle"></i> Aucune commande en attente de validation.
@@ -580,15 +663,15 @@
         else
         {
             <div class="cp-alert">
-                <i class="bi bi-info-circle"></i> <strong>@Model.Count</strong> commande(s) en attente de votre validation.
+                <i class="bi bi-info-circle"></i> <strong>@commandes.Count</strong> commande(s) en attente de votre validation.
             </div>
 
             <div class="row cp-grid">
-                @foreach (var commande in Model)
+                @foreach (var commande in commandes)
                 {
                     var rejectModalId = $"rejectModal-{commande.Id}";
 
-                    <div class="col-lg-6">
+                    <div class="col-xl-4 col-lg-6">
                         <div class="cp-card">
                             <div class="cp-card-header">
                                 <strong>@commande.NumeroCommande</strong>
@@ -674,7 +757,7 @@
 
                             <div class="cp-card-footer">
                                 <div class="row g-2">
-                                    <div class="col-6">
+                                    <div class="col-md-6">
                                         <form asp-action="Approve" asp-route-id="@commande.Id" method="post" data-command-action-form>
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="cp-btn w-100">
@@ -682,7 +765,7 @@
                                             </button>
                                         </form>
                                     </div>
-                                    <div class="col-6">
+                                    <div class="col-md-6">
                                         <button type="button" class="cp-btn-danger w-100" data-bs-toggle="modal" data-bs-target="#@rejectModalId">
                                             <i class="bi bi-x-lg"></i> Refuser
                                         </button>
@@ -701,9 +784,9 @@
     </div>
 </div>
 
-@if (Model != null && Model.Any())
+@if (commandes.Any())
 {
-    foreach (var commande in Model)
+    foreach (var commande in commandes)
     {
         var rejectModalId = $"rejectModal-{commande.Id}";
         var rejectModalLabelId = $"rejectModalLabel-{commande.Id}";
