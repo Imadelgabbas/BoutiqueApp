@@ -1141,17 +1141,32 @@
 
                                         <div class="mb-3">
                                             <label class="form-label profile-form-label">Mot de passe actuel</label>
-                                            <input type="password" name="currentPassword" class="form-control profile-input" autocomplete="current-password" required>
+                                            <div class="mc-password-field">
+                                                <input id="CurrentPassword" type="password" name="currentPassword" class="form-control profile-input mc-password-input" autocomplete="current-password" required>
+                                                <button type="button" class="mc-password-toggle" data-password-visibility-toggle aria-controls="CurrentPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div class="mb-3">
                                             <label class="form-label profile-form-label">Nouveau mot de passe</label>
-                                            <input type="password" name="newPassword" class="form-control profile-input" autocomplete="new-password" required>
+                                            <div class="mc-password-field">
+                                                <input id="ProfileNewPassword" type="password" name="newPassword" class="form-control profile-input mc-password-input" autocomplete="new-password" required>
+                                                <button type="button" class="mc-password-toggle" data-password-visibility-toggle aria-controls="ProfileNewPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                         </div>
 
                                         <div class="mb-4">
                                             <label class="form-label profile-form-label">Confirmer le nouveau mot de passe</label>
-                                            <input type="password" name="confirmPassword" class="form-control profile-input" autocomplete="new-password" required>
+                                            <div class="mc-password-field">
+                                                <input id="ProfileConfirmPassword" type="password" name="confirmPassword" class="form-control profile-input mc-password-input" autocomplete="new-password" required>
+                                                <button type="button" class="mc-password-toggle" data-password-visibility-toggle aria-controls="ProfileConfirmPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
+                                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                                </button>
+                                            </div>
                                             <small class="profile-help">
                                                 <i class="bi bi-info-circle"></i>
                                                 Utilisez au moins 8 caracteres avec une majuscule, une minuscule et un chiffre.

@@ -10,20 +10,20 @@
     .cp-page {
         --cp-primary: #f8ead8;
         --cp-secondary: #eab676;
-        --cp-bg: #0c0a09;
+        --cp-bg: #17100d;
         --cp-accent: #c17767;
         --cp-success: #87c38f;
         --cp-danger: #e88f86;
-        --cp-border: rgba(234, 182, 118, 0.16);
-        --cp-soft: rgba(255, 255, 255, 0.04);
-        --cp-shadow: 0 22px 48px rgba(0, 0, 0, 0.3);
+        --cp-border: rgba(234, 182, 118, 0.24);
+        --cp-soft: rgba(255, 255, 255, 0.07);
+        --cp-shadow: 0 22px 48px rgba(0, 0, 0, 0.26);
         position: relative;
         overflow: hidden;
         min-height: calc(100vh - 120px);
         background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
-            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.18), transparent 34%),
+            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.15), transparent 22%),
+            linear-gradient(180deg, #221813 0%, #17100d 55%, #120d0b 100%);
         color: var(--cp-primary);
     }
 
@@ -52,14 +52,14 @@
         align-items: stretch;
         margin-bottom: 1rem;
         padding: clamp(1.2rem, 2vw, 1.65rem);
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 26px;
         background:
-            linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
-            rgba(12, 10, 9, 0.88);
+            linear-gradient(140deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
+            rgba(31, 23, 19, 0.9);
         box-shadow:
-            0 28px 62px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+            0 24px 54px rgba(0, 0, 0, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
         backdrop-filter: blur(24px);
     }
 
@@ -105,7 +105,7 @@
     .cp-subtitle {
         max-width: 64ch;
         margin: 0.95rem 0 0;
-        color: rgba(255, 245, 235, 0.78);
+        color: rgba(255, 245, 235, 0.84);
         font-size: 0.98rem;
         line-height: 1.8;
     }
@@ -117,8 +117,8 @@
         gap: 1rem;
         padding: 1.2rem 1.25rem;
         border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 255, 255, 0.07);
     }
 
     .cp-hero-note {
@@ -140,7 +140,7 @@
 
     .cp-hero-side p {
         margin: 0;
-        color: rgba(255, 245, 235, 0.72);
+        color: rgba(255, 245, 235, 0.8);
         font-size: 0.92rem;
         line-height: 1.65;
     }
@@ -167,15 +167,15 @@
     .cp-alert {
         margin-bottom: 1rem;
         padding: 1rem 1.05rem;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 20px;
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.86), rgba(15, 11, 10, 0.8)),
-            rgba(12, 10, 9, 0.78);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.9), rgba(31, 23, 19, 0.86)),
+            rgba(31, 23, 19, 0.82);
         box-shadow:
             0 18px 40px rgba(0, 0, 0, 0.22),
             inset 0 1px 0 rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.8);
+        color: rgba(255, 245, 235, 0.86);
     }
 
     .cp-alert strong,
@@ -192,14 +192,14 @@
         height: 100%;
         display: flex;
         flex-direction: column;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 22px;
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
+            rgba(31, 23, 19, 0.9);
         box-shadow:
-            0 28px 60px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            0 24px 52px rgba(0, 0, 0, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
         backdrop-filter: blur(18px);
         overflow: hidden;
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
@@ -210,7 +210,7 @@
         box-shadow:
             0 34px 70px rgba(0, 0, 0, 0.34),
             inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.2);
+        border-color: rgba(234, 182, 118, 0.42);
     }
 
     .cp-card-header {
@@ -219,10 +219,10 @@
         justify-content: space-between;
         gap: 0.75rem;
         padding: 1rem 1.05rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
         background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
-            rgba(255, 255, 255, 0.02);
+            linear-gradient(135deg, rgba(193, 119, 103, 0.36), rgba(234, 182, 118, 0.22)),
+            rgba(255, 255, 255, 0.055);
         color: #fff9f0;
     }
 
@@ -245,8 +245,8 @@
     .cp-card-footer {
         margin-top: auto;
         padding: 1rem 1.05rem 1.05rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.025);
+        border-top: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 255, 255, 0.055);
     }
 
     .cp-card-footer .row {
@@ -268,7 +268,7 @@
     }
 
     .cp-text-muted {
-        color: rgba(255, 245, 235, 0.62);
+        color: rgba(255, 245, 235, 0.76);
     }
 
     .cp-lines p {
@@ -291,17 +291,17 @@
         justify-content: space-between;
         gap: 0.75rem;
         padding: 0.95rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        border: 1px solid rgba(234, 182, 118, 0.22);
         border-radius: 18px;
         background:
-            linear-gradient(145deg, rgba(31, 24, 20, 0.94), rgba(18, 14, 12, 0.88));
+            linear-gradient(145deg, rgba(62, 46, 38, 0.92), rgba(36, 27, 23, 0.9));
         transition: all 0.2s ease;
     }
 
     .cp-item-card:hover {
-        border-color: rgba(234, 182, 118, 0.2);
+        border-color: rgba(234, 182, 118, 0.36);
         background:
-            linear-gradient(145deg, rgba(36, 27, 23, 0.96), rgba(20, 15, 12, 0.92));
+            linear-gradient(145deg, rgba(74, 55, 45, 0.96), rgba(42, 31, 25, 0.94));
     }
 
     .cp-item-card-more {
@@ -351,7 +351,7 @@
 
     .cp-item-quantity {
         font-size: 0.8rem;
-        color: rgba(255, 245, 235, 0.68);
+        color: rgba(255, 245, 235, 0.8);
     }
 
     .cp-item-prices {
@@ -365,7 +365,7 @@
 
     .cp-item-unit-price {
         font-size: 0.75rem;
-        color: rgba(255, 245, 235, 0.52);
+        color: rgba(255, 245, 235, 0.68);
     }
 
     .cp-item-total {
@@ -382,7 +382,7 @@
         margin-top: 1rem;
         padding-top: 1rem;
         border-top: 1px solid rgba(234, 182, 118, 0.12);
-        color: rgba(255, 245, 235, 0.76);
+        color: rgba(255, 245, 235, 0.84);
     }
 
     .cp-summary strong {
@@ -393,10 +393,10 @@
     .cp-note {
         margin-top: 1rem;
         padding: 0.85rem 0.95rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        border: 1px solid rgba(234, 182, 118, 0.22);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.04);
-        color: rgba(255, 245, 235, 0.8);
+        background: rgba(255, 255, 255, 0.07);
+        color: rgba(255, 245, 235, 0.86);
     }
 
     .cp-btn,
@@ -443,9 +443,9 @@
     }
 
     .cp-btn-secondary {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f8ead8;
+        background: rgba(255, 255, 255, 0.075);
+        border-color: rgba(234, 182, 118, 0.3);
+        color: #fff0dc;
         box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
@@ -454,14 +454,14 @@
         color: #fff4e7;
         text-decoration: none;
         transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(234, 182, 118, 0.24);
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(234, 182, 118, 0.42);
     }
 
     .cp-btn-danger {
-        background: rgba(139, 44, 38, 0.36);
-        border-color: rgba(232, 143, 134, 0.36);
-        color: #ffd4cd;
+        background: rgba(139, 44, 38, 0.48);
+        border-color: rgba(232, 143, 134, 0.48);
+        color: #ffe2dd;
         box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
     }
 
@@ -471,16 +471,16 @@
         text-decoration: none;
         transform: translateY(-2px);
         box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
-        background: rgba(145, 40, 33, 0.22);
-        border-color: rgba(214, 106, 106, 0.32);
+        background: rgba(145, 40, 33, 0.34);
+        border-color: rgba(214, 106, 106, 0.5);
     }
 
     .cp-modal .modal-content {
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 22px;
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.96), rgba(16, 12, 10, 0.92)),
-            rgba(12, 10, 9, 0.92);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.98), rgba(31, 23, 19, 0.95)),
+            rgba(31, 23, 19, 0.92);
         box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
         color: #f8ead8;
     }
@@ -490,14 +490,14 @@
     }
 
     .cp-modal .modal-header {
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.03);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 255, 255, 0.055);
         color: #fff2e0;
     }
 
     .cp-modal .modal-footer {
-        border-top: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.03);
+        border-top: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 255, 255, 0.055);
     }
 
     .cp-modal .form-label {
@@ -506,11 +506,11 @@
     }
 
     .cp-modal .form-control {
-        border: 1px solid rgba(234, 182, 118, 0.16);
+        border: 1px solid rgba(234, 182, 118, 0.28);
         border-radius: 16px;
         background:
             linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.82);
+            rgba(44, 33, 27, 0.9);
         color: #fff7ef;
         box-shadow: none;
     }
@@ -542,11 +542,11 @@
 
     .cp-metric {
         padding: 1rem;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 18px;
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.9), rgba(16, 12, 10, 0.84)),
-            rgba(12, 10, 9, 0.86);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.94), rgba(31, 23, 19, 0.9)),
+            rgba(31, 23, 19, 0.86);
         box-shadow: 0 18px 38px rgba(0, 0, 0, 0.24);
     }
 

@@ -4,6 +4,7 @@ namespace BoutiqueApp.Utilities
     {
         public const string UserRole = "User";
         public const string LegacyUserRole = "Client";
+        public const string LivreurRole = "Livreur";
         public const string AdminRole = "Admin";
         public const string SuperAdminRole = "SuperAdmin";
 
@@ -17,6 +18,11 @@ namespace BoutiqueApp.Utilities
         public static bool IsAdmin(string? role)
         {
             return string.Equals(role, AdminRole, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool IsLivreur(string? role)
+        {
+            return string.Equals(role, LivreurRole, StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool IsSuperAdmin(string? role)
@@ -41,6 +47,11 @@ namespace BoutiqueApp.Utilities
                 return AdminRole;
             }
 
+            if (IsLivreur(role))
+            {
+                return LivreurRole;
+            }
+
             return UserRole;
         }
 
@@ -55,8 +66,14 @@ namespace BoutiqueApp.Utilities
             {
                 SuperAdminRole => "SuperAdmin",
                 AdminRole => "Admin",
+                LivreurRole => "Livreur",
                 _ => "User"
             };
+        }
+
+        private static bool IsManagedNonAdminRole(string? role)
+        {
+            return IsStandardUser(role) || IsLivreur(role);
         }
 
         public static bool CanEditManagedUser(string? actorRole, string? actorId, BoutiqueApp.Models.User? target)
@@ -73,7 +90,7 @@ namespace BoutiqueApp.Utilities
 
             if (IsAdmin(actorRole))
             {
-                return IsStandardUser(target.Role);
+                return IsManagedNonAdminRole(target.Role);
             }
 
             return IsSuperAdmin(actorRole);
@@ -88,7 +105,7 @@ namespace BoutiqueApp.Utilities
 
             if (IsAdmin(actorRole))
             {
-                return IsStandardUser(target.Role);
+                return IsManagedNonAdminRole(target.Role);
             }
 
             if (IsSuperAdmin(target.Role))
@@ -106,7 +123,7 @@ namespace BoutiqueApp.Utilities
 
         public static bool CanChangeManagedRole(string? actorRole, string? actorId, BoutiqueApp.Models.User? target, string? requestedRole)
         {
-            if (!IsSuperAdmin(actorRole) || target == null || string.IsNullOrWhiteSpace(target.Id))
+            if (!CanAccessAdmin(actorRole) || target == null || string.IsNullOrWhiteSpace(target.Id))
             {
                 return false;
             }
@@ -129,8 +146,16 @@ namespace BoutiqueApp.Utilities
                 return false;
             }
 
+            if (IsAdmin(actorRole))
+            {
+                return IsManagedNonAdminRole(target.Role)
+                    && (normalizedRequestedRole == UserRole || normalizedRequestedRole == LivreurRole);
+            }
+
             return (IsStandardUser(target.Role) && normalizedRequestedRole == AdminRole)
-                || (IsAdmin(target.Role) && normalizedRequestedRole == UserRole);
+                || (IsAdmin(target.Role) && normalizedRequestedRole == UserRole)
+                || (IsManagedNonAdminRole(target.Role)
+                    && (normalizedRequestedRole == UserRole || normalizedRequestedRole == LivreurRole));
         }
     }
 }

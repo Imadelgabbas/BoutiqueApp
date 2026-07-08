@@ -1,5 +1,6 @@
 @inject BoutiqueApp.Services.Interfaces.IPanierService PanierService
 @inject BoutiqueApp.Services.Interfaces.IWishlistService WishlistService
+@inject BoutiqueApp.Services.Interfaces.INotificationService NotificationService
 @{
     var layoutWishlistUserId = Context.Session.GetString("UserId");
     var layoutRecentlyViewedUserEmail = Context.Session.GetString("UserEmail");
@@ -14,6 +15,8 @@
     var layoutRecentlyViewedStorageKey = $"recentlyViewed_{layoutRecentlyViewedScope}";
     var layoutCartCount = 0;
     var layoutWishlistCount = 0;
+    var layoutNotificationCount = 0;
+    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
 
     if (layoutIsWishlistAuthenticated)
     {
@@ -24,6 +27,20 @@
         catch
         {
             layoutCartCount = 0;
+        }
+    }
+
+    if (layoutIsWishlistAuthenticated)
+    {
+        try
+        {
+            layoutNotificationCount = layoutCanAccessAdmin
+                ? await NotificationService.CountUnreadForAdminAsync()
+                : await NotificationService.CountUnreadForUserAsync(layoutWishlistUserId!);
+        }
+        catch
+        {
+            layoutNotificationCount = 0;
         }
     }
 
@@ -75,7 +92,7 @@
     var layoutIsLoginPage = layoutController == "users" && layoutAction == "login";
     var layoutIsRegisterPage = layoutController == "users" && layoutAction == "register";
     var layoutIsProfilePage = layoutController == "users" && layoutAction == "profile";
-    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+    var layoutIsNotificationsPage = layoutController == "notifications";
     var layoutIsAdminProductPage = layoutController == "produits"
         && (layoutAction == "manage" || layoutAction == "create" || layoutAction == "edit" || layoutAction == "delete");
     var layoutIsAdminOrdersPage = layoutController == "commandes"
@@ -90,11 +107,13 @@
         || layoutController == "log"
         || layoutController == "categories"
         || layoutController == "hero"
+        || (layoutCanAccessAdmin && layoutIsNotificationsPage)
         || (layoutCanAccessAdmin && layoutController == "supportticket");
     var layoutUseAdminNavigation = layoutCanAccessAdmin && layoutIsAdminArea;
     var layoutIsAccountArea = layoutIsProfilePage
         || layoutIsOrdersPage
         || layoutIsSupportPage
+        || layoutIsNotificationsPage
         || layoutIsAdminArea;
     var layoutBodyClasses = new List<string>
     {
@@ -127,6 +146,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Maison Cuir</title>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/favicon.ico?v=1")" />
+    <link rel="shortcut icon" type="image/x-icon" href="@Url.Content("~/favicon.ico?v=1")" />
+
+    <link rel="icon"
+          type="image/png"
+          sizes="32x32"
+          href="@Url.Content("~/images/favicon-32x32.png?v=1")" />
+
+    <link rel="icon"
+          type="image/png"
+          sizes="16x16"
+          href="@Url.Content("~/images/favicon-16x16.png?v=1")" />
+
+    <link rel="apple-touch-icon"
+          sizes="180x180"
+          href="@Url.Content("~/images/apple-touch-icon.png?v=1")" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -402,7 +437,8 @@
         }
 
         .nav-wishlist-copy,
-        .nav-cart-copy {
+        .nav-cart-copy,
+        .nav-notification-copy {
             display: inline-flex;
             align-items: center;
             gap: 0.38rem;
@@ -414,7 +450,8 @@
         }
 
         .wishlist-count-badge,
-        .cart-count-badge {
+        .cart-count-badge,
+        .notification-count-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -431,7 +468,8 @@
         }
 
         .wishlist-count-badge.is-empty,
-        .cart-count-badge.is-empty {
+        .cart-count-badge.is-empty,
+        .notification-count-badge.is-empty {
             background: rgba(111, 75, 51, 0.14);
             color: var(--color-brown);
             box-shadow: none;
@@ -3044,7 +3082,8 @@
         }
 
         body.maison-cuir-admin-shell {
-            background: #0c0a09;
+            background: #17100d;
+            color: #f8ead8;
         }
 
         body.maison-cuir-admin-shell .main-shell {
@@ -3059,10 +3098,12 @@
         }
 
         .navbar-custom.navbar-admin {
-            padding: 0.58rem 0 0.28rem;
-            background: linear-gradient(180deg, rgba(12, 10, 9, 0.96), rgba(12, 10, 9, 0.78));
-            border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+            padding: 0.58rem 0 0.34rem;
+            background:
+                radial-gradient(circle at 10% 0%, rgba(193, 119, 103, 0.2), transparent 32%),
+                linear-gradient(180deg, rgba(31, 22, 18, 0.98), rgba(18, 13, 11, 0.92));
+            border-bottom: 1px solid rgba(234, 182, 118, 0.2);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.26);
             backdrop-filter: blur(20px);
         }
 
@@ -3072,14 +3113,14 @@
         }
 
         .navbar-custom.navbar-admin .navbar-frame {
-            border-color: rgba(234, 182, 118, 0.18);
+            border-color: rgba(234, 182, 118, 0.3);
             border-radius: 20px;
             background:
-                linear-gradient(145deg, rgba(28, 21, 17, 0.96), rgba(12, 10, 9, 0.96)),
-                #0c0a09;
+                linear-gradient(145deg, rgba(47, 35, 29, 0.98), rgba(24, 18, 15, 0.98)),
+                #1b130f;
             box-shadow:
-                0 20px 44px rgba(0, 0, 0, 0.3),
-                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+                0 20px 44px rgba(0, 0, 0, 0.28),
+                inset 0 1px 0 rgba(255, 255, 255, 0.07);
             padding: 0.58rem 0.78rem;
         }
 
@@ -3123,19 +3164,20 @@
 
         .navbar-custom.navbar-admin .nav-admin-primary,
         .navbar-custom.navbar-admin .nav-admin-utility {
-            gap: 0.24rem;
+            gap: 0.32rem;
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link {
-            min-height: 2.32rem;
-            padding: 0.5rem 0.76rem !important;
-            border: 1px solid rgba(234, 182, 118, 0.1);
-            background: rgba(255, 255, 255, 0.035);
-            color: rgba(255, 245, 235, 0.82) !important;
-            font-size: 0.72rem;
+            min-height: 2.48rem;
+            padding: 0.56rem 0.86rem !important;
+            border: 1px solid rgba(234, 182, 118, 0.22);
+            background: rgba(255, 255, 255, 0.065);
+            color: #f7e6d3 !important;
+            font-size: 0.73rem;
             font-weight: 800;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link i {
@@ -3143,12 +3185,26 @@
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link:hover,
-        .navbar-custom.navbar-admin .navbar-nav .nav-link:focus-visible,
-        .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current {
-            border-color: rgba(234, 182, 118, 0.28);
-            background: rgba(234, 182, 118, 0.12);
+        .navbar-custom.navbar-admin .navbar-nav .nav-link:focus-visible {
+            border-color: rgba(234, 182, 118, 0.42);
+            background: rgba(234, 182, 118, 0.16);
             color: #fff6e8 !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            box-shadow:
+                0 12px 22px rgba(0, 0, 0, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.07);
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current {
+            border-color: rgba(248, 234, 216, 0.58);
+            background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
+            color: #20130e !important;
+            box-shadow:
+                0 14px 28px rgba(234, 182, 118, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current i {
+            color: #4a2c1f !important;
         }
 
         .navbar-custom.navbar-admin .nav-admin-primary .nav-link::after {
@@ -3156,16 +3212,31 @@
         }
 
         .navbar-custom.navbar-admin .nav-admin-shop-link {
-            border-color: rgba(248, 234, 216, 0.2);
-            background: rgba(248, 234, 216, 0.06);
+            border-color: rgba(248, 234, 216, 0.32);
+            background: rgba(248, 234, 216, 0.09);
             color: #f8ead8 !important;
         }
 
         .navbar-custom.navbar-admin .nav-admin-logout {
-            border-color: rgba(248, 234, 216, 0.4);
+            border-color: rgba(248, 234, 216, 0.56);
             background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
             color: #1b120d !important;
             box-shadow: 0 13px 24px rgba(234, 182, 118, 0.15);
+        }
+
+        .navbar-custom.navbar-admin .nav-link-button .notification-count-badge {
+            margin-left: 0.12rem;
+            background: linear-gradient(135deg, #b8493d 0%, #eab676 100%);
+            color: #fffaf2;
+            border: 1px solid rgba(255, 250, 242, 0.38);
+            box-shadow: 0 10px 18px rgba(184, 73, 61, 0.24);
+        }
+
+        .navbar-custom.navbar-admin .nav-link-button .notification-count-badge.is-empty {
+            background: rgba(248, 234, 216, 0.16);
+            color: #f8ead8;
+            border-color: rgba(248, 234, 216, 0.24);
+            box-shadow: none;
         }
 
         .navbar-custom.navbar-admin .nav-admin-logout i {
@@ -3180,7 +3251,7 @@
         @@media (max-width: 1199px) {
             .navbar-custom.navbar-admin .navbar-collapse {
                 border-color: rgba(234, 182, 118, 0.14);
-                background: rgba(12, 10, 9, 0.98);
+                background: rgba(27, 20, 17, 0.99);
             }
 
             .navbar-custom.navbar-admin .navbar-primary-shell,
@@ -3259,10 +3330,19 @@
                         <div class="navbar-utility-shell admin-navbar-utility-shell">
                             <ul class="navbar-nav nav-utility nav-admin-utility">
                                 <li class="nav-item">
-                                    <a class="nav-link nav-admin-shop-link" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Retour a la boutique</a>
+                                    <a class="nav-link nav-link-button@(layoutIsNotificationsPage ? " is-current" : string.Empty)" asp-controller="Notifications" asp-action="Index">
+                                        <span class="nav-notification-copy">
+                                            <i class="bi bi-bell"></i>
+                                            Notifications
+                                        </span>
+                                        <span class="notification-count-badge@(layoutNotificationCount == 0 ? " is-empty" : string.Empty)">@layoutNotificationCount</span>
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link nav-admin-logout" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Deconnexion</a>
+                                    <a class="nav-link nav-admin-shop-link" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Retour à la boutique</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link nav-admin-logout" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a>
                                 </li>
                             </ul>
                         </div>
@@ -3299,6 +3379,15 @@
                                 @if (Context.Session.GetString("UserId") != null)
                                 {
                                     <li class="nav-item">
+                                        <a class="nav-link nav-link-button@(layoutIsNotificationsPage ? " is-current" : string.Empty)" asp-controller="Notifications" asp-action="Index">
+                                            <span class="nav-notification-copy">
+                                                <i class="bi bi-bell"></i>
+                                                <span class="nav-action-text">Notifications</span>
+                                            </span>
+                                            <span class="notification-count-badge@(layoutNotificationCount == 0 ? " is-empty" : string.Empty)">@layoutNotificationCount</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
                                         <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index">
                                             <span class="nav-cart-copy">
                                                 <i class="bi bi-cart3"></i>
@@ -3322,6 +3411,7 @@
                                             </li>
                                             <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
                                             <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
+                                            <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications</a></li>
                                             <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
                                             @if (layoutCanAccessAdmin)
                                             {
@@ -4707,6 +4797,7 @@
             revealElements.forEach((element) => observer.observe(element));
         });
     </script>
+    <script src="~/js/password-visibility.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

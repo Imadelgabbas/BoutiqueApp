@@ -1,0 +1,271 @@
+@model List<BoutiqueApp.Models.Notification>
+
+@{
+    ViewData["Title"] = "Notifications";
+    var isAdminNotifications = ViewBag.IsAdminNotifications is bool value && value;
+    var unreadCount = Model.Count(n => !n.Lu);
+}
+
+<style>
+    .notifications-page {
+        min-height: calc(100vh - 120px);
+        padding: 2rem 0 3rem;
+        background:
+            radial-gradient(circle at 12% 12%, rgba(193, 119, 103, 0.12), transparent 26%),
+            linear-gradient(180deg, #130f0d 0%, #0c0a09 100%);
+        color: #fff4e6;
+    }
+
+    .notifications-shell {
+        width: min(100% - 1.25rem, 1120px);
+        margin: 0 auto;
+        display: grid;
+        gap: 1rem;
+    }
+
+    .notifications-header,
+    .notifications-list {
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background:
+            linear-gradient(145deg, rgba(30, 23, 19, 0.95), rgba(15, 11, 10, 0.92)),
+            rgba(23, 18, 15, 0.92);
+        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        backdrop-filter: blur(18px);
+    }
+
+    .notifications-header {
+        border-radius: 22px;
+        padding: clamp(1rem, 2vw, 1.35rem);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .notifications-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #eab676;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    .notifications-title {
+        margin: 0.3rem 0 0;
+        color: #fff8ef;
+        font-family: "Playfair Display", Georgia, serif;
+        font-size: clamp(1.55rem, 3vw, 2.2rem);
+        font-weight: 800;
+    }
+
+    .notifications-subtitle {
+        margin: 0.35rem 0 0;
+        color: rgba(255, 245, 235, 0.68);
+    }
+
+    .notifications-mark-all {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-height: 2.4rem;
+        padding: 0.6rem 0.9rem;
+        border: 1px solid rgba(248, 234, 216, 0.34);
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
+        color: #1b120d;
+        font-size: 0.78rem;
+        font-weight: 900;
+    }
+
+    .notifications-list {
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .notification-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 1rem;
+        padding: 1rem;
+        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+    }
+
+    .notification-item:last-child {
+        border-bottom: 0;
+    }
+
+    .notification-item.is-unread {
+        background: rgba(234, 182, 118, 0.075);
+    }
+
+    .notification-title-line {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        min-width: 0;
+    }
+
+    .notification-dot {
+        width: 0.58rem;
+        height: 0.58rem;
+        border-radius: 999px;
+        background: #eab676;
+        box-shadow: 0 0 0 4px rgba(234, 182, 118, 0.12);
+    }
+
+    .notification-title {
+        color: #fff1df;
+        font-size: 0.98rem;
+        font-weight: 900;
+    }
+
+    .notification-message {
+        margin: 0.35rem 0 0;
+        color: rgba(255, 245, 235, 0.72);
+        line-height: 1.55;
+    }
+
+    .notification-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.55rem;
+        color: rgba(255, 245, 235, 0.58);
+        font-size: 0.78rem;
+    }
+
+    .notification-action {
+        align-self: center;
+    }
+
+    .notification-read-btn,
+    .notification-order-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-height: 2rem;
+        padding: 0.45rem 0.68rem;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.04);
+        color: #f8ead8;
+        font-size: 0.74rem;
+        font-weight: 850;
+        text-decoration: none;
+    }
+
+    .notification-read-btn:hover,
+    .notification-order-link:hover {
+        background: rgba(234, 182, 118, 0.1);
+        color: #fff8ef;
+        text-decoration: none;
+    }
+
+    .notifications-empty {
+        padding: 2rem;
+        color: rgba(255, 245, 235, 0.68);
+        text-align: center;
+    }
+
+    @@media (max-width: 767.98px) {
+        .notifications-header,
+        .notification-item {
+            grid-template-columns: 1fr;
+        }
+
+        .notifications-header {
+            align-items: flex-start;
+        }
+
+        .notification-action {
+            justify-self: start;
+        }
+    }
+</style>
+
+<div class="notifications-page">
+    <div class="notifications-shell">
+        <section class="notifications-header">
+            <div>
+                <span class="notifications-kicker">
+                    <i class="bi bi-bell"></i>
+                    @(isAdminNotifications ? "Notifications admin" : "Notifications client")
+                </span>
+                <h1 class="notifications-title">Notifications</h1>
+                <p class="notifications-subtitle">
+                    @unreadCount notification(s) non lue(s)
+                </p>
+            </div>
+
+            @if (unreadCount > 0)
+            {
+                <form asp-action="MarkAllAsRead" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="notifications-mark-all">
+                        <i class="bi bi-check2-all"></i>
+                        Tout marquer comme lu
+                    </button>
+                </form>
+            }
+        </section>
+
+        <section class="notifications-list">
+            @if (Model.Any())
+            {
+                @foreach (var notification in Model)
+                {
+                    <article class="notification-item@(notification.Lu ? string.Empty : " is-unread")">
+                        <div>
+                            <div class="notification-title-line">
+                                @if (!notification.Lu)
+                                {
+                                    <span class="notification-dot" aria-hidden="true"></span>
+                                }
+                                <span class="notification-title">@notification.Titre</span>
+                            </div>
+                            <p class="notification-message">@notification.Message</p>
+                            <div class="notification-meta">
+                                <span>@notification.DateCreation.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                @if (!string.IsNullOrWhiteSpace(notification.NumeroCommande))
+                                {
+                                    <span>Commande @notification.NumeroCommande</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(notification.CommandeId))
+                                {
+                                    <a class="notification-order-link" asp-controller="Commandes" asp-action="Details" asp-route-id="@notification.CommandeId">
+                                        <i class="bi bi-box-seam"></i>
+                                        Voir la commande
+                                    </a>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="notification-action">
+                            @if (!notification.Lu)
+                            {
+                                <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="notification-read-btn">
+                                        <i class="bi bi-check2"></i>
+                                        Marquer comme lu
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            }
+            else
+            {
+                <div class="notifications-empty">
+                    Aucune notification pour le moment.
+                </div>
+            }
+        </section>
+    </div>
+</div>

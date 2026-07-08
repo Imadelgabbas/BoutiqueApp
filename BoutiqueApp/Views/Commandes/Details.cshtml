@@ -2,6 +2,14 @@
 @{
     ViewData["Title"] = "Details Commande";
 
+    var livreurs = ViewBag.Livreurs as List<BoutiqueApp.Models.User> ?? new List<BoutiqueApp.Models.User>();
+    var canAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+
+    bool IsAssignableToLivreur(string? status) =>
+        string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase);
+
     string GetOrderStatusLabel(string status) => status switch
     {
         "EnAttente" => "En attente de validation",
@@ -9,7 +17,9 @@
         "Payee" => "Payee",
         "EnPreparation" => "En preparation",
         "Expediee" => "Expediee",
+        "LivraisonEnCours" => "Livraison en cours",
         "Livree" => "Livree",
+        "EchecLivraison" => "Echec livraison",
         "Refusee" => "Refusee",
         "Annulee" => "Annulee",
         _ => status
@@ -19,9 +29,9 @@
     {
         "EnAttente" => "cd-status-pending",
         "Approuvee" or "Payee" => "cd-status-approved",
-        "EnPreparation" or "Expediee" => "cd-status-processing",
+        "EnPreparation" or "Expediee" or "LivraisonEnCours" => "cd-status-processing",
         "Livree" => "cd-status-success",
-        "Refusee" or "Annulee" => "cd-status-danger",
+        "EchecLivraison" or "Refusee" or "Annulee" => "cd-status-danger",
         _ => "cd-status-muted"
     };
 
@@ -733,6 +743,27 @@
                         </div>
                     </div>
 
+                    @if (canAccessAdmin)
+                    {
+                        <div class="cd-soft-card">
+                            <div class="cd-soft-header"><i class="bi bi-person-check"></i> Livreur</div>
+                            <div class="cd-card-body cd-meta">
+                                @if (!string.IsNullOrWhiteSpace(Model.LivreurNom))
+                                {
+                                    <p class="mb-1"><span class="cd-label">Assigne a :</span> @Model.LivreurNom</p>
+                                    @if (Model.DateAssignationLivreur.HasValue)
+                                    {
+                                        <p class="mb-0"><span class="cd-label">Assignation :</span> @Model.DateAssignationLivreur.Value.ToString("dd/MM/yyyy HH:mm")</p>
+                                    }
+                                }
+                                else
+                                {
+                                    <p class="mb-0">Aucun livreur assigne.</p>
+                                }
+                            </div>
+                        </div>
+                    }
+
                     @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
                     {
                         <div class="cd-soft-card">
@@ -756,7 +787,7 @@
                         </div>
                     }
 
-                    @if (BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")))
+                    @if (canAccessAdmin)
                     {
                         <div class="cd-soft-card">
                             <div class="cd-soft-header"><i class="bi bi-gear"></i> Actions Admin</div>
@@ -792,6 +823,32 @@
                                             <i class="bi bi-arrow-repeat"></i> Mettre a jour
                                         </button>
                                     </form>
+                                    @if (IsAssignableToLivreur(Model.Statut))
+                                    {
+                                        @if (livreurs.Any())
+                                        {
+                                            <form asp-action="AssignLivreur" method="post">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@Model.Id" />
+                                                <label class="form-label cd-form-label">Assigner un livreur</label>
+                                                <select name="livreurId" class="form-select cd-form-select mb-2">
+                                                    <option value="">Choisir un livreur</option>
+                                                    @foreach (var livreur in livreurs)
+                                                    {
+                                                        var livreurName = $"{livreur.Prenom} {livreur.Nom}".Trim();
+                                                        <option value="@livreur.Id" selected="@(Model.LivreurId == livreur.Id ? "selected" : null)">@livreurName</option>
+                                                    }
+                                                </select>
+                                                <button type="submit" class="cd-btn w-100">
+                                                    <i class="bi bi-person-check"></i> Assigner le livreur
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <p class="mb-0">Aucun livreur actif disponible.</p>
+                                        }
+                                    }
                                     <a href="/Commandes/ManageLivraison/@Model.Id" class="cd-btn-secondary w-100">
                                         <i class="bi bi-truck"></i> Gerer la livraison
                                     </a>

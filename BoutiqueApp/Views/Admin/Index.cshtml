@@ -20,7 +20,7 @@
     var produitsStockFaible = ViewBag.ProduitsStockFaible as List<BoutiqueApp.Models.Produit> ?? new List<BoutiqueApp.Models.Produit>();
 
     var commandesLivrees = dernieresCommandes.Count(c => c.Statut == "Livree");
-    var commandesEnCours = dernieresCommandes.Count(c => c.Statut == "Approuvee" || c.Statut == "EnPreparation" || c.Statut == "Expediee");
+    var commandesEnCours = dernieresCommandes.Count(c => c.Statut == "Approuvee" || c.Statut == "EnPreparation" || c.Statut == "Expediee" || c.Statut == "LivraisonEnCours");
     var notificationCount = commandesEnAttente + paiementsEnAttente + ticketsOuverts + messagesNonLus + alertesStock;
     var adminUserName = Context.Session.GetString("UserName")?.Trim();
     var adminFirstName = string.IsNullOrWhiteSpace(adminUserName)
@@ -34,7 +34,9 @@
         "Payee" => "Confirmée",
         "EnPreparation" => "Confirmée",
         "Expediee" => "Livraison en cours",
+        "LivraisonEnCours" => "Livraison en cours",
         "Livree" => "Livrée",
+        "EchecLivraison" => "Echec livraison",
         "Refusee" => "Refusée",
         "Annulee" => "Annulée",
         _ => status
@@ -43,9 +45,10 @@
     string GetOrderStatusClass(string status) => status switch
     {
         "EnAttente" => "status-warm",
-        "Approuvee" or "Payee" or "EnPreparation" or "Expediee" => "status-info",
+        "Approuvee" or "Payee" or "EnPreparation" => "status-brand",
+        "Expediee" or "LivraisonEnCours" => "status-info",
         "Livree" => "status-success",
-        "Refusee" or "Annulee" => "status-danger",
+        "EchecLivraison" or "Refusee" or "Annulee" => "status-danger",
         _ => "status-muted"
     };
 
@@ -70,14 +73,14 @@
 
 <style>
     .az-admin {
-        --az-bg: #0c0a09;
-        --az-panel: rgba(23, 18, 15, 0.92);
-        --az-panel-2: rgba(32, 24, 19, 0.9);
-        --az-border: rgba(234, 182, 118, 0.16);
-        --az-border-strong: rgba(234, 182, 118, 0.26);
-        --az-text: #fff4e6;
-        --az-muted: rgba(255, 245, 235, 0.68);
-        --az-soft: rgba(255, 255, 255, 0.045);
+        --az-bg: #17100d;
+        --az-panel: rgba(43, 32, 26, 0.96);
+        --az-panel-2: rgba(52, 39, 32, 0.94);
+        --az-border: rgba(234, 182, 118, 0.24);
+        --az-border-strong: rgba(234, 182, 118, 0.42);
+        --az-text: #fff7ed;
+        --az-muted: rgba(255, 245, 235, 0.78);
+        --az-soft: rgba(255, 255, 255, 0.07);
         --az-gold: #eab676;
         --az-beige: #f8ead8;
         --az-brown: #c17767;
@@ -86,9 +89,9 @@
         min-height: calc(100vh - 78px);
         padding: 1.15rem 0 2.4rem;
         background:
-            radial-gradient(circle at 12% 8%, rgba(193, 119, 103, 0.16), transparent 25%),
-            radial-gradient(circle at 88% 12%, rgba(234, 182, 118, 0.13), transparent 24%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 58%, #080605 100%);
+            radial-gradient(circle at 12% 8%, rgba(193, 119, 103, 0.18), transparent 25%),
+            radial-gradient(circle at 88% 12%, rgba(234, 182, 118, 0.15), transparent 24%),
+            linear-gradient(180deg, #221813 0%, #17100d 56%, #120d0b 100%);
         color: var(--az-text);
     }
 
@@ -105,10 +108,17 @@
     .az-admin-action {
         border: 1px solid var(--az-border);
         background:
-            linear-gradient(145deg, rgba(30, 23, 19, 0.95), rgba(15, 11, 10, 0.92)),
+            linear-gradient(145deg, rgba(52, 39, 32, 0.97), rgba(31, 23, 19, 0.95)),
             var(--az-panel);
-        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        box-shadow: 0 22px 46px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.065);
         backdrop-filter: blur(18px);
+        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .az-admin-card:hover,
+    .az-admin-stat:hover {
+        border-color: var(--az-border-strong);
+        box-shadow: 0 28px 54px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .az-admin-hero {
@@ -175,7 +185,7 @@
         padding: 0.5rem 0.8rem;
         border-radius: 999px;
         border: 1px solid rgba(234, 182, 118, 0.18);
-        background: rgba(234, 182, 118, 0.08);
+        background: rgba(234, 182, 118, 0.12);
         color: #f8ead8;
         font-weight: 800;
         white-space: nowrap;
@@ -197,7 +207,7 @@
         padding: 0.58rem 0.85rem;
         border-radius: 999px;
         border: 1px solid rgba(248, 234, 216, 0.34);
-        background: transparent;
+        background: rgba(255, 255, 255, 0.055);
         color: var(--az-beige);
         font-size: 0.76rem;
         font-weight: 800;
@@ -210,7 +220,7 @@
     .az-admin-btn:focus {
         transform: translateY(-2px);
         border-color: rgba(248, 234, 216, 0.52);
-        background: rgba(248, 234, 216, 0.08);
+        background: rgba(248, 234, 216, 0.13);
         color: #fff8ef;
         text-decoration: none;
     }
@@ -325,7 +335,7 @@
         gap: 0.8rem;
         padding: 0.82rem 0.95rem;
         border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.025);
+        background: rgba(255, 255, 255, 0.045);
     }
 
     .az-admin-card-title {
@@ -341,7 +351,7 @@
 
     .az-admin-card-caption {
         margin-top: 0.18rem;
-        color: var(--az-muted);
+        color: rgba(255, 245, 235, 0.8);
         font-size: 0.78rem;
     }
 
@@ -407,7 +417,7 @@
         margin: 0 0.82rem 0.82rem;
         border: 1px solid rgba(234, 182, 118, 0.12);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.025);
+        background: rgba(255, 255, 255, 0.045);
     }
 
     .az-admin-more-actions summary {
@@ -454,7 +464,7 @@
     .az-admin-action:focus {
         transform: translateY(-3px);
         border-color: var(--az-border-strong);
-        background: linear-gradient(145deg, rgba(42, 31, 25, 0.96), rgba(20, 15, 12, 0.94));
+        background: linear-gradient(145deg, rgba(62, 46, 38, 0.98), rgba(31, 23, 19, 0.96));
         color: #fff8ef;
         text-decoration: none;
     }
@@ -480,7 +490,7 @@
     .az-admin-action small {
         display: block;
         margin-top: 0.2rem;
-        color: var(--az-muted);
+        color: rgba(255, 245, 235, 0.8);
         font-size: 0.72rem;
         font-weight: 700;
     }
@@ -500,7 +510,7 @@
     .az-admin-table th {
         padding: 0.55rem 0.75rem;
         border: 0;
-        color: rgba(234, 182, 118, 0.84);
+        color: #f0c891;
         font-size: 0.72rem;
         font-weight: 900;
         letter-spacing: 0.1em;
@@ -512,9 +522,24 @@
         padding: 0.68rem 0.75rem;
         border-top: 1px solid rgba(234, 182, 118, 0.13);
         border-bottom: 1px solid rgba(234, 182, 118, 0.13);
-        background: rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.84);
+        background: rgba(62, 46, 38, 0.72);
+        color: rgba(255, 248, 240, 0.9);
         vertical-align: middle;
+    }
+
+    .az-admin-table tbody tr {
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .az-admin-table tbody tr:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 14px 26px rgba(0, 0, 0, 0.16);
+    }
+
+    .az-admin-table tbody tr:hover td {
+        border-color: rgba(234, 182, 118, 0.26);
+        background: rgba(74, 55, 45, 0.78);
+        color: #fffaf3;
     }
 
     .az-admin-table td:first-child {
@@ -560,40 +585,46 @@
         padding: 0.28rem 0.62rem;
         border-radius: 999px;
         border: 1px solid transparent;
-        font-size: 0.68rem;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        font-size: 0.7rem;
         font-weight: 800;
         white-space: nowrap;
     }
 
     .status-warm {
-        background: rgba(243, 156, 18, 0.14);
-        border-color: rgba(243, 156, 18, 0.2);
-        color: #f2bd68;
+        background: rgba(245, 163, 52, 0.22);
+        border-color: rgba(245, 163, 52, 0.38);
+        color: #ffd18a;
     }
 
-    .status-info,
     .status-brand {
-        background: rgba(234, 182, 118, 0.1);
-        border-color: rgba(234, 182, 118, 0.18);
-        color: #f0d3a4;
+        background: rgba(234, 182, 118, 0.2);
+        border-color: rgba(234, 182, 118, 0.36);
+        color: #ffe1b0;
+    }
+
+    .status-info {
+        background: rgba(91, 153, 203, 0.22);
+        border-color: rgba(91, 153, 203, 0.38);
+        color: #b9dcff;
     }
 
     .status-success {
-        background: rgba(73, 150, 102, 0.16);
-        border-color: rgba(73, 150, 102, 0.22);
-        color: var(--az-success);
+        background: rgba(73, 150, 102, 0.22);
+        border-color: rgba(73, 150, 102, 0.38);
+        color: #a9e6b4;
     }
 
     .status-danger {
-        background: rgba(193, 119, 103, 0.16);
-        border-color: rgba(193, 119, 103, 0.24);
-        color: var(--az-danger);
+        background: rgba(193, 79, 72, 0.24);
+        border-color: rgba(232, 143, 134, 0.42);
+        color: #ffc6bd;
     }
 
     .status-muted {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.08);
-        color: var(--az-muted);
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.14);
+        color: rgba(255, 245, 235, 0.76);
     }
 
     .az-admin-mini-actions {
@@ -611,9 +642,9 @@
         min-height: 1.95rem;
         padding: 0.42rem 0.6rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        background: rgba(255, 255, 255, 0.045);
-        color: var(--az-beige);
+        border: 1px solid rgba(234, 182, 118, 0.28);
+        background: rgba(255, 255, 255, 0.075);
+        color: #fff0dc;
         font-size: 0.7rem;
         font-weight: 800;
         text-decoration: none;
@@ -621,7 +652,7 @@
 
     .az-admin-mini-btn:hover {
         color: #fff8ef;
-        background: rgba(234, 182, 118, 0.1);
+        background: rgba(234, 182, 118, 0.16);
         text-decoration: none;
     }
 
@@ -639,7 +670,7 @@
         padding: 0.65rem;
         border-radius: 14px;
         border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.035);
+        background: rgba(255, 255, 255, 0.06);
         color: var(--az-beige);
         text-decoration: none;
     }
@@ -647,7 +678,7 @@
     .az-admin-feed-item:hover {
         color: #fff8ef;
         border-color: rgba(234, 182, 118, 0.22);
-        background: rgba(255, 255, 255, 0.055);
+        background: rgba(255, 255, 255, 0.085);
         text-decoration: none;
     }
 
@@ -678,8 +709,9 @@
         gap: 0.8rem;
         padding: 0.62rem;
         border-radius: 14px;
-        background: rgba(255, 255, 255, 0.035);
-        color: var(--az-muted);
+        border: 1px solid rgba(234, 182, 118, 0.16);
+        background: rgba(255, 255, 255, 0.06);
+        color: rgba(255, 245, 235, 0.82);
     }
 
     .az-admin-tabs {
@@ -692,20 +724,28 @@
     .az-admin-tab {
         flex: 1 1 0;
         min-height: 2.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        border: 1px solid rgba(234, 182, 118, 0.22);
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.72);
+        background: rgba(255, 255, 255, 0.065);
+        color: rgba(255, 245, 235, 0.86);
         font-size: 0.68rem;
         font-weight: 900;
         letter-spacing: 0.08em;
         text-transform: uppercase;
     }
 
-    .az-admin-tab.is-active {
-        border-color: rgba(234, 182, 118, 0.32);
+    .az-admin-tab:hover,
+    .az-admin-tab:focus {
+        border-color: rgba(234, 182, 118, 0.34);
         background: rgba(234, 182, 118, 0.12);
-        color: #fff1df;
+        color: #fff4e6;
+    }
+
+    .az-admin-tab.is-active {
+        border-color: rgba(248, 234, 216, 0.5);
+        background: linear-gradient(135deg, rgba(248, 234, 216, 0.24), rgba(234, 182, 118, 0.18));
+        color: #fff8ef;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
 
     .az-admin-tab-panel {

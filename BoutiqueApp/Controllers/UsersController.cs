@@ -65,6 +65,15 @@ namespace BoutiqueApp.Controllers
             {
                 return View(new User());
             }
+
+            if (string.IsNullOrWhiteSpace(user.ConfirmMotDePasse))
+            {
+                ModelState.AddModelError(nameof(BoutiqueApp.Models.User.ConfirmMotDePasse), "Veuillez confirmer votre mot de passe.");
+            }
+            else if (!string.Equals(user.MotDePasse, user.ConfirmMotDePasse, StringComparison.Ordinal))
+            {
+                ModelState.AddModelError(nameof(BoutiqueApp.Models.User.ConfirmMotDePasse), "La confirmation du mot de passe ne correspond pas.");
+            }
             
             if (!ModelState.IsValid)
             {
@@ -725,9 +734,14 @@ namespace BoutiqueApp.Controllers
                     AdresseIP = HttpContext.Connection.RemoteIpAddress?.ToString()
                 });
 
-                if (RolePermissions.CanAccessAdmin(normalizedRole))
+                if (RolePermissions.IsAdmin(normalizedRole) || RolePermissions.IsSuperAdmin(normalizedRole))
                 {
                     return RedirectToAction("Index", "Admin");
+                }
+
+                if (RolePermissions.IsLivreur(normalizedRole))
+                {
+                    return Redirect("/Livreur");
                 }
 
                 return RedirectToAction("Index", "Produits");
@@ -1235,6 +1249,7 @@ namespace BoutiqueApp.Controllers
             var requestedRole = (role ?? string.Empty).Trim();
             if (!string.Equals(requestedRole, RolePermissions.AdminRole, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(requestedRole, RolePermissions.UserRole, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(requestedRole, RolePermissions.LivreurRole, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(requestedRole, RolePermissions.LegacyUserRole, StringComparison.OrdinalIgnoreCase))
             {
                 TempData["Error"] = "Le role demande n'est pas valide.";
@@ -1376,6 +1391,7 @@ namespace BoutiqueApp.Controllers
             ViewBag.ActorId = actor.Id;
             ViewBag.CanToggleStatus = RolePermissions.CanToggleUserActive(actor.Role, actor.Id, target, superAdminCount);
             ViewBag.CanPromoteToAdmin = RolePermissions.CanChangeManagedRole(actor.Role, actor.Id, target, RolePermissions.AdminRole);
+            ViewBag.CanAssignLivreur = RolePermissions.CanChangeManagedRole(actor.Role, actor.Id, target, RolePermissions.LivreurRole);
             ViewBag.CanDemoteToUser = RolePermissions.CanChangeManagedRole(actor.Role, actor.Id, target, RolePermissions.UserRole);
             ViewBag.NormalizedTargetRole = RolePermissions.NormalizeRoleForStorage(target.Role);
         }

@@ -26,5 +26,6 @@ namespace BoutiqueApp.Data
         public IMongoCollection<Settings> Settings => _database.GetCollection<Settings>("Settings");
         public IMongoCollection<ContactMessage> ContactMessages => _database.GetCollection<ContactMessage>("ContactMessages");
         public IMongoCollection<HeroSettings> HeroSettings => _database.GetCollection<HeroSettings>("HeroSettings");
+        public IMongoCollection<Notification> Notifications => _database.GetCollection<Notification>("Notifications");
     }
 }

@@ -60,8 +60,32 @@ namespace BoutiqueApp.Models
         [BsonElement("dateApprobation")]
         public DateTime? DateApprobation { get; set; }
 
+        [BsonElement("livreurId")]
+        [BsonIgnoreIfNull]
+        public string? LivreurId { get; set; }
+
+        [BsonElement("livreurNom")]
+        [BsonIgnoreIfNull]
+        public string? LivreurNom { get; set; }
+
+        [BsonElement("dateAssignationLivreur")]
+        [BsonIgnoreIfNull]
+        public DateTime? DateAssignationLivreur { get; set; }
+
+        [BsonElement("dateDebutLivraison")]
+        [BsonIgnoreIfNull]
+        public DateTime? DateDebutLivraison { get; set; }
+
         [BsonElement("dateLivraison")]
         public DateTime? DateLivraison { get; set; }
+
+        [BsonElement("noteLivraison")]
+        [BsonIgnoreIfNull]
+        public string? NoteLivraison { get; set; }
+
+        [BsonElement("paiementEncaisse")]
+        [BsonIgnoreIfNull]
+        public bool? PaiementEncaisse { get; set; }
 
         [BsonElement("notes")]
         public string? Notes { get; set; }

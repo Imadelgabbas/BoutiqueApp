@@ -8,6 +8,7 @@
     var actorId = Context.Session.GetString("UserId");
     var totalUsers = users.Count;
     var userCount = users.Count(u => RolePermissions.IsStandardUser(u.Role));
+    var livreurCount = users.Count(u => RolePermissions.IsLivreur(u.Role));
     var adminCount = users.Count(u => RolePermissions.IsAdmin(u.Role));
     var superAdminCount = users.Count(u => RolePermissions.IsSuperAdmin(u.Role));
     var showCityColumn = users.Any(u => !string.IsNullOrWhiteSpace(u.Ville));
@@ -17,6 +18,7 @@
     {
         RolePermissions.SuperAdminRole => "users-badge-superadmin",
         RolePermissions.AdminRole => "users-badge-admin",
+        RolePermissions.LivreurRole => "users-badge-livreur",
         _ => "users-badge-user"
     };
 
@@ -24,7 +26,9 @@
     bool CanToggleStatus(BoutiqueApp.Models.User user) => RolePermissions.CanToggleUserActive(actorRole, actorId, user, superAdminCount);
     bool CanDelete(BoutiqueApp.Models.User user) => RolePermissions.CanDeleteManagedUser(actorRole, actorId, user, superAdminCount);
     bool CanPromote(BoutiqueApp.Models.User user) => RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.AdminRole);
-    bool CanDemote(BoutiqueApp.Models.User user) => RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.UserRole);
+    bool CanAssignLivreur(BoutiqueApp.Models.User user) => RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.LivreurRole);
+    bool CanDemote(BoutiqueApp.Models.User user) => RolePermissions.IsAdmin(user.Role) && RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.UserRole);
+    bool CanRestoreLivreur(BoutiqueApp.Models.User user) => RolePermissions.IsLivreur(user.Role) && RolePermissions.CanChangeManagedRole(actorRole, actorId, user, RolePermissions.UserRole);
 }
 
 <style>
@@ -132,6 +136,11 @@
     .users-stat-icon-user {
         background: rgba(52, 152, 219, 0.12);
         color: #2980b9;
+    }
+
+    .users-stat-icon-livreur {
+        background: rgba(22, 160, 133, 0.12);
+        color: #148f77;
     }
 
     .users-stat-icon-admin {
@@ -310,6 +319,12 @@
         background: rgba(52, 152, 219, 0.12);
         color: #2471a3;
         border: 1px solid rgba(41, 128, 185, 0.25);
+    }
+
+    .users-badge-livreur {
+        background: rgba(22, 160, 133, 0.12);
+        color: #117a65;
+        border: 1px solid rgba(22, 160, 133, 0.25);
     }
 
     .users-badge-admin {
@@ -1382,6 +1397,7 @@
     }
 
     .users-badge-user,
+    .users-badge-livreur,
     .users-badge-admin,
     .users-badge-superadmin,
     .users-badge-active,
@@ -1994,7 +2010,7 @@
         </section>
 
         <div class="row users-stats">
-            <div class="col-md-3 col-sm-6">
+            <div class="col-xl col-md-4 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter is-active" data-users-stat-filter="all" aria-pressed="true">
                     <div class="users-stat-top">
                         <span class="users-stat-icon users-stat-icon-total"><i class="bi bi-person-lines-fill"></i></span>
@@ -2003,7 +2019,7 @@
                     <p class="users-stat-value">@totalUsers</p>
                 </button>
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-xl col-md-4 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="user" aria-pressed="false">
                     <div class="users-stat-top">
                         <span class="users-stat-icon users-stat-icon-user"><i class="bi bi-person"></i></span>
@@ -2012,7 +2028,16 @@
                     <p class="users-stat-value">@userCount</p>
                 </button>
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-xl col-md-4 col-sm-6">
+                <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="livreur" aria-pressed="false">
+                    <div class="users-stat-top">
+                        <span class="users-stat-icon users-stat-icon-livreur"><i class="bi bi-truck"></i></span>
+                        <span class="users-stat-label">Livreurs</span>
+                    </div>
+                    <p class="users-stat-value">@livreurCount</p>
+                </button>
+            </div>
+            <div class="col-xl col-md-4 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="admin" aria-pressed="false">
                     <div class="users-stat-top">
                         <span class="users-stat-icon users-stat-icon-admin"><i class="bi bi-shield-check"></i></span>
@@ -2021,7 +2046,7 @@
                     <p class="users-stat-value">@adminCount</p>
                 </button>
             </div>
-            <div class="col-md-3 col-sm-6">
+            <div class="col-xl col-md-4 col-sm-6">
                 <button type="button" class="users-stat-card users-stat-filter" data-users-stat-filter="superadmin" aria-pressed="false">
                     <div class="users-stat-top">
                         <span class="users-stat-icon users-stat-icon-superadmin"><i class="bi bi-stars"></i></span>
@@ -2063,6 +2088,7 @@
                                 <select class="form-select users-filter-select" aria-label="Filtrer par role" data-users-role-filter>
                                     <option value="all">Tous les roles</option>
                                     <option value="user">User</option>
+                                    <option value="livreur">Livreur</option>
                                     <option value="admin">Admin</option>
                                     <option value="superadmin">SuperAdmin</option>
                                 </select>
@@ -2112,9 +2138,11 @@
                                     var canToggleStatus = CanToggleStatus(user);
                                     var canDelete = CanDelete(user);
                                     var canPromote = CanPromote(user);
+                                    var canAssignLivreur = CanAssignLivreur(user);
                                     var canDemote = CanDemote(user);
+                                    var canRestoreLivreur = CanRestoreLivreur(user);
                                     var isSelf = string.Equals(actorId, user.Id, StringComparison.Ordinal);
-                                    var hasActions = canEdit || canToggleStatus || canDelete || canPromote || canDemote;
+                                    var hasActions = canEdit || canToggleStatus || canDelete || canPromote || canAssignLivreur || canDemote || canRestoreLivreur;
 
                                     <tr class="@(isSelf ? "users-row-self" : string.Empty)" data-user-row data-user-id="@user.Id" data-user-role="@normalizedRole.ToLowerInvariant()" data-user-status="@(user.Actif ? "active" : "suspended")" data-user-search="@($"{user.Prenom} {user.Nom} {user.Email}".ToLowerInvariant())">
                                         <td data-label="Nom">
@@ -2179,14 +2207,28 @@
                                                     @if (canPromote)
                                                     {
                                                         <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#promote-modal-@user.Id">
-                                                            <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
+                                                            <i class="bi bi-shield-plus"></i> Promouvoir Admin
+                                                        </button>
+                                                    }
+
+                                                    @if (canAssignLivreur)
+                                                    {
+                                                        <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#assign-livreur-modal-@user.Id">
+                                                            <i class="bi bi-truck"></i> Attribuer Livreur
                                                         </button>
                                                     }
 
                                                     @if (canDemote)
                                                     {
                                                         <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#demote-modal-@user.Id">
-                                                            <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
+                                                            <i class="bi bi-arrow-down-circle"></i> R&eacute;trograder User
+                                                        </button>
+                                                    }
+
+                                                    @if (canRestoreLivreur)
+                                                    {
+                                                        <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#restore-livreur-modal-@user.Id">
+                                                            <i class="bi bi-person"></i> Remettre User
                                                         </button>
                                                     }
 
@@ -2254,9 +2296,11 @@
                         var canToggleStatus = CanToggleStatus(user);
                         var canDelete = CanDelete(user);
                         var canPromote = CanPromote(user);
+                        var canAssignLivreur = CanAssignLivreur(user);
                         var canDemote = CanDemote(user);
+                        var canRestoreLivreur = CanRestoreLivreur(user);
                         var isSelf = string.Equals(actorId, user.Id, StringComparison.Ordinal);
-                        var hasActions = canEdit || canToggleStatus || canDelete || canPromote || canDemote;
+                        var hasActions = canEdit || canToggleStatus || canDelete || canPromote || canAssignLivreur || canDemote || canRestoreLivreur;
 
                         <article class="users-mobile-card @(isSelf ? "users-row-self" : string.Empty)" data-user-card data-user-id="@user.Id" data-user-role="@normalizedRole.ToLowerInvariant()" data-user-status="@(user.Actif ? "active" : "suspended")" data-user-search="@($"{user.Prenom} {user.Nom} {user.Email}".ToLowerInvariant())">
                             <div class="users-mobile-head">
@@ -2343,14 +2387,28 @@
                                         @if (canPromote)
                                         {
                                             <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#promote-modal-@user.Id">
-                                                <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
+                                                <i class="bi bi-shield-plus"></i> Promouvoir Admin
+                                            </button>
+                                        }
+
+                                        @if (canAssignLivreur)
+                                        {
+                                            <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#assign-livreur-modal-@user.Id">
+                                                <i class="bi bi-truck"></i> Attribuer Livreur
                                             </button>
                                         }
 
                                         @if (canDemote)
                                         {
                                             <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#demote-modal-@user.Id">
-                                                <i class="bi bi-pencil-square"></i> Modifier le r&ocirc;le
+                                                <i class="bi bi-arrow-down-circle"></i> R&eacute;trograder User
+                                            </button>
+                                        }
+
+                                        @if (canRestoreLivreur)
+                                        {
+                                            <button type="button" class="users-action-item" data-bs-toggle="modal" data-bs-target="#restore-livreur-modal-@user.Id">
+                                                <i class="bi bi-person"></i> Remettre User
                                             </button>
                                         }
 
@@ -2419,7 +2477,9 @@
     var canDelete = CanDelete(user);
     var canToggleStatus = CanToggleStatus(user);
     var canPromote = CanPromote(user);
+    var canAssignLivreur = CanAssignLivreur(user);
     var canDemote = CanDemote(user);
+    var canRestoreLivreur = CanRestoreLivreur(user);
 
     if (canPromote)
     {
@@ -2451,6 +2511,36 @@
         </div>
     }
 
+    if (canAssignLivreur)
+    {
+        <div class="modal fade users-modal" id="assign-livreur-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-truck"></i> Attribuer le r&ocirc;le Livreur</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Confirmez-vous l'attribution du r&ocirc;le <strong>Livreur</strong> &agrave; <strong>@user.Prenom @user.Nom</strong> ?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="ChangeRole" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <input type="hidden" name="role" value="@RolePermissions.LivreurRole" />
+                            <button type="submit" class="users-btn users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-truck users-submit-icon"></i>
+                                <span class="users-submit-label">Confirmer</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
     if (canDemote)
     {
         <div class="modal fade users-modal" id="demote-modal-@user.Id" tabindex="-1" aria-hidden="true">
@@ -2472,6 +2562,36 @@
                             <button type="submit" class="users-btn-secondary users-submit-btn" data-loading-button>
                                 <span class="users-submit-spinner" aria-hidden="true"></span>
                                 <i class="bi bi-arrow-down-circle users-submit-icon"></i>
+                                <span class="users-submit-label">Confirmer</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    if (canRestoreLivreur)
+    {
+        <div class="modal fade users-modal" id="restore-livreur-modal-@user.Id" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="bi bi-person"></i> Remettre cet utilisateur en User</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                    </div>
+                    <div class="modal-body">
+                        Confirmez-vous le retour de <strong>@user.Prenom @user.Nom</strong> vers le r&ocirc;le <strong>User</strong> ?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form asp-action="ChangeRole" method="post" data-loading-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@user.Id" />
+                            <input type="hidden" name="role" value="@RolePermissions.UserRole" />
+                            <button type="submit" class="users-btn-secondary users-submit-btn" data-loading-button>
+                                <span class="users-submit-spinner" aria-hidden="true"></span>
+                                <i class="bi bi-person users-submit-icon"></i>
                                 <span class="users-submit-label">Confirmer</span>
                             </button>
                         </form>

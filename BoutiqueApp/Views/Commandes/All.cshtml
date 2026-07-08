@@ -3,36 +3,44 @@
     ViewData["Title"] = "Toutes les Commandes";
 
     var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var livreurs = ViewBag.Livreurs as List<BoutiqueApp.Models.User> ?? new List<BoutiqueApp.Models.User>();
+
+    bool IsAssignableToLivreur(string? status) =>
+        string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase);
 
     string GetOrderStatusLabel(string status) => status switch
     {
         "EnAttente" => "En attente",
-        "Approuvee" => "Approuvee",
-        "Payee" => "Payee",
-        "EnPreparation" => "En preparation",
-        "Expediee" => "Expediee",
-        "Livree" => "Livree",
-        "Refusee" => "Refusee",
-        "Annulee" => "Annulee",
+        "Approuvee" => "Confirmée",
+        "Payee" => "Confirmée",
+        "EnPreparation" => "Confirmée",
+        "Expediee" => "Livraison en cours",
+        "LivraisonEnCours" => "Livraison en cours",
+        "Livree" => "Livrée",
+        "EchecLivraison" => "Echec livraison",
+        "Refusee" => "Refusée",
+        "Annulee" => "Annulée",
         _ => status
     };
 
     string GetOrderStatusClass(string status) => status switch
     {
         "EnAttente" => "ca-status-pending",
-        "Approuvee" or "Payee" => "ca-status-approved",
-        "EnPreparation" or "Expediee" => "ca-status-processing",
+        "Approuvee" or "Payee" or "EnPreparation" => "ca-status-approved",
+        "Expediee" or "LivraisonEnCours" => "ca-status-processing",
         "Livree" => "ca-status-success",
-        "Refusee" or "Annulee" => "ca-status-danger",
+        "EchecLivraison" or "Refusee" or "Annulee" => "ca-status-danger",
         _ => "ca-status-muted"
     };
 
     string GetPaymentStatusLabel(string status) => status switch
     {
-        "NonPaye" => "Non paye",
+        "NonPaye" => "Non payé",
         "EnAttente" => "En attente",
-        "Paye" => "Paye",
-        "Rembourse" => "Rembourse",
+        "Paye" => "Payé",
+        "Rembourse" => "Remboursé",
         _ => status
     };
 
@@ -50,21 +58,21 @@
     .ca-page {
         --ca-primary: #f8ead8;
         --ca-secondary: #eab676;
-        --ca-bg: #0c0a09;
+        --ca-bg: #17100d;
         --ca-accent: #c17767;
         --ca-success: #6ec48c;
         --ca-danger: #ec8d86;
-        --ca-border: rgba(234, 182, 118, 0.16);
-        --ca-soft: rgba(255, 255, 255, 0.04);
-        --ca-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
-        --ca-text: #f8ead8;
+        --ca-border: rgba(234, 182, 118, 0.24);
+        --ca-soft: rgba(255, 255, 255, 0.07);
+        --ca-shadow: 0 22px 48px rgba(0, 0, 0, 0.26);
+        --ca-text: #fff7ed;
         position: relative;
         overflow: hidden;
         min-height: calc(100vh - 120px);
         background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
-            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
+            radial-gradient(circle at top, rgba(193, 119, 103, 0.18), transparent 34%),
+            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.15), transparent 22%),
+            linear-gradient(180deg, #221813 0%, #17100d 55%, #120d0b 100%);
         color: var(--ca-text);
     }
 
@@ -93,14 +101,14 @@
         align-items: stretch;
         margin-bottom: 1rem;
         padding: clamp(1.2rem, 2vw, 1.65rem);
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 26px;
         background:
-            linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
-            rgba(12, 10, 9, 0.88);
+            linear-gradient(140deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
+            rgba(31, 23, 19, 0.9);
         box-shadow:
-            0 28px 62px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.045);
+            0 24px 54px rgba(0, 0, 0, 0.28),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
         backdrop-filter: blur(24px);
     }
 
@@ -142,7 +150,7 @@
     .ca-subtitle {
         max-width: 64ch;
         margin: 0.95rem 0 0;
-        color: rgba(255, 245, 235, 0.78);
+        color: rgba(255, 245, 235, 0.84);
         font-size: 0.98rem;
         line-height: 1.78;
     }
@@ -154,8 +162,8 @@
         gap: 1rem;
         padding: 1.2rem 1.25rem;
         border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(234, 182, 118, 0.2);
+        background: rgba(255, 255, 255, 0.07);
     }
 
     .ca-hero-note {
@@ -177,7 +185,7 @@
 
     .ca-hero-side p {
         margin: 0;
-        color: rgba(255, 245, 235, 0.72);
+        color: rgba(255, 245, 235, 0.8);
         font-size: 0.92rem;
         line-height: 1.65;
     }
@@ -211,13 +219,13 @@
         height: 100%;
         padding: 1.05rem;
         border-radius: 18px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
+            rgba(31, 23, 19, 0.9);
         box-shadow:
-            0 22px 46px rgba(0, 0, 0, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            0 20px 42px rgba(0, 0, 0, 0.24),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
@@ -226,7 +234,7 @@
         box-shadow:
             0 30px 54px rgba(0, 0, 0, 0.32),
             inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.2);
+        border-color: rgba(234, 182, 118, 0.42);
     }
 
     .ca-stat-label {
@@ -247,20 +255,20 @@
 
     .ca-card,
     .ca-alert {
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid rgba(234, 182, 118, 0.24);
         border-radius: 22px;
         background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
+            linear-gradient(145deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
+            rgba(31, 23, 19, 0.9);
         box-shadow:
-            0 24px 52px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            0 22px 48px rgba(0, 0, 0, 0.26),
+            inset 0 1px 0 rgba(255, 255, 255, 0.07);
         backdrop-filter: blur(18px);
     }
 
     .ca-alert {
         padding: 1rem 1.05rem;
-        color: rgba(255, 245, 235, 0.8);
+        color: rgba(255, 245, 235, 0.84);
     }
 
     .ca-alert i,
@@ -274,11 +282,11 @@
         justify-content: space-between;
         gap: 0.8rem;
         padding: 1rem 1.15rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
         color: #ffffff;
         background:
             linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
-            rgba(255, 255, 255, 0.02);
+            rgba(255, 255, 255, 0.055);
     }
 
     .ca-card-header strong {
@@ -321,8 +329,8 @@
         padding: 0.78rem 0.9rem;
         border: none;
         background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.16)),
-            rgba(20, 15, 12, 0.9);
+            linear-gradient(135deg, rgba(193, 119, 103, 0.36), rgba(234, 182, 118, 0.22)),
+            rgba(42, 31, 25, 0.94);
         color: #fff5e8;
         font-size: 0.75rem;
         font-weight: 800;
@@ -345,20 +353,20 @@
         padding: 0.86rem 0.9rem;
         vertical-align: middle;
         border: none;
-        color: #f8ead8;
-        background: rgba(20, 15, 12, 0.78);
-        border-top: 1px solid rgba(234, 182, 118, 0.15);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        color: rgba(255, 248, 240, 0.91);
+        background: rgba(62, 46, 38, 0.74);
+        border-top: 1px solid rgba(234, 182, 118, 0.2);
+        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
     }
 
     .ca-table tbody td:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-left: 1px solid rgba(234, 182, 118, 0.2);
         border-top-left-radius: 18px;
         border-bottom-left-radius: 18px;
     }
 
     .ca-table tbody td:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-right: 1px solid rgba(234, 182, 118, 0.2);
         border-top-right-radius: 18px;
         border-bottom-right-radius: 18px;
     }
@@ -368,7 +376,8 @@
     }
 
     .ca-table tbody tr:hover td {
-        background: rgba(28, 21, 17, 0.86);
+        background: rgba(76, 56, 46, 0.84);
+        color: #fffaf3;
     }
 
     .ca-table tbody tr:hover {
@@ -380,7 +389,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 112px;
+        min-width: 122px;
         min-height: 1.9rem;
         padding: 0.36rem 0.78rem;
         border-radius: 999px;
@@ -388,44 +397,45 @@
         font-weight: 800;
         letter-spacing: 0.04em;
         border: 1px solid transparent;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
         text-align: center;
         white-space: nowrap;
     }
 
     .ca-status-success {
-        background: rgba(39, 174, 96, 0.16);
-        border-color: rgba(39, 174, 96, 0.24);
-        color: #6ec48c;
+        background: rgba(39, 174, 96, 0.22);
+        border-color: rgba(39, 174, 96, 0.4);
+        color: #a7e7b8;
     }
 
     .ca-status-danger {
-        background: rgba(192, 57, 43, 0.16);
-        border-color: rgba(192, 57, 43, 0.24);
-        color: #ec8d86;
+        background: rgba(192, 57, 43, 0.24);
+        border-color: rgba(236, 141, 134, 0.42);
+        color: #ffc8c2;
     }
 
     .ca-status-pending {
-        background: rgba(243, 156, 18, 0.14);
-        border-color: rgba(243, 156, 18, 0.22);
-        color: #f0b14c;
+        background: rgba(243, 156, 18, 0.22);
+        border-color: rgba(243, 156, 18, 0.4);
+        color: #ffd18a;
     }
 
     .ca-status-approved {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f0d3a4;
+        background: rgba(234, 182, 118, 0.2);
+        border-color: rgba(234, 182, 118, 0.38);
+        color: #ffe0ad;
     }
 
     .ca-status-processing {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(52, 152, 219, 0.22);
-        color: #8fc2eb;
+        background: rgba(91, 153, 203, 0.22);
+        border-color: rgba(91, 153, 203, 0.4);
+        color: #b9dcff;
     }
 
     .ca-status-muted {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 245, 235, 0.72);
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.15);
+        color: rgba(255, 245, 235, 0.78);
     }
 
     .ca-order-number {
@@ -440,17 +450,30 @@
     }
 
     .ca-client-email {
-        color: rgba(255, 245, 235, 0.62) !important;
+        color: rgba(255, 245, 235, 0.76) !important;
     }
 
     .ca-date {
-        color: rgba(255, 245, 235, 0.75);
+        color: rgba(255, 245, 235, 0.86);
     }
 
     .ca-total {
         color: #ffffff;
         font-weight: 800;
         white-space: nowrap;
+    }
+
+    .ca-livreur {
+        display: grid;
+        gap: 0.2rem;
+        color: rgba(255, 245, 235, 0.9);
+        font-weight: 800;
+    }
+
+    .ca-livreur small {
+        color: rgba(255, 245, 235, 0.58);
+        font-size: 0.72rem;
+        font-weight: 700;
     }
 
     .ca-actions {
@@ -479,9 +502,9 @@
     }
 
     .ca-btn-view {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.14);
-        color: #f8ead8;
+        background: rgba(255, 255, 255, 0.075);
+        border-color: rgba(234, 182, 118, 0.28);
+        color: #fff0dc;
         box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
@@ -491,14 +514,14 @@
         text-decoration: none;
         transform: translateY(-2px);
         border-color: rgba(234, 182, 118, 0.22);
-        background: rgba(255, 255, 255, 0.06);
+        background: rgba(255, 255, 255, 0.11);
         box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
     .ca-btn-delivery {
-        background: rgba(234, 182, 118, 0.09);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f2d6ad;
+        background: rgba(234, 182, 118, 0.15);
+        border-color: rgba(234, 182, 118, 0.34);
+        color: #ffe0ad;
         box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
     }
 
@@ -508,7 +531,7 @@
         text-decoration: none;
         transform: translateY(-2px);
         border-color: rgba(234, 182, 118, 0.24);
-        background: rgba(234, 182, 118, 0.14);
+        background: rgba(234, 182, 118, 0.21);
         box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
     }
 
@@ -554,6 +577,35 @@
 
     .ca-action-form {
         display: inline-flex;
+    }
+
+    .ca-assign-form {
+        display: grid;
+        grid-template-columns: minmax(150px, 1fr) auto;
+        gap: 0.45rem;
+        align-items: center;
+        min-width: min(100%, 280px);
+    }
+
+    .ca-assign-select {
+        min-height: 2.35rem;
+        border: 1px solid rgba(234, 182, 118, 0.18);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.075);
+        color: #fff0dc;
+        font-size: 0.78rem;
+        font-weight: 800;
+    }
+
+    .ca-assign-select option {
+        background: #1b1512;
+        color: #fff7ef;
+    }
+
+    .ca-livreur-empty {
+        color: rgba(255, 245, 235, 0.58);
+        font-size: 0.78rem;
+        font-weight: 700;
     }
 
     @@media (max-width: 991.98px) {
@@ -704,7 +756,7 @@
             <div class="col-md-3">
                 <div class="ca-stat-card">
                     <div class="ca-stat-label">En cours</div>
-                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "EnPreparation" || c.Statut == "Expediee")</p>
+                    <p class="ca-stat-value">@commandes.Count(c => c.Statut == "EnPreparation" || c.Statut == "Expediee" || c.Statut == "LivraisonEnCours")</p>
                 </div>
             </div>
             <div class="col-md-3">
@@ -739,6 +791,7 @@
                                 <th>Total</th>
                                 <th>Statut</th>
                                 <th>Paiement</th>
+                                <th>Livreur</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -769,6 +822,22 @@
                                             @GetPaymentStatusLabel(commande.StatutPaiement)
                                         </span>
                                     </td>
+                                    <td data-label="Livreur">
+                                        <span class="ca-livreur">
+                                            @if (!string.IsNullOrWhiteSpace(commande.LivreurNom))
+                                            {
+                                                <span>@commande.LivreurNom</span>
+                                                @if (commande.DateAssignationLivreur.HasValue)
+                                                {
+                                                    <small>Assigne le @commande.DateAssignationLivreur.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span>Non assigne</span>
+                                            }
+                                        </span>
+                                    </td>
                                     <td data-label="Actions" class="ca-actions-cell">
                                         <div class="ca-actions">
                                             <a href="/Commandes/Details/@commande.Id" class="ca-btn ca-btn-view" title="Details">
@@ -788,6 +857,32 @@
                                                         <i class="bi bi-check-lg"></i><span>Valider</span>
                                                     </button>
                                                 </form>
+                                            }
+                                            @if (IsAssignableToLivreur(commande.Statut))
+                                            {
+                                                @if (livreurs.Any())
+                                                {
+                                                    <form asp-action="AssignLivreur" method="post" class="ca-assign-form">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="id" value="@commande.Id" />
+                                                        <input type="hidden" name="returnTo" value="All" />
+                                                        <select name="livreurId" class="form-select ca-assign-select" aria-label="Choisir un livreur">
+                                                            <option value="">Choisir un livreur</option>
+                                                            @foreach (var livreur in livreurs)
+                                                            {
+                                                                var livreurName = $"{livreur.Prenom} {livreur.Nom}".Trim();
+                                                                <option value="@livreur.Id" selected="@(commande.LivreurId == livreur.Id ? "selected" : null)">@livreurName</option>
+                                                            }
+                                                        </select>
+                                                        <button type="submit" class="ca-btn ca-btn-delivery" title="Assigner livreur">
+                                                            <i class="bi bi-person-check"></i><span>Assigner</span>
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="ca-livreur-empty">Aucun livreur actif</span>
+                                                }
                                             }
                                         </div>
                                     </td>

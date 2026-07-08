@@ -14,6 +14,7 @@ namespace BoutiqueApp.Controllers
         private readonly ILogService _logService;
         private readonly IPaiementService _paiementService;
         private readonly ISettingsService _settingsService;
+        private readonly INotificationService _notificationService;
         private const string PendingStatus = "EnAttente";
         private const string ApprovalInProgressStatus = "ValidationStock";
         private const string ApprovedStatus = "Approuvee";
@@ -28,7 +29,8 @@ namespace BoutiqueApp.Controllers
             IProduitService produitService,
             ILogService logService,
             IPaiementService paiementService,
-            ISettingsService settingsService)
+            ISettingsService settingsService,
+            INotificationService notificationService)
         {
             _commandeService = commandeService;
             _panierService = panierService;
@@ -37,6 +39,7 @@ namespace BoutiqueApp.Controllers
             _logService = logService;
             _paiementService = paiementService;
             _settingsService = settingsService;
+            _notificationService = notificationService;
         }
 
         // GET: Commandes (Client - ses commandes)
@@ -61,6 +64,7 @@ namespace BoutiqueApp.Controllers
             }
 
             var commandes = await _commandeService.GetAllAsync();
+            ViewBag.Livreurs = await GetActiveLivreursAsync();
             return View(commandes);
         }
 
@@ -93,10 +97,17 @@ namespace BoutiqueApp.Controllers
                 return NotFound();
             }
 
+            var canAccessAdmin = RolePermissions.CanAccessAdmin(userRole);
+
             // VÃ©rifier que l'utilisateur peut voir cette commande
-            if (!RolePermissions.CanAccessAdmin(userRole) && commande.UserId != userId)
+            if (!canAccessAdmin && commande.UserId != userId)
             {
                 return Forbid();
+            }
+
+            if (canAccessAdmin)
+            {
+                ViewBag.Livreurs = await GetActiveLivreursAsync();
             }
 
             return View(commande);
@@ -201,6 +212,7 @@ namespace BoutiqueApp.Controllers
 
             await _commandeService.CreateAsync(commande);
             await _panierService.ClearAsync(userId);
+            await CreateOrderCreatedNotificationsAsync(commande);
 
             await _logService.CreateAsync(new Log
             {
@@ -246,6 +258,8 @@ namespace BoutiqueApp.Controllers
                 TempData["Error"] = approvalResult.ErrorMessage;
                 return RedirectToAction("Pending");
             }
+
+            await CreateOrderStatusNotificationAsync(commande, ApprovedStatus);
 
             await _logService.CreateAsync(new Log
             {
@@ -293,6 +307,7 @@ namespace BoutiqueApp.Controllers
             commande.Statut = RejectedStatus;
             commande.Notes = motif ?? "Commande refusÃ©e par l'administrateur";
             await _commandeService.UpdateAsync(id, commande);
+            await CreateOrderStatusNotificationAsync(commande, RejectedStatus);
 
             await _logService.CreateAsync(new Log
             {
@@ -340,6 +355,8 @@ namespace BoutiqueApp.Controllers
                     TempData["Error"] = approvalResult.ErrorMessage;
                     return RedirectToAction("All");
                 }
+
+                await CreateOrderStatusNotificationAsync(commande, ApprovedStatus);
             }
             else if (statut == DeliveredStatus)
             {
@@ -374,6 +391,11 @@ namespace BoutiqueApp.Controllers
                         await _paiementService.UpdateAsync(paiement.Id, paiement);
                     }
                 }
+
+                if (!string.Equals(commande.Statut, DeliveredStatus, StringComparison.OrdinalIgnoreCase))
+                {
+                    await CreateOrderStatusNotificationAsync(commande, DeliveredStatus);
+                }
             }
             else
             {
@@ -388,6 +410,10 @@ namespace BoutiqueApp.Controllers
                 }
 
                 await _commandeService.UpdateStatutAsync(id, statut);
+                if (!string.Equals(commande.Statut, statut, StringComparison.OrdinalIgnoreCase))
+                {
+                    await CreateOrderStatusNotificationAsync(commande, statut);
+                }
             }
 
             await _logService.CreateAsync(new Log
@@ -402,6 +428,123 @@ namespace BoutiqueApp.Controllers
 
             TempData["Success"] = $"Statut de la commande mis Ã  jour!";
             return RedirectToAction("All");
+        }
+
+        // POST: Commandes/AssignLivreur (Admin only)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> AssignLivreur(string id, string livreurId, string? returnTo)
+        {
+            if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole")))
+            {
+                return RedirectToAction("Login", "Users");
+            }
+
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                TempData["Error"] = "Commande invalide.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            var commande = await _commandeService.GetByIdAsync(id);
+            if (commande == null)
+            {
+                return NotFound();
+            }
+
+            if (!IsAssignableToLivreurStatus(commande.Statut))
+            {
+                TempData["Error"] = "Seules les commandes confirmees peuvent etre assignees a un livreur.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            if (string.IsNullOrWhiteSpace(livreurId))
+            {
+                TempData["Error"] = "Veuillez choisir un livreur.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            var livreur = await _userService.GetByIdAsync(livreurId);
+            if (livreur == null || !livreur.Actif || !RolePermissions.IsLivreur(livreur.Role))
+            {
+                TempData["Error"] = "Le livreur choisi n'est pas valide.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            var livreurNom = $"{livreur.Prenom} {livreur.Nom}".Trim();
+            if (string.IsNullOrWhiteSpace(livreurNom))
+            {
+                livreurNom = livreur.Email;
+            }
+
+            await _commandeService.AssignLivreurAsync(id, livreur.Id!, livreurNom);
+
+            await _logService.CreateAsync(new Log
+            {
+                UserId = HttpContext.Session.GetString("UserId"),
+                UserName = HttpContext.Session.GetString("UserEmail"),
+                Action = "Assignation livreur commande",
+                Description = $"Commande {commande.NumeroCommande} assignee a {livreurNom}",
+                Entite = "Commande",
+                EntiteId = id
+            });
+
+            TempData["Success"] = $"Commande {commande.NumeroCommande} assignee a {livreurNom}.";
+            return RedirectAfterLivreurAssignment(id, returnTo);
+        }
+
+        private async Task CreateOrderCreatedNotificationsAsync(Commande commande)
+        {
+            await CreateNotificationSafelyAsync(() => _notificationService.CreateForAdminAsync(
+                "Nouvelle commande",
+                "Une nouvelle commande est en attente de confirmation",
+                commande));
+
+            await CreateNotificationSafelyAsync(() => _notificationService.CreateForUserAsync(
+                commande.UserId,
+                "Commande reçue",
+                "Votre commande est en attente de confirmation",
+                commande));
+        }
+
+        private async Task CreateOrderStatusNotificationAsync(Commande commande, string statut)
+        {
+            var notification = BuildOrderStatusNotification(statut);
+            if (notification == null)
+            {
+                return;
+            }
+
+            await CreateNotificationSafelyAsync(() => _notificationService.CreateForUserAsync(
+                commande.UserId,
+                notification.Value.Title,
+                notification.Value.Message,
+                commande));
+        }
+
+        private static (string Title, string Message)? BuildOrderStatusNotification(string statut)
+        {
+            return statut switch
+            {
+                ApprovedStatus => ("Commande confirmée", "Votre commande a été confirmée"),
+                "Expediee" => ("Commande en livraison", "Votre commande est en cours de livraison"),
+                DeliveredStatus => ("Commande livrée", "Votre commande a été livrée"),
+                RejectedStatus => ("Commande refusée", "Votre commande a été refusée"),
+                CancelledStatus => ("Commande annulée", "Votre commande a été annulée"),
+                _ => null
+            };
+        }
+
+        private static async Task CreateNotificationSafelyAsync(Func<Task> createNotification)
+        {
+            try
+            {
+                await createNotification();
+            }
+            catch
+            {
+                // Les notifications ne doivent pas bloquer le flux de commande existant.
+            }
         }
 
         // GET: Commandes/ChoosePayment/5
@@ -490,6 +633,26 @@ namespace BoutiqueApp.Controllers
 
             TempData["Success"] = $"Prix de livraison modifiÃ©: {ancienPrix} DH â†’ {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
             return RedirectToAction("ManageLivraison", new { id });
+        }
+
+        private async Task<List<User>> GetActiveLivreursAsync()
+        {
+            var users = await _userService.GetAllAsync();
+            return users
+                .Where(user => user.Actif && RolePermissions.IsLivreur(user.Role))
+                .OrderBy(user => user.Prenom)
+                .ThenBy(user => user.Nom)
+                .ToList();
+        }
+
+        private IActionResult RedirectAfterLivreurAssignment(string? commandeId, string? returnTo)
+        {
+            if (string.Equals(returnTo, "All", StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(commandeId))
+            {
+                return RedirectToAction("All");
+            }
+
+            return RedirectToAction("Details", new { id = commandeId });
         }
 
         private static string BuildVariantLabel(string? couleur, string? taille)
@@ -756,6 +919,13 @@ namespace BoutiqueApp.Controllers
         private static bool IsPendingStatus(string? statut)
         {
             return string.Equals(statut, PendingStatus, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAssignableToLivreurStatus(string? statut)
+        {
+            return string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, "Confirmée", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(statut, "Confirmee", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool ShouldReturnStockOnCancellation(string? currentStatus, string? nextStatus)

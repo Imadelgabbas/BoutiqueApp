@@ -813,9 +813,9 @@
         return status switch
         {
             "Livree" => "is-success",
-            "Expediee" or "EnPreparation" => "is-info",
+            "Expediee" or "LivraisonEnCours" or "EnPreparation" => "is-info",
             "Approuvee" => "is-warning",
-            "Refusee" or "Annulee" => "is-danger",
+            "EchecLivraison" or "Refusee" or "Annulee" => "is-danger",
             _ => "is-warning"
         };
     }

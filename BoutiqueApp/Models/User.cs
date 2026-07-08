@@ -41,6 +41,9 @@ namespace BoutiqueApp.Models
         [RegularExpression(SecurityRules.StrongPasswordPattern, ErrorMessage = SecurityRules.StrongPasswordErrorMessage)]
         public string MotDePasse { get; set; } = null!;
 
+        [BsonIgnore]
+        public string? ConfirmMotDePasse { get; set; }
+
         [BsonElement("role")]
         public string Role { get; set; } = RolePermissions.UserRole;
 
