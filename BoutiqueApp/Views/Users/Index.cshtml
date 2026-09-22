@@ -2614,9 +2614,14 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                     </div>
                     <div class="modal-body">
-                        @(user.Actif
-                            ? Html.Raw($"Confirmez-vous la suspension de <strong>{user.Prenom} {user.Nom}</strong> ? L'utilisateur ne pourra plus se connecter.")
-                            : Html.Raw($"Confirmez-vous la reactivation de <strong>{user.Prenom} {user.Nom}</strong> ?"))
+                        @if (user.Actif)
+                        {
+                            <span>Confirmez-vous la suspension de <strong>@user.Prenom @user.Nom</strong> ? L’utilisateur ne pourra plus se connecter.</span>
+                        }
+                        else
+                        {
+                            <span>Confirmez-vous la réactivation de <strong>@user.Prenom @user.Nom</strong> ?</span>
+                        }
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="users-btn-secondary" data-bs-dismiss="modal">Annuler</button>

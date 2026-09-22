@@ -45,7 +45,6 @@ namespace BoutiqueApp.Controllers
             var commandes = await _commandeService.GetAllAsync();
             var produits = await _produitService.GetAllAsync();
             var users = await _userService.GetAllAsync();
-            var paiements = await _paiementService.GetAllAsync();
             var tickets = await _ticketService.GetAllAsync();
             var messages = await _contactService.GetUnreadAsync();
 
@@ -56,18 +55,11 @@ namespace BoutiqueApp.Controllers
             ViewBag.ProduitsActifs = produits.Count(p => p.Actif);
             ViewBag.TotalClients = users.Count(u => RolePermissions.IsStandardUser(u.Role));
 
-            // ✅ Revenus réels : seulement commandes approuvées/livrées avec paiement confirmé
-            decimal revenusReels = commandes
-                .Where(c => (c.Statut == "Approuvee" || c.Statut == "EnPreparation" || 
-                             c.Statut == "Expediee" || c.Statut == "Livree") 
-                            && c.StatutPaiement == "Paye")
-                .Sum(c => c.Total);
-            
-            decimal totalPaiements = commandes.Sum(c => c.StatutPaiement == "Paye" ? c.Total : 0);
-
-            ViewBag.TotalPaiements = totalPaiements;
-            ViewBag.RevenusReels = revenusReels; // Nouvelle donnée
-            ViewBag.PaiementsEnAttente = paiements.Count(p => p.Statut == "AttenteConfirmation");
+            var collectedOrders = commandes.Where(c => c.DateEncaissement != null).ToList();
+            ViewBag.TotalPaiements = collectedOrders.Sum(c => c.MontantEncaisse);
+            ViewBag.RevenusReels = collectedOrders.Where(c => c.DateRemiseFonds != null).Sum(c => c.MontantEncaisse);
+            ViewBag.FondsARemettre = collectedOrders.Where(c => c.DateRemiseFonds == null).Sum(c => c.MontantEncaisse);
+            ViewBag.PaiementsEnAttente = commandes.Count(c => c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c));
             ViewBag.TicketsOuverts = tickets.Count(t => t.Statut == "Ouvert" || t.Statut == "EnCours");
             ViewBag.MessagesNonLus = messages.Count;
 

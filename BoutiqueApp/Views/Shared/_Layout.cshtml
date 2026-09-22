@@ -16,7 +16,9 @@
     var layoutCartCount = 0;
     var layoutWishlistCount = 0;
     var layoutNotificationCount = 0;
-    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+    var layoutUserRole = Context.Session.GetString("UserRole");
+    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(layoutUserRole);
+    var layoutIsLivreur = BoutiqueApp.Utilities.RolePermissions.IsLivreur(layoutUserRole);
 
     if (layoutIsWishlistAuthenticated)
     {
@@ -93,6 +95,7 @@
     var layoutIsRegisterPage = layoutController == "users" && layoutAction == "register";
     var layoutIsProfilePage = layoutController == "users" && layoutAction == "profile";
     var layoutIsNotificationsPage = layoutController == "notifications";
+    var layoutIsLivreurPage = layoutController == "livreur";
     var layoutIsAdminProductPage = layoutController == "produits"
         && (layoutAction == "manage" || layoutAction == "create" || layoutAction == "edit" || layoutAction == "delete");
     var layoutIsAdminOrdersPage = layoutController == "commandes"
@@ -114,6 +117,7 @@
         || layoutIsOrdersPage
         || layoutIsSupportPage
         || layoutIsNotificationsPage
+        || layoutIsLivreurPage
         || layoutIsAdminArea;
     var layoutBodyClasses = new List<string>
     {
@@ -3357,6 +3361,12 @@
                                 <li class="nav-item">
                                     <a class="nav-link@(layoutIsProductsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Index"><i class="bi bi-shop"></i> Produits</a>
                                 </li>
+                                @if (layoutIsLivreur)
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link@(layoutIsLivreurPage ? " is-current" : string.Empty)" asp-controller="Livreur" asp-action="Index"><i class="bi bi-truck"></i> Livraisons</a>
+                                    </li>
+                                }
                                 <li class="nav-item">
                                     <a class="nav-link@(layoutIsPromotionsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Promotions"><i class="bi bi-tag"></i> Promotions</a>
                                 </li>
@@ -3409,6 +3419,10 @@
                                                 <span class="dropdown-menu-title">@layoutUserDisplayName</span>
                                                 <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
                                             </li>
+                                            @if (layoutIsLivreur)
+                                            {
+                                                <li><a class="dropdown-item" asp-controller="Livreur" asp-action="Index"><i class="bi bi-truck"></i> Dashboard livreur</a></li>
+                                            }
                                             <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
                                             <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
                                             <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications</a></li>
@@ -3420,7 +3434,7 @@
                                                 <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
-                                                <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Encaissements et fonds</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
                                             }

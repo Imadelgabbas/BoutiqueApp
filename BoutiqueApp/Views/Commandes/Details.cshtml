@@ -8,12 +8,13 @@
     bool IsAssignableToLivreur(string? status) =>
         string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
         || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase);
+        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase)
+        || status == "EnPreparation";
 
     string GetOrderStatusLabel(string status) => status switch
     {
         "EnAttente" => "En attente de validation",
-        "Approuvee" => "Approuvee - En attente de paiement",
+        "Approuvee" => "Confirmée — paiement à la livraison",
         "Payee" => "Payee",
         "EnPreparation" => "En preparation",
         "Expediee" => "Expediee",
@@ -764,18 +765,7 @@
                         </div>
                     }
 
-                    @if (Model.Statut == "Approuvee" && Model.StatutPaiement == "EnAttente")
-                    {
-                        <div class="cd-soft-card">
-                            <div class="cd-soft-header"><i class="bi bi-credit-card"></i> Paiement requis</div>
-                            <div class="cd-card-body">
-                                <p>Votre commande a ete approuvee. Veuillez proceder au paiement.</p>
-                                <a href="/Commandes/ChoosePayment/@Model.Id" class="cd-btn w-100">
-                                    <i class="bi bi-credit-card-2-front"></i> Payer maintenant
-                                </a>
-                            </div>
-                        </div>
-                    }
+                    <partial name="_DeliveryTracking" model="Model" />
 
                     @if (Model.Statut == "EnAttente")
                     {

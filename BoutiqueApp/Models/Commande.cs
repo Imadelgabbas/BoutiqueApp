@@ -87,6 +87,29 @@ namespace BoutiqueApp.Models
         [BsonIgnoreIfNull]
         public bool? PaiementEncaisse { get; set; }
 
+        [BsonElement("versionSuivi")]
+        public long VersionSuivi { get; set; }
+        [BsonElement("montantEncaisse")]
+        public decimal MontantEncaisse { get; set; }
+        [BsonElement("dateEncaissement")]
+        public DateTime? DateEncaissement { get; set; }
+        [BsonElement("encaisseParId")]
+        public string? EncaisseParId { get; set; }
+        [BsonElement("encaisseParNom")]
+        public string? EncaisseParNom { get; set; }
+        [BsonElement("dateRemiseFonds")]
+        public DateTime? DateRemiseFonds { get; set; }
+        [BsonElement("remiseConfirmeeParId")]
+        public string? RemiseConfirmeeParId { get; set; }
+        [BsonElement("retourStockRequis")]
+        public bool RetourStockRequis { get; set; }
+        [BsonElement("retourStockEnCours")]
+        public bool RetourStockEnCours { get; set; }
+        [BsonElement("retourStockConfirme")]
+        public bool RetourStockConfirme { get; set; }
+        [BsonElement("historiqueLivraison")]
+        public List<DeliveryEvent> HistoriqueLivraison { get; set; } = new();
+
         [BsonElement("notes")]
         public string? Notes { get; set; }
     }

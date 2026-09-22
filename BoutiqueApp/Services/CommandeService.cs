@@ -8,11 +8,6 @@ namespace BoutiqueApp.Services
     public class CommandeService : ICommandeService
     {
         private readonly MongoDbContext _context;
-        private static readonly string[] ConfirmedDeliveryStatuses = { "Approuvee", "Confirmée", "Confirmee" };
-        private static readonly string[] DeliveryInProgressStatuses = { "Expediee", "LivraisonEnCours" };
-        private const string DeliveryInProgressStatus = "Expediee";
-        private const string DeliveredStatus = "Livree";
-        private const string FailedDeliveryStatus = "EchecLivraison";
 
         public CommandeService(MongoDbContext context)
         {
@@ -55,10 +50,19 @@ namespace BoutiqueApp.Services
             return commande;
         }
 
-        public async Task UpdateAsync(string id, Commande commande)
+        public Task UpdateNotesAsync(string id, string? notes) => _context.Commandes.UpdateOneAsync(
+            c => c.Id == id, Builders<Commande>.Update.Set(c => c.Notes, notes));
+
+        public async Task<bool> TryUpdateDeliveryPriceAsync(string id, decimal price)
         {
-            commande.Id = id;
-            await _context.Commandes.ReplaceOneAsync(c => c.Id == id, commande);
+            if (price < 0) return false;
+            var c = await GetByIdAsync(id);
+            if (c == null || BoutiqueApp.Utilities.DeliveryWorkflow.HasRecordedPayment(c)) return false;
+            if (c.Statut != "EnAttente" && !BoutiqueApp.Utilities.DeliveryWorkflow.IsReady(c.Statut)) return false;
+            var result = await _context.Commandes.UpdateOneAsync(DeliveryOrderStore.MatchOriginal(c),
+                Builders<Commande>.Update.Set(x => x.FraisLivraison, price).Set(x => x.Total, c.SousTotal + price)
+                    .Inc(x => x.VersionSuivi, 1));
+            return result.MatchedCount == 1;
         }
 
         public async Task UpdateStatutAsync(string id, string statut)
@@ -84,59 +88,8 @@ namespace BoutiqueApp.Services
                 .Set(c => c.LivreurNom, livreurNom)
                 .Set(c => c.DateAssignationLivreur, DateTime.Now);
 
-            await _context.Commandes.UpdateOneAsync(c => c.Id == commandeId, update);
-        }
-
-        public async Task<bool> StartLivreurDeliveryAsync(string commandeId, string livreurId)
-        {
-            var filter = Builders<Commande>.Filter.And(
-                Builders<Commande>.Filter.Eq(c => c.Id, commandeId),
-                Builders<Commande>.Filter.Eq(c => c.LivreurId, livreurId),
-                Builders<Commande>.Filter.In(c => c.Statut, ConfirmedDeliveryStatuses));
-
-            var update = Builders<Commande>.Update
-                .Set(c => c.Statut, DeliveryInProgressStatus)
-                .Set(c => c.DateDebutLivraison, DateTime.Now);
-
-            var result = await _context.Commandes.UpdateOneAsync(filter, update);
-            return result.ModifiedCount > 0;
-        }
-
-        public async Task<bool> MarkLivreurDeliveredAsync(string commandeId, string livreurId, bool paiementEncaisse)
-        {
-            var filter = Builders<Commande>.Filter.And(
-                Builders<Commande>.Filter.Eq(c => c.Id, commandeId),
-                Builders<Commande>.Filter.Eq(c => c.LivreurId, livreurId),
-                Builders<Commande>.Filter.In(c => c.Statut, DeliveryInProgressStatuses));
-
-            var update = Builders<Commande>.Update
-                .Set(c => c.Statut, DeliveredStatus)
-                .Set(c => c.DateLivraison, DateTime.Now)
-                .Set(c => c.PaiementEncaisse, paiementEncaisse);
-
-            var result = await _context.Commandes.UpdateOneAsync(filter, update);
-            return result.ModifiedCount > 0;
-        }
-
-        public async Task<bool> MarkLivreurFailedAsync(string commandeId, string livreurId, string noteLivraison)
-        {
-            var filter = Builders<Commande>.Filter.And(
-                Builders<Commande>.Filter.Eq(c => c.Id, commandeId),
-                Builders<Commande>.Filter.Eq(c => c.LivreurId, livreurId),
-                Builders<Commande>.Filter.In(c => c.Statut, DeliveryInProgressStatuses));
-
-            var update = Builders<Commande>.Update
-                .Set(c => c.Statut, FailedDeliveryStatus)
-                .Set(c => c.NoteLivraison, noteLivraison);
-
-            var result = await _context.Commandes.UpdateOneAsync(filter, update);
-            return result.ModifiedCount > 0;
-        }
-
-        public async Task UpdateStatutPaiementAsync(string id, string statutPaiement)
-        {
-            var update = Builders<Commande>.Update.Set(c => c.StatutPaiement, statutPaiement);
-            await _context.Commandes.UpdateOneAsync(c => c.Id == id, update);
+            await _context.Commandes.UpdateOneAsync(c => c.Id == commandeId &&
+                (c.Statut == "Approuvee" || c.Statut == "Confirmee" || c.Statut == "Confirmée" || c.Statut == "EnPreparation"), update);
         }
 
         public async Task DeleteAsync(string id)

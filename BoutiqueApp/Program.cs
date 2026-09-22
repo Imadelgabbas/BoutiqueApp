@@ -39,6 +39,8 @@ builder.Services.AddSingleton<MongoDbContext>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProduitService, ProduitService>();
 builder.Services.AddScoped<ICommandeService, CommandeService>();
+builder.Services.AddScoped<IDeliveryOrderStore, DeliveryOrderStore>();
+builder.Services.AddScoped<ICashDeliveryService, CashDeliveryService>();
 builder.Services.AddScoped<IPaiementService, PaiementService>();
 builder.Services.AddScoped<ILogService, LogService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
@@ -162,12 +164,12 @@ app.UseSession();
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated == true
-        && string.IsNullOrWhiteSpace(context.Session.GetString("UserId")))
+    if (context.User.Identity?.IsAuthenticated == true)
     {
         var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
         {
+            context.Session.Clear();
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         }
         else
@@ -190,6 +192,11 @@ app.Use(async (context, next) =>
         }
     }
 
+    else
+    {
+        context.Session.Remove("UserId");
+        context.Session.Remove("UserRole");
+    }
     await next();
 });
 app.UseRateLimiter();

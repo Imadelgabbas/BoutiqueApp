@@ -5,7 +5,7 @@
     var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
     var assignedCount = commandes.Count;
     var pendingPaymentTotal = commandes
-        .Where(c => c.PaiementEncaisse != true && !string.Equals(c.StatutPaiement, "Paye", StringComparison.OrdinalIgnoreCase))
+        .Where(c => c.Statut != "Annulee" && c.Statut != "Refusee" && c.PaiementEncaisse != true && c.StatutPaiement != "Paye")
         .Sum(c => c.Total);
 
     string GetOrderStatusLabel(string? status) => status switch
@@ -35,7 +35,8 @@
     {
         return string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase)
+            || status == "EnPreparation" || status == "EchecLivraison";
     }
 
     bool CanCompleteDelivery(string? status)
@@ -52,6 +53,11 @@
                 : commande.Total;
     }
 }
+
+<div class="container pt-3"><div class="alert alert-info">
+    Fonds encaissés à remettre :
+    <strong>@commandes.Where(c => c.DateEncaissement != null && c.DateRemiseFonds == null && c.EncaisseParId == Context.Session.GetString("UserId")).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong>
+</div></div>
 
 <style>
     .livreur-page {
@@ -537,7 +543,7 @@
                             </div>
                         }
 
-                        @if (CanStartDelivery(commande.Statut))
+                        @if (CanStartDelivery(commande.Statut) && !commande.RetourStockEnCours && !commande.RetourStockConfirme)
                         {
                             <div class="livreur-actions">
                                 <form asp-action="StartDelivery" method="post" class="livreur-action-form">
@@ -556,14 +562,6 @@
                                 <form asp-action="MarkDelivered" method="post" class="livreur-action-form">
                                     @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@commande.Id" />
-                                    @if (amountToCollect > 0)
-                                    {
-                                        <label class="livreur-check">
-                                            <input type="checkbox" name="paiementEncaisse" value="true" />
-                                            <span>Paiement a la livraison encaisse</span>
-                                        </label>
-                                    }
-                                    <input type="hidden" name="paiementEncaisse" value="false" />
                                     <button type="submit" class="livreur-btn">
                                         <i class="bi bi-check2-circle"></i>
                                         Marquer comme livree
@@ -583,6 +581,20 @@
                                     </button>
                                 </form>
                             </div>
+                        }
+                        <div class="livreur-note">
+                            <strong>@BoutiqueApp.Utilities.DeliveryWorkflow.PaymentLabel(commande)</strong>
+                            @if(commande.DateEncaissement != null)
+                            {
+                                <span>Encaissé : @commande.MontantEncaisse.ToString("N2") DH</span>
+                            }
+                        </div>
+                        @if(commande.Statut == "Livree" && !BoutiqueApp.Utilities.DeliveryWorkflow.HasRecordedPayment(commande))
+                        {
+                            <form asp-action="CollectPayment" method="post" class="livreur-action-form">
+                                <input type="hidden" name="id" value="@commande.Id" />
+                                <button type="submit" class="livreur-btn">J’ai encaissé @commande.Total.ToString("N2") DH</button>
+                            </form>
                         }
                     </article>
                 }

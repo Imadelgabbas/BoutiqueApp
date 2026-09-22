@@ -71,6 +71,12 @@
     };
 }
 
+<div class="container pt-3"><div class="alert alert-info">
+    Nouveaux encaissements chez les clients : <strong>@(((decimal)ViewBag.TotalPaiements).ToString("N2")) DH</strong> ·
+    Fonds à remettre : <strong>@(((decimal)ViewBag.FondsARemettre).ToString("N2")) DH</strong> ·
+    Fonds reçus : <strong>@revenusReels.ToString("N2") DH</strong>.
+    <a asp-controller="Paiement" asp-action="PendingSurPlace">Voir le suivi des fonds</a>
+</div></div>
 <style>
     .az-admin {
         --az-bg: #17100d;

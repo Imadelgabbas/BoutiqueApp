@@ -7,6 +7,7 @@ namespace BoutiqueApp.Controllers
 {
     public class CommandesController : Controller
     {
+        private readonly ICashDeliveryService _cashDelivery;
         private readonly ICommandeService _commandeService;
         private readonly IPanierService _panierService;
         private readonly IUserService _userService;
@@ -23,6 +24,7 @@ namespace BoutiqueApp.Controllers
         private const string DeliveredStatus = "Livree";
 
         public CommandesController(
+            ICashDeliveryService cashDelivery,
             ICommandeService commandeService, 
             IPanierService panierService,
             IUserService userService,
@@ -32,6 +34,7 @@ namespace BoutiqueApp.Controllers
             ISettingsService settingsService,
             INotificationService notificationService)
         {
+            _cashDelivery = cashDelivery;
             _commandeService = commandeService;
             _panierService = panierService;
             _userService = userService;
@@ -206,6 +209,8 @@ namespace BoutiqueApp.Controllers
                 }).ToList(),
                 SousTotal = panier.Total,
                 FraisLivraison = fraisLivraison,
+                MethodePaiement = "SurPlace",
+                StatutPaiement = "NonPaye",
                 Statut = "EnAttente"
             };
             commande.Total = commande.SousTotal + commande.FraisLivraison;
@@ -306,7 +311,7 @@ namespace BoutiqueApp.Controllers
 
             commande.Statut = RejectedStatus;
             commande.Notes = motif ?? "Commande refusÃ©e par l'administrateur";
-            await _commandeService.UpdateAsync(id, commande);
+            await _commandeService.UpdateNotesAsync(id, commande.Notes);
             await CreateOrderStatusNotificationAsync(commande, RejectedStatus);
 
             await _logService.CreateAsync(new Log
@@ -358,61 +363,18 @@ namespace BoutiqueApp.Controllers
 
                 await CreateOrderStatusNotificationAsync(commande, ApprovedStatus);
             }
-            else if (statut == DeliveredStatus)
-            {
-                if (IsPendingStatus(commande.Statut))
-                {
-                    TempData["Error"] = "La commande doit etre approuvee avant d'etre marquee comme livree.";
-                    return RedirectToAction("All");
-                }
-
-                await _commandeService.UpdateStatutAsync(id, statut);
-
-                // Toujours mettre Ã  jour le statut de paiement de la commande Ã  "Paye"
-                // Car si c'est livrÃ©, c'est que le paiement a Ã©tÃ© confirmÃ© (soit en ligne, soit sur place Ã  la livraison)
-                if (commande.StatutPaiement != "Paye")
-                {
-                    await _commandeService.UpdateStatutPaiementAsync(id, "Paye");
-                }
-
-                // Mettre Ã  jour le paiement s'il existe
-                var paiement = await _paiementService.GetByCommandeIdAsync(id);
-                if (paiement != null && !string.IsNullOrEmpty(paiement.Id))
-                {
-                    if (paiement.Statut != "Complete")
-                    {
-                        await _paiementService.UpdateStatutAsync(paiement.Id, "Complete");
-                    }
-                    
-                    // Mettre Ã  jour la date de confirmation du paiement
-                    if (paiement.DateConfirmation == null)
-                    {
-                        paiement.DateConfirmation = DateTime.Now;
-                        await _paiementService.UpdateAsync(paiement.Id, paiement);
-                    }
-                }
-
-                if (!string.Equals(commande.Statut, DeliveredStatus, StringComparison.OrdinalIgnoreCase))
-                {
-                    await CreateOrderStatusNotificationAsync(commande, DeliveredStatus);
-                }
-            }
             else
             {
-                if (ShouldReturnStockOnCancellation(commande.Statut, statut))
+                var action = statut switch
                 {
-                    var stockReturnResult = await ReturnCommandeStockAsync(commande);
-                    if (!stockReturnResult.Success)
-                    {
-                        TempData["Error"] = stockReturnResult.ErrorMessage;
-                        return RedirectToAction("All");
-                    }
-                }
-
-                await _commandeService.UpdateStatutAsync(id, statut);
-                if (!string.Equals(commande.Statut, statut, StringComparison.OrdinalIgnoreCase))
+                    "EnPreparation" => "prepare", "Expediee" => "start",
+                    "Livree" => "deliver", "Annulee" => "cancel", _ => "invalid"
+                };
+                var result = await _cashDelivery.ExecuteAsync(id, HttpContext.Session.GetString("UserId") ?? "", action);
+                if (!result.Success)
                 {
-                    await CreateOrderStatusNotificationAsync(commande, statut);
+                    TempData["Error"] = result.Message;
+                    return RedirectToAction("Details", new { id });
                 }
             }
 
@@ -619,7 +581,11 @@ namespace BoutiqueApp.Controllers
             commande.FraisLivraison = nouveauPrix;
             commande.Total = commande.SousTotal + commande.FraisLivraison;
 
-            await _commandeService.UpdateAsync(id, commande);
+            if (!await _commandeService.TryUpdateDeliveryPriceAsync(id, nouveauPrix))
+            {
+                TempData["Error"] = "Les frais ne peuvent plus être modifiés après le départ en livraison ou un encaissement.";
+                return RedirectToAction("ManageLivraison", new { id });
+            }
 
             await _logService.CreateAsync(new Log
             {
@@ -803,7 +769,7 @@ namespace BoutiqueApp.Controllers
             foreach (var request in stockRequests)
             {
                 var produit = await _produitService.GetByIdAsync(request.ProduitId);
-                if (produit == null)
+                if (produit == null || !produit.Actif)
                 {
                     stockValidationErrors.Add($"Le produit '{request.NomProduit}' est introuvable.");
                     continue;
@@ -925,22 +891,8 @@ namespace BoutiqueApp.Controllers
         {
             return string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(statut, "Confirmée", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(statut, "Confirmee", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static bool ShouldReturnStockOnCancellation(string? currentStatus, string? nextStatus)
-        {
-            return string.Equals(nextStatus, CancelledStatus, StringComparison.OrdinalIgnoreCase)
-                && HasReservedStock(currentStatus);
-        }
-
-        private static bool HasReservedStock(string? statut)
-        {
-            return string.Equals(statut, ApprovedStatus, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(statut, "Payee", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(statut, "EnPreparation", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(statut, "Expediee", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(statut, DeliveredStatus, StringComparison.OrdinalIgnoreCase);
+                || string.Equals(statut, "Confirmee", StringComparison.OrdinalIgnoreCase)
+                || statut == "EnPreparation";
         }
 
         private static string NormalizeOrderValue(string? value)

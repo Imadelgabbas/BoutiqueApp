@@ -15,6 +15,7 @@ namespace BoutiqueApp.Services.Interfaces
         Task DeleteAsync(string id);
         Task UpdateStockAsync(string id, int quantite);
         Task<bool> DecrementVariantStockAsync(string id, string? couleur, string? taille, int quantite);
+        Task<bool> ReturnOrderStockAsync(string id, string? couleur, string? taille, int quantite, string operationId);
         Task<bool> IncrementVariantStockAsync(string id, string? couleur, string? taille, int quantite);
     }
 }

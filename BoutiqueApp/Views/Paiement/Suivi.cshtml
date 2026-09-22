@@ -1,0 +1,57 @@
+@model List<BoutiqueApp.Models.Commande>
+@using BoutiqueApp.Utilities
+@{
+    ViewData["Title"] = "Paiement à la livraison";
+    bool admin = ViewBag.IsAdmin == true;
+    var collected = Model.Where(c => c.DateEncaissement != null).ToList();
+}
+<style>
+    .cod-page { color: #fff4e8; }
+    .cod-page .card { background: #211914; color: #fff4e8; border-color: #8f6c43; }
+    .cod-page .table { --bs-table-bg: #211914; --bs-table-color: #fff4e8; --bs-table-border-color: #73573a; }
+    .cod-page a { color: #eab676; }
+</style>
+<div class="container py-4 cod-page">
+    <h1>Paiement à la livraison</h1>
+    <p>Le client règle sa commande à la réception. La livraison et l’encaissement sont confirmés séparément.</p>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+    @if (admin)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="card card-body"><span>Encaissé chez les clients</span><strong>@collected.Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+            <div class="col-md-4"><div class="card card-body"><span>Fonds à remettre</span><strong>@collected.Where(c => c.DateRemiseFonds == null).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+            <div class="col-md-4"><div class="card card-body"><span>Reçu par l’administrateur</span><strong>@collected.Where(c => c.DateRemiseFonds != null).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+        </div>
+        <p>Les anciens paiements sans détail d’encaissement restent à rapprocher et sont exclus de ces trois totaux.</p>
+    }
+    <div class="table-responsive"><table class="table align-middle">
+        <thead><tr><th>Commande</th><th>Montant</th><th>Livraison</th><th>Paiement</th>@if(admin){<th>Collecté par</th><th>Action</th>}</tr></thead>
+        <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td><a asp-controller="Commandes" asp-action="Details" asp-route-id="@c.Id">@c.NumeroCommande</a></td>
+                <td>@c.Total.ToString("N2") DH</td><td>@c.Statut</td>
+                <td>@(admin ? DeliveryWorkflow.PaymentLabel(c) : DeliveryWorkflow.HasRecordedPayment(c) ? "Paiement enregistré" : "À régler à la livraison")</td>
+                @if(admin)
+                {
+                    <td>@c.EncaisseParNom</td><td>
+                    @if(c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c))
+                    {
+                        <form asp-action="Collect" method="post"><input type="hidden" name="id" value="@c.Id" />
+                            <button class="btn btn-outline-primary" type="submit">J’ai encaissé @c.Total.ToString("N2") DH</button></form>
+                    }
+                    @if(c.DateEncaissement != null && c.DateRemiseFonds == null)
+                    {
+                        <form asp-action="Remit" method="post"><input type="hidden" name="id" value="@c.Id" />
+                            <button class="btn btn-success" type="submit">J’ai reçu les @c.MontantEncaisse.ToString("N2") DH</button></form>
+                    }
+                    </td>
+                }
+            </tr>
+        }
+        @if(Model.Count == 0){<tr><td colspan="6">Aucune commande à afficher.</td></tr>}
+        </tbody>
+    </table></div>
+</div>

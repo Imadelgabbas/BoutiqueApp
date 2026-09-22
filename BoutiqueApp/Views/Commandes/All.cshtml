@@ -8,7 +8,8 @@
     bool IsAssignableToLivreur(string? status) =>
         string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
         || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase);
+        || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase)
+        || status == "EnPreparation";
 
     string GetOrderStatusLabel(string status) => status switch
     {

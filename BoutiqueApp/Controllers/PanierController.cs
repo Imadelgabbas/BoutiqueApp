@@ -48,7 +48,7 @@ namespace BoutiqueApp.Controllers
             }
 
             var produit = await _produitService.GetByIdAsync(produitId);
-            if (produit == null)
+            if (produit == null || !produit.Actif)
             {
                 return NotFound();
             }
@@ -157,7 +157,7 @@ namespace BoutiqueApp.Controllers
             if (quantite > 0)
             {
                 var produit = await _produitService.GetByIdAsync(produitId);
-                if (produit == null)
+                if (produit == null || !produit.Actif)
                 {
                     TempData["Error"] = "Ce produit n'est plus disponible.";
                     return RedirectToAction("Index");

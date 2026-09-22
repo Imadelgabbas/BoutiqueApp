@@ -5,7 +5,7 @@
     var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
     var commandesEnAttente = commandes.Count(c => c.Statut == "EnAttente");
     var commandesLivrees = commandes.Count(c => c.Statut == "Livree");
-    var paiementsEnAttente = commandes.Count(c => c.StatutPaiement == "EnAttente");
+    var paiementsEnAttente = commandes.Count(c => c.StatutPaiement != "Paye" && c.Statut != "Annulee" && c.Statut != "Refusee");
 
     string GetOrderStatusLabel(string status) => status switch
     {
@@ -698,13 +698,7 @@
                                                     <i class="bi bi-eye"></i>
                                                     D&eacute;tails
                                                 </a>
-                                                @if (commande.Statut == "Approuvee" && commande.StatutPaiement == "EnAttente")
-                                                {
-                                                    <a href="/Commandes/ChoosePayment/@commande.Id" class="mc-btn-pay">
-                                                        <i class="bi bi-credit-card"></i>
-                                                        Payer
-                                                    </a>
-                                                }
+
                                             </div>
                                         </td>
                                     </tr>
