@@ -805,10 +805,9 @@
                                         <label class="form-label cd-form-label">Changer le statut</label>
                                         <select name="statut" class="form-select cd-form-select mb-2">
                                             <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation" ? "selected" : null)">En preparation</option>
-                                            <option value="Expediee" selected="@(Model.Statut == "Expediee" ? "selected" : null)">Expediee</option>
-                                            <option value="Livree" selected="@(Model.Statut == "Livree" ? "selected" : null)">Livree</option>
                                             <option value="Annulee" selected="@(Model.Statut == "Annulee" ? "selected" : null)">Annulee</option>
                                         </select>
+                                        <div class="small text-muted mb-2">Le départ et la livraison sont confirmés par le livreur assigné.</div>
                                         <button type="submit" class="cd-btn w-100">
                                             <i class="bi bi-arrow-repeat"></i> Mettre a jour
                                         </button>

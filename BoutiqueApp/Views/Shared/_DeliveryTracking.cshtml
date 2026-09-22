@@ -20,7 +20,12 @@
         @foreach(var e in Model.HistoriqueLivraison.OrderByDescending(e => e.DateUtc))
         {
             var label = e.Action switch { "collect" => "Encaissement", "remit" => "Fonds reçus", "deliver" => "Livraison confirmée", "start" => "Départ en livraison", "fail" => "Échec de livraison", "cancel" => "Annulation", "return" => "Retour physique confirmé", "returned" => "Remise en stock terminée", "prepare" => "Préparation", _ => e.Action };
-            <li>@e.DateUtc.ToString("dd/MM/yyyy HH:mm") UTC — @label — @e.ActorName @e.Note</li>
+            var actorRole = string.IsNullOrWhiteSpace(e.ActorRole) ? "rôle non enregistré" : e.ActorRole;
+            <li>
+                @e.DateUtc.ToString("dd/MM/yyyy HH:mm") UTC — @label — @e.ActorName (@actorRole)
+                @if (e.IsExceptional) { <strong>— Opération exceptionnelle</strong> }
+                @if (!string.IsNullOrWhiteSpace(e.Note)) { <span>— @e.Note</span> }
+            </li>
         }
         </ul>
     }

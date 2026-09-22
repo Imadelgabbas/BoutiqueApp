@@ -35,6 +35,31 @@ namespace BoutiqueApp.Utilities
             return IsAdmin(role) || IsSuperAdmin(role);
         }
 
+        public static bool CanSuperviseOrders(string? role)
+        {
+            return CanAccessAdmin(role);
+        }
+
+        public static bool CanOperateAssignedDelivery(string? role, string? actorId, BoutiqueApp.Models.Commande? commande)
+        {
+            return IsLivreur(role)
+                && !string.IsNullOrWhiteSpace(actorId)
+                && commande != null
+                && string.Equals(commande.LivreurId, actorId, StringComparison.Ordinal);
+        }
+
+        public static bool CanRecordDeliveredPayment(string? role, string? actorId, BoutiqueApp.Models.Commande? commande)
+        {
+            return CanOperateAssignedDelivery(role, actorId, commande) || CanSuperviseOrders(role);
+        }
+
+        public static bool IsExceptionalOrderOperation(string? role, string? actorId, BoutiqueApp.Models.Commande? commande, string? action)
+        {
+            return string.Equals(action, "collect", StringComparison.OrdinalIgnoreCase)
+                && CanSuperviseOrders(role)
+                && !CanOperateAssignedDelivery(role, actorId, commande);
+        }
+
         public static string NormalizeRoleForStorage(string? role)
         {
             if (IsSuperAdmin(role))

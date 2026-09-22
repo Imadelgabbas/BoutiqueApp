@@ -36,7 +36,8 @@ public class CashDeliveryService(IDeliveryOrderStore orders, IUserService users,
             finished.RetourStockEnCours = false;
             finished.Statut = "Annulee";
             finished.HistoriqueLivraison.Add(new DeliveryEvent { DateUtc = DateTime.UtcNow, Action = "returned", ActorId = actor.Id!,
-                ActorName = $"{actor.Prenom} {actor.Nom}".Trim(), Note = "Articles reçus et stock remis à disposition." });
+                ActorName = $"{actor.Prenom} {actor.Nom}".Trim(), ActorRole = RolePermissions.NormalizeRoleForStorage(actor.Role),
+                Note = "Articles reçus et stock remis à disposition." });
             if (!await orders.SaveAsync(current, finished)) return new(false, "Actualisez la page pour vérifier la fin du retour.");
         }
         return new(true, action switch {

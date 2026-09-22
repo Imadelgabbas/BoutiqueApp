@@ -52,13 +52,22 @@ public class PaiementController(ICommandeService commandes, IPaiementService pai
     [HttpPost, ValidateAntiForgeryToken]
     public IActionResult ConfirmSurPlace() => NotFound();
     [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> Collect(string id) => Execute(id, "collect");
-    [HttpPost, ValidateAntiForgeryToken]
-    public Task<IActionResult> Remit(string id) => Execute(id, "remit");
-    private async Task<IActionResult> Execute(string id, string action)
+    public async Task<IActionResult> Collect(string id, string? motif)
     {
         if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole"))) return Forbid();
-        var result = await delivery.ExecuteAsync(id, HttpContext.Session.GetString("UserId") ?? "", action);
+        if (string.IsNullOrWhiteSpace(motif))
+        {
+            TempData["Error"] = "Indiquez le motif de cet encaissement administratif exceptionnel.";
+            return RedirectToAction("PendingSurPlace");
+        }
+        return await Execute(id, "collect", motif.Trim());
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public Task<IActionResult> Remit(string id) => Execute(id, "remit");
+    private async Task<IActionResult> Execute(string id, string action, string? note = null)
+    {
+        if (!RolePermissions.CanAccessAdmin(HttpContext.Session.GetString("UserRole"))) return Forbid();
+        var result = await delivery.ExecuteAsync(id, HttpContext.Session.GetString("UserId") ?? "", action, note);
         TempData[result.Success ? "Success" : "Error"] = result.Message;
         return RedirectToAction("PendingSurPlace");
     }

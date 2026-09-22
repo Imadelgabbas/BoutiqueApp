@@ -1044,17 +1044,9 @@
                     </div>
                     <div class="dl-card-body">
                         <p class="dl-note">
-                            Cliquez sur le bouton ci-dessous pour confirmer que cette commande a ete remise
-                            a la cliente et marquer officiellement la livraison comme terminee.
+                            La confirmation de livraison est effectuée par le livreur assigné depuis son espace.
+                            Les administrateurs et SuperAdmins conservent ici la supervision de la commande.
                         </p>
-                        <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="statut" value="Livree" />
-                            <button type="submit" class="dl-btn w-100">
-                                <i class="bi bi-truck"></i>
-                                Confirmer la livraison
-                            </button>
-                        </form>
                     </div>
                 </div>
             </div>

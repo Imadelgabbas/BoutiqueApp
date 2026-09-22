@@ -367,9 +367,13 @@ namespace BoutiqueApp.Controllers
             {
                 var action = statut switch
                 {
-                    "EnPreparation" => "prepare", "Expediee" => "start",
-                    "Livree" => "deliver", "Annulee" => "cancel", _ => "invalid"
+                    "EnPreparation" => "prepare", "Annulee" => "cancel", _ => "invalid"
                 };
+                if (action == "invalid")
+                {
+                    TempData["Error"] = "Le départ et la livraison doivent être confirmés par le livreur assigné.";
+                    return RedirectToAction("Details", new { id });
+                }
                 var result = await _cashDelivery.ExecuteAsync(id, HttpContext.Session.GetString("UserId") ?? "", action);
                 if (!result.Success)
                 {

@@ -40,7 +40,8 @@
                     @if(c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c))
                     {
                         <form asp-action="Collect" method="post"><input type="hidden" name="id" value="@c.Id" />
-                            <button class="btn btn-outline-primary" type="submit">J’ai encaissé @c.Total.ToString("N2") DH</button></form>
+                            <input class="form-control form-control-sm mb-2" name="motif" maxlength="1000" required placeholder="Motif de l’encaissement exceptionnel" />
+                            <button class="btn btn-outline-primary" type="submit">Enregistrer l’encaissement exceptionnel</button></form>
                     }
                     @if(c.DateEncaissement != null && c.DateRemiseFonds == null)
                     {
