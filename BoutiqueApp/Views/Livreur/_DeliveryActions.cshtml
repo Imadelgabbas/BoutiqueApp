@@ -1,0 +1,77 @@
+@model BoutiqueApp.Models.Commande
+@using BoutiqueApp.Models
+@using BoutiqueApp.Utilities
+@{
+    var actor = new User
+    {
+        Id = Context.Session.GetString("UserId") ?? string.Empty,
+        Role = Context.Session.GetString("UserRole") ?? RolePermissions.UserRole,
+        Actif = true
+    };
+    var canStart = DeliveryWorkflow.CanApply(Model, actor, "start");
+    var canDeliver = DeliveryWorkflow.CanApply(Model, actor, "deliver");
+    var canFail = DeliveryWorkflow.CanApply(Model, actor, "fail", "Motif requis");
+    var canCollect = DeliveryWorkflow.CanApply(Model, actor, "collect");
+}
+
+@if (canStart)
+{
+    <div class="livreur-actions">
+        <form asp-action="StartDelivery" method="post" class="livreur-action-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <button type="submit" class="livreur-btn">
+                <i class="bi bi-play-fill"></i>
+                Demarrer livraison
+            </button>
+        </form>
+    </div>
+}
+else if (canDeliver || canFail)
+{
+    <div class="livreur-actions">
+        @if (canDeliver)
+        {
+            <form asp-action="MarkDelivered" method="post" class="livreur-action-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <button type="submit" class="livreur-btn">
+                    <i class="bi bi-check2-circle"></i>
+                    Marquer comme livree
+                </button>
+            </form>
+        }
+        @if (canFail)
+        {
+            <form asp-action="MarkFailed" method="post" class="livreur-action-form">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <div class="livreur-failure">
+                    <label class="livreur-failure-label" for="note-@Model.Id">Note d'echec obligatoire</label>
+                    <textarea id="note-@Model.Id" name="noteLivraison" class="livreur-textarea" required minlength="3" placeholder="Ex: client absent, adresse introuvable..."></textarea>
+                </div>
+                <button type="submit" class="livreur-btn livreur-btn-danger">
+                    <i class="bi bi-x-circle"></i>
+                    Echec livraison
+                </button>
+            </form>
+        }
+    </div>
+}
+
+<div class="livreur-note">
+    <strong>@DeliveryWorkflow.PaymentLabel(Model)</strong>
+    @if (Model.DateEncaissement != null)
+    {
+        <span>Encaissé : @Model.MontantEncaisse.ToString("N2") DH</span>
+    }
+</div>
+
+@if (canCollect)
+{
+    <form asp-action="CollectPayment" method="post" class="livreur-action-form">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" />
+        <button type="submit" class="livreur-btn">J’ai encaissé @Model.Total.ToString("N2") DH</button>
+    </form>
+}

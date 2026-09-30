@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
+using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
 using BoutiqueApp.Utilities;
 
@@ -184,10 +185,7 @@ namespace BoutiqueApp.Controllers
                 return View("~/Views/Panier/Checkout.cshtml", model);
             }
 
-            var fraisLivraison = panier.Total >= settings.MontantMinLivraisonGratuite 
-                ? 0 
-                : settings.FraisLivraisonDefault;
-
+            var pricing = CartPricingCalculator.Calculate(panier, settings);
             var commande = new Commande
             {
                 UserId = userId,
@@ -207,13 +205,11 @@ namespace BoutiqueApp.Controllers
                     Taille = i.Taille,
                     Couleur = i.Couleur
                 }).ToList(),
-                SousTotal = panier.Total,
-                FraisLivraison = fraisLivraison,
                 MethodePaiement = "SurPlace",
                 StatutPaiement = "NonPaye",
                 Statut = "EnAttente"
             };
-            commande.Total = commande.SousTotal + commande.FraisLivraison;
+            pricing.ApplyTo(commande);
 
             await _commandeService.CreateAsync(commande);
             await _panierService.ClearAsync(userId);
@@ -443,19 +439,50 @@ namespace BoutiqueApp.Controllers
                 livreurNom = livreur.Email;
             }
 
-            await _commandeService.AssignLivreurAsync(id, livreur.Id!, livreurNom);
+            if (string.Equals(commande.LivreurId, livreur.Id, StringComparison.Ordinal))
+            {
+                TempData["Success"] = $"Commande {commande.NumeroCommande} deja assignee a {livreurNom}.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            var assignmentSaved = await _commandeService.AssignLivreurAsync(commande, livreur.Id!, livreurNom);
+
+            var commandeAssignee = await _commandeService.GetByIdAsync(id);
+            if (!assignmentSaved
+                && commandeAssignee != null
+                && string.Equals(commandeAssignee.LivreurId, livreur.Id, StringComparison.Ordinal))
+            {
+                TempData["Success"] = $"Commande {commandeAssignee.NumeroCommande} deja assignee a {livreurNom}.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            if (!assignmentSaved
+                || commandeAssignee == null
+                || !string.Equals(commandeAssignee.LivreurId, livreur.Id, StringComparison.Ordinal))
+            {
+                TempData["Error"] = "La commande a change. Actualisez la page avant de reessayer.";
+                return RedirectAfterLivreurAssignment(id, returnTo);
+            }
+
+            var assignmentTicks = commandeAssignee.DateAssignationLivreur?.Ticks ?? DateTime.UtcNow.Ticks;
+            await CreateNotificationSafelyAsync(() => _notificationService.CreateForUserOnceAsync(
+                livreur.Id!,
+                $"commande:{id}:assignation:{assignmentTicks}",
+                "Nouvelle livraison assignée",
+                $"La commande {commandeAssignee.NumeroCommande} vous a été assignée.",
+                commandeAssignee));
 
             await _logService.CreateAsync(new Log
             {
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Assignation livreur commande",
-                Description = $"Commande {commande.NumeroCommande} assignee a {livreurNom}",
+                Description = $"Commande {commandeAssignee.NumeroCommande} assignee a {livreurNom}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} assignee a {livreurNom}.";
+            TempData["Success"] = $"Commande {commandeAssignee.NumeroCommande} assignee a {livreurNom}.";
             return RedirectAfterLivreurAssignment(id, returnTo);
         }
 
@@ -917,10 +944,7 @@ namespace BoutiqueApp.Controllers
             var resolvedSettings = settings ?? new Settings();
 
             model.Panier = panier;
-            model.FraisLivraison = panier.Total >= resolvedSettings.MontantMinLivraisonGratuite
-                ? 0m
-                : resolvedSettings.FraisLivraisonDefault;
-            model.MontantMinLivraisonGratuite = resolvedSettings.MontantMinLivraisonGratuite;
+            model.Pricing = CartPricingCalculator.Calculate(panier, resolvedSettings);
 
             if (prefillProfileValues
                 && string.IsNullOrWhiteSpace(model.Telephone)

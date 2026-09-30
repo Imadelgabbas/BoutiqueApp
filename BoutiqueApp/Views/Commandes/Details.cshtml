@@ -4,6 +4,14 @@
 
     var livreurs = ViewBag.Livreurs as List<BoutiqueApp.Models.User> ?? new List<BoutiqueApp.Models.User>();
     var canAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+    var adminActor = new BoutiqueApp.Models.User
+    {
+        Id = Context.Session.GetString("UserId"),
+        Role = Context.Session.GetString("UserRole") ?? string.Empty,
+        Actif = true
+    };
+    var canPrepare = canAccessAdmin && BoutiqueApp.Utilities.DeliveryWorkflow.CanApply(Model, adminActor, "prepare");
+    var canCancel = canAccessAdmin && BoutiqueApp.Utilities.DeliveryWorkflow.CanApply(Model, adminActor, "cancel");
 
     bool IsAssignableToLivreur(string? status) =>
         string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
@@ -798,20 +806,29 @@
                                         </button>
                                     </form>
                                 }
-                                else
+                                else if (canPrepare || canCancel)
                                 {
                                     <form asp-action="UpdateStatus" asp-route-id="@Model.Id" method="post">
                                         @Html.AntiForgeryToken()
                                         <label class="form-label cd-form-label">Changer le statut</label>
                                         <select name="statut" class="form-select cd-form-select mb-2">
-                                            <option value="EnPreparation" selected="@(Model.Statut == "EnPreparation" ? "selected" : null)">En preparation</option>
-                                            <option value="Annulee" selected="@(Model.Statut == "Annulee" ? "selected" : null)">Annulee</option>
+                                            @if (canPrepare)
+                                            {
+                                                <option value="EnPreparation">En preparation</option>
+                                            }
+                                            @if (canCancel)
+                                            {
+                                                <option value="Annulee">Annulee</option>
+                                            }
                                         </select>
                                         <div class="small text-muted mb-2">Le départ et la livraison sont confirmés par le livreur assigné.</div>
                                         <button type="submit" class="cd-btn w-100">
                                             <i class="bi bi-arrow-repeat"></i> Mettre a jour
                                         </button>
                                     </form>
+                                }
+                                @if (Model.Statut != "EnAttente")
+                                {
                                     @if (IsAssignableToLivreur(Model.Statut))
                                     {
                                         @if (livreurs.Any())

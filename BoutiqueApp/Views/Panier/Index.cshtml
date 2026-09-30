@@ -1,13 +1,13 @@
-@model BoutiqueApp.Models.Panier
+@model BoutiqueApp.Models.PanierViewModel
 
 @{
     ViewData["Title"] = "Mon Panier";
-    var panierItems = Model?.Items ?? new List<BoutiqueApp.Models.PanierItem>();
+    var panierItems = Model?.Panier.Items ?? new List<BoutiqueApp.Models.PanierItem>();
     var itemCount = panierItems.Sum(item => Math.Max(0, item.Quantite));
-    var sousTotal = panierItems.Sum(item => item.SousTotal);
-    var fraisLivraison = sousTotal >= 500m ? 0m : 50m;
-    var total = sousTotal + fraisLivraison;
-    var montantRestantLivraison = Math.Max(0m, 500m - sousTotal);
+    var sousTotal = Model?.Pricing.SousTotal ?? 0m;
+    var fraisLivraison = Model?.Pricing.FraisLivraison ?? 0m;
+    var total = Model?.Pricing.Total ?? 0m;
+    var montantRestantLivraison = Model?.Pricing.MontantRestantLivraison ?? 0m;
 }
 
 <style>

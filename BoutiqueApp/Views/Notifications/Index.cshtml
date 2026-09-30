@@ -3,6 +3,7 @@
 @{
     ViewData["Title"] = "Notifications";
     var isAdminNotifications = ViewBag.IsAdminNotifications is bool value && value;
+    var isLivreurNotifications = BoutiqueApp.Utilities.RolePermissions.IsLivreur(Context.Session.GetString("UserRole"));
     var unreadCount = Model.Count(n => !n.Lu);
 }
 
@@ -194,7 +195,7 @@
             <div>
                 <span class="notifications-kicker">
                     <i class="bi bi-bell"></i>
-                    @(isAdminNotifications ? "Notifications admin" : "Notifications client")
+                    @(isAdminNotifications ? "Notifications admin" : isLivreurNotifications ? "Notifications livreur" : "Notifications client")
                 </span>
                 <h1 class="notifications-title">Notifications</h1>
                 <p class="notifications-subtitle">
@@ -237,7 +238,7 @@
                                 }
                                 @if (!string.IsNullOrWhiteSpace(notification.CommandeId))
                                 {
-                                    <a class="notification-order-link" asp-controller="Commandes" asp-action="Details" asp-route-id="@notification.CommandeId">
+                                    <a class="notification-order-link" href="@BoutiqueApp.Utilities.NotificationRoutes.OrderDetails(Context.Session.GetString("UserRole"), notification.CommandeId)">
                                         <i class="bi bi-box-seam"></i>
                                         Voir la commande
                                     </a>

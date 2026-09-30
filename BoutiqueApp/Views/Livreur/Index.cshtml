@@ -4,9 +4,7 @@
 
     var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
     var assignedCount = commandes.Count;
-    var pendingPaymentTotal = commandes
-        .Where(c => c.Statut != "Annulee" && c.Statut != "Refusee" && c.PaiementEncaisse != true && c.StatutPaiement != "Paye")
-        .Sum(c => c.Total);
+    var pendingPaymentTotal = commandes.Sum(BoutiqueApp.Utilities.DeliveryWorkflow.AmountToCollect);
 
     string GetOrderStatusLabel(string? status) => status switch
     {
@@ -31,27 +29,9 @@
         _ => "ld-status-muted"
     };
 
-    bool CanStartDelivery(string? status)
-    {
-        return string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(status, "Confirmée", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(status, "Confirmee", StringComparison.OrdinalIgnoreCase)
-            || status == "EnPreparation" || status == "EchecLivraison";
-    }
-
-    bool CanCompleteDelivery(string? status)
-    {
-        return string.Equals(status, "Expediee", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(status, "LivraisonEnCours", StringComparison.OrdinalIgnoreCase);
-    }
 
     decimal GetAmountToCollect(BoutiqueApp.Models.Commande commande)
-    {
-        return commande.PaiementEncaisse == true
-            || string.Equals(commande.StatutPaiement, "Paye", StringComparison.OrdinalIgnoreCase)
-                ? 0m
-                : commande.Total;
-    }
+        => BoutiqueApp.Utilities.DeliveryWorkflow.AmountToCollect(commande);
 }
 
 <div class="container pt-3"><div class="alert alert-info">
@@ -543,59 +523,7 @@
                             </div>
                         }
 
-                        @if (CanStartDelivery(commande.Statut) && !commande.RetourStockEnCours && !commande.RetourStockConfirme)
-                        {
-                            <div class="livreur-actions">
-                                <form asp-action="StartDelivery" method="post" class="livreur-action-form">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@commande.Id" />
-                                    <button type="submit" class="livreur-btn">
-                                        <i class="bi bi-play-fill"></i>
-                                        Demarrer livraison
-                                    </button>
-                                </form>
-                            </div>
-                        }
-                        else if (CanCompleteDelivery(commande.Statut))
-                        {
-                            <div class="livreur-actions">
-                                <form asp-action="MarkDelivered" method="post" class="livreur-action-form">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@commande.Id" />
-                                    <button type="submit" class="livreur-btn">
-                                        <i class="bi bi-check2-circle"></i>
-                                        Marquer comme livree
-                                    </button>
-                                </form>
-
-                                <form asp-action="MarkFailed" method="post" class="livreur-action-form">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="id" value="@commande.Id" />
-                                    <div class="livreur-failure">
-                                        <label class="livreur-failure-label" for="note-@commande.Id">Note d'echec obligatoire</label>
-                                        <textarea id="note-@commande.Id" name="noteLivraison" class="livreur-textarea" required minlength="3" placeholder="Ex: client absent, adresse introuvable..."></textarea>
-                                    </div>
-                                    <button type="submit" class="livreur-btn livreur-btn-danger">
-                                        <i class="bi bi-x-circle"></i>
-                                        Echec livraison
-                                    </button>
-                                </form>
-                            </div>
-                        }
-                        <div class="livreur-note">
-                            <strong>@BoutiqueApp.Utilities.DeliveryWorkflow.PaymentLabel(commande)</strong>
-                            @if(commande.DateEncaissement != null)
-                            {
-                                <span>Encaissé : @commande.MontantEncaisse.ToString("N2") DH</span>
-                            }
-                        </div>
-                        @if(commande.Statut == "Livree" && !BoutiqueApp.Utilities.DeliveryWorkflow.HasRecordedPayment(commande))
-                        {
-                            <form asp-action="CollectPayment" method="post" class="livreur-action-form">
-                                <input type="hidden" name="id" value="@commande.Id" />
-                                <button type="submit" class="livreur-btn">J’ai encaissé @commande.Total.ToString("N2") DH</button>
-                            </form>
-                        }
+                        <partial name="_DeliveryActions" model="commande" />
                     </article>
                 }
             </div>

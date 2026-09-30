@@ -32,15 +32,18 @@ namespace BoutiqueApp.Models
         [Display(Name = "Notes / Instructions de livraison")]
         public string? Notes { get; set; }
 
-        public decimal FraisLivraison { get; set; }
+        [ValidateNever]
+        public CartPricing Pricing { get; set; } = new();
 
-        public decimal MontantMinLivraisonGratuite { get; set; }
+        public decimal FraisLivraison => Pricing.FraisLivraison;
 
-        public decimal SousTotal => Panier?.Total ?? 0m;
+        public decimal MontantMinLivraisonGratuite => Pricing.MontantMinLivraisonGratuite;
 
-        public decimal Total => SousTotal + FraisLivraison;
+        public decimal SousTotal => Pricing.SousTotal;
 
-        public decimal MontantRestantLivraison => Math.Max(0m, MontantMinLivraisonGratuite - SousTotal);
+        public decimal Total => Pricing.Total;
+
+        public decimal MontantRestantLivraison => Pricing.MontantRestantLivraison;
 
         public int NombreArticles => Panier?.Items?.Sum(item => Math.Max(0, item.Quantite)) ?? 0;
     }

@@ -81,15 +81,22 @@ namespace BoutiqueApp.Services
             return result.ModifiedCount > 0;
         }
 
-        public async Task AssignLivreurAsync(string commandeId, string livreurId, string livreurNom)
+        public async Task<bool> AssignLivreurAsync(Commande commande, string livreurId, string livreurNom)
         {
+            var filter = DeliveryOrderStore.MatchOriginal(commande)
+                & Builders<Commande>.Filter.Ne(c => c.LivreurId, livreurId)
+                & Builders<Commande>.Filter.In(c => c.Statut, new[]
+                {
+                    "Approuvee", "Confirmee", "Confirmée", "EnPreparation"
+                });
             var update = Builders<Commande>.Update
                 .Set(c => c.LivreurId, livreurId)
                 .Set(c => c.LivreurNom, livreurNom)
-                .Set(c => c.DateAssignationLivreur, DateTime.Now);
+                .Set(c => c.DateAssignationLivreur, DateTime.UtcNow)
+                .Inc(c => c.VersionSuivi, 1);
 
-            await _context.Commandes.UpdateOneAsync(c => c.Id == commandeId &&
-                (c.Statut == "Approuvee" || c.Statut == "Confirmee" || c.Statut == "Confirmée" || c.Statut == "EnPreparation"), update);
+            var result = await _context.Commandes.UpdateOneAsync(filter, update);
+            return result.ModifiedCount == 1;
         }
 
         public async Task DeleteAsync(string id)

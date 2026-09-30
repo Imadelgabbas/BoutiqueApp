@@ -14,7 +14,7 @@ namespace BoutiqueApp.Services.Interfaces
         Task<bool> TryUpdateDeliveryPriceAsync(string id, decimal price);
         Task UpdateStatutAsync(string id, string statut);
         Task<bool> TryUpdateStatutAsync(string id, string expectedStatut, string statut);
-        Task AssignLivreurAsync(string commandeId, string livreurId, string livreurNom);
+        Task<bool> AssignLivreurAsync(Commande commande, string livreurId, string livreurNom);
         Task DeleteAsync(string id);
         Task<string> GenerateNumeroCommandeAsync();
     }

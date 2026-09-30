@@ -6,6 +6,7 @@ using BoutiqueApp.Services.Interfaces;
 using BoutiqueApp.Utilities;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Driver;
@@ -26,30 +27,100 @@ var products = Stub.Make<IProduitService>((m,a) => {
     if (appliedStock.Add((string)a![4]!)) returnedQuantity += (int)a[3]!;
     return Task.FromResult(true);
 });
+var notifications = new RecordingNotifications();
 Commande Fresh(string state = "Expediee") => new() { Id = orderId, UserId = otherId, LivreurId = courierId, Statut = state, Total = 300m, SousTotal = 280m, FraisLivraison = 20m, StatutPaiement = "NonPaye", Items = new() {
     new() { ProduitId = "555555555555555555555555", Quantite = 2 }, new() { ProduitId = "666666666666666666666666", Quantite = 1 } } };
 void Check(string name, bool condition) { if (!condition) throw new Exception("FAIL: " + name); passed++; Console.WriteLine("PASS: " + name); }
+
+var pricingCart = new Panier
+{
+    Items =
+    [
+        new PanierItem { ProduitId = "product-1", NomProduit = "Produit test", Prix = 125m, Quantite = 2 }
+    ]
+};
+var paidDeliverySettings = new Settings
+{
+    FraisLivraisonDefault = 50m,
+    MontantMinLivraisonGratuite = 500m
+};
+var paidDeliveryPricing = CartPricingCalculator.Calculate(pricingCart, paidDeliverySettings);
+Check("Cart pricing calculates the subtotal once", paidDeliveryPricing.SousTotal == 250m);
+Check("Cart pricing applies configured delivery fees", paidDeliveryPricing.FraisLivraison == 50m);
+Check("Cart pricing exposes the persisted order total", paidDeliveryPricing.Total == 300m);
+Check("Cart pricing exposes the remaining free-delivery amount", paidDeliveryPricing.MontantRestantLivraison == 250m);
+var checkoutPricing = new CheckoutViewModel { Panier = pricingCart, Pricing = paidDeliveryPricing };
+Check("Checkout reads the shared cart pricing", checkoutPricing.SousTotal == 250m && checkoutPricing.FraisLivraison == 50m && checkoutPricing.Total == 300m);
+var pricedOrder = new Commande();
+paidDeliveryPricing.ApplyTo(pricedOrder);
+Check("Saved order receives the shared cart pricing",
+    pricedOrder.SousTotal == checkoutPricing.SousTotal
+    && pricedOrder.FraisLivraison == checkoutPricing.FraisLivraison
+    && pricedOrder.Total == checkoutPricing.Total);
+
+var freeDeliverySettings = new Settings
+{
+    FraisLivraisonDefault = 50m,
+    MontantMinLivraisonGratuite = 0m
+};
+var freeDeliveryPricing = CartPricingCalculator.Calculate(pricingCart, freeDeliverySettings);
+Check("Cart pricing honors free delivery settings", freeDeliveryPricing.FraisLivraison == 0m);
+Check("Cart, checkout and order total stay aligned", freeDeliveryPricing.Total == 250m && freeDeliveryPricing.SousTotal + freeDeliveryPricing.FraisLivraison == freeDeliveryPricing.Total);
+
+var failedCollection = Fresh("EchecLivraison");
+var cancelledCollection = Fresh("Annulee");
+var activeCollection = Fresh("Expediee");
+Check("Failed delivery amount to collect is zero", DeliveryWorkflow.AmountToCollect(failedCollection) == 0m && DeliveryWorkflow.PaymentLabel(failedCollection) == "Aucun encaissement requis");
+Check("Cancelled order amount to collect is zero", DeliveryWorkflow.AmountToCollect(cancelledCollection) == 0m && DeliveryWorkflow.PaymentLabel(cancelledCollection) == "Aucun encaissement requis");
+Check("Courier dashboard collection total excludes failed and cancelled orders", new[] { failedCollection, cancelledCollection, activeCollection }.Sum(DeliveryWorkflow.AmountToCollect) == activeCollection.Total);
+Check("Courier notification links to courier details", NotificationRoutes.OrderDetails("Livreur", orderId) == $"/Livreur/Details/{orderId}");
+Check("Client notification keeps client order details", NotificationRoutes.OrderDetails("User", orderId) == $"/Commandes/Details/{orderId}");
+
 var store = new MemoryStore(Fresh());
-var service = new CashDeliveryService(store, users, products);
+var service = new CashDeliveryService(store, users, products, notifications);
 var managedCourier = new User { Id = courierId, Role = "Livreur" };
 var managedAdmin = new User { Id = adminId, Role = "Admin" };
 Check("Existing Admin user-management permission is preserved", RolePermissions.CanEditManagedUser("Admin", otherId, managedCourier));
 Check("Admin still cannot manage another Admin", !RolePermissions.CanEditManagedUser("Admin", otherId, managedAdmin));
 Check("SuperAdmin still supervises Admin accounts", RolePermissions.CanEditManagedUser("SuperAdmin", superAdminId, managedAdmin));
 Check("No role can create another SuperAdmin through role change", !RolePermissions.CanChangeManagedRole("SuperAdmin", superAdminId, managedCourier, "SuperAdmin"));
+var approvedForAdmin = Fresh("Approuvee");
+Check("Admin UI allows preparation when workflow allows it", DeliveryWorkflow.CanApply(approvedForAdmin, admin, "prepare"));
+Check("Admin UI allows cancellation when workflow allows it", DeliveryWorkflow.CanApply(approvedForAdmin, admin, "cancel"));
+var preparingForAdmin = Fresh("EnPreparation");
+Check("Admin UI hides repeated preparation", !DeliveryWorkflow.CanApply(preparingForAdmin, admin, "prepare"));
+Check("Admin UI keeps cancellation while allowed", DeliveryWorkflow.CanApply(preparingForAdmin, admin, "cancel"));
+var deliveredForAdmin = Fresh("Livree");
+Check("Admin UI hides status actions for delivered orders",
+    !DeliveryWorkflow.CanApply(deliveredForAdmin, admin, "prepare")
+    && !DeliveryWorkflow.CanApply(deliveredForAdmin, admin, "cancel"));
+var cancelledForAdmin = Fresh("Annulee");
+Check("SuperAdmin UI hides status actions for cancelled orders",
+    !DeliveryWorkflow.CanApply(cancelledForAdmin, superAdmin, "prepare")
+    && !DeliveryWorkflow.CanApply(cancelledForAdmin, superAdmin, "cancel"));
+var refusedForAdmin = Fresh("Refusee");
+Check("Admin UI hides status actions for refused orders",
+    !DeliveryWorkflow.CanApply(refusedForAdmin, admin, "prepare")
+    && !DeliveryWorkflow.CanApply(refusedForAdmin, admin, "cancel"));
 Check("Admin cannot bypass delivery confirmation", !(await service.ExecuteAsync(orderId, adminId, "deliver")).Success);
 Check("SuperAdmin cannot bypass delivery confirmation", !(await service.ExecuteAsync(orderId, superAdminId, "deliver")).Success);
 Check("Another courier cannot deliver", !(await service.ExecuteAsync(orderId, otherId, "deliver")).Success);
 Check("Cannot collect before delivery", !(await service.ExecuteAsync(orderId, courierId, "collect")).Success);
 Check("Assigned courier can deliver", (await service.ExecuteAsync(orderId, courierId, "deliver")).Success);
 Check("Delivery never implies payment", store.Current.StatutPaiement == "NonPaye" && store.Current.DateEncaissement == null);
+Check("Successful delivery notifies the client", notifications.CountByTitle("Commande livrée") == 1);
 Check("Duplicate delivery rejected", !(await service.ExecuteAsync(orderId, courierId, "deliver")).Success);
+Check("Rejected duplicate delivery creates no notification", notifications.CountByTitle("Commande livrée") == 1);
 Check("Cannot remit before collection", !(await service.ExecuteAsync(orderId, adminId, "remit")).Success);
 var concurrent = await Task.WhenAll(service.ExecuteAsync(orderId, courierId, "collect"), service.ExecuteAsync(orderId, courierId, "collect"));
 Check("Concurrent collections record money once", concurrent.Count(r => r.Success) == 1 && store.Current.MontantEncaisse == 300m && store.Current.HistoriqueLivraison.Count(e => e.Action == "collect") == 1);
 Check("Collection updates order payment", store.Current.StatutPaiement == "Paye" && store.Current.EncaisseParId == courierId);
+Check("Confirmed cash collection notifies the client once", notifications.CountByTitle("Paiement reçu") == 1);
+Check("Payment notification contains the collected amount", notifications.Created.Single(item => item.Title == "Paiement reçu").Message.Contains("votre paiement de 300,00 DH a bien été enregistré."));
 Check("Courier cannot receive funds as administrator", !(await service.ExecuteAsync(orderId, courierId, "remit")).Success);
+var clientNotificationCountBeforeRemittance = notifications.Created.Count;
 Check("Admin confirms funds received", (await service.ExecuteAsync(orderId, adminId, "remit")).Success);
+Check("Admin remittance creates no client notification", notifications.Created.Count == clientNotificationCountBeforeRemittance);
 Check("Duplicate remittance rejected", !(await service.ExecuteAsync(orderId, adminId, "remit")).Success);
 Check("Recorded amount and history preserved", store.Current.MontantEncaisse == 300m && store.Current.HistoriqueLivraison.Count == 3 && store.Current.DateRemiseFonds != null);
 Check("Delivery history records actor roles", store.Current.HistoriqueLivraison.All(e => !string.IsNullOrWhiteSpace(e.ActorRole)));
@@ -68,19 +139,30 @@ Check("Suspended courier rejected by service", !(await service.ExecuteAsync(orde
 courier.Actif = true;
 Check("Failure requires reason", !(await service.ExecuteAsync(orderId, courierId, "fail", " ")).Success);
 Check("Failed delivery recorded", (await service.ExecuteAsync(orderId, courierId, "fail", "Client absent")).Success);
+Check("Failed delivery requires no collection", DeliveryWorkflow.AmountToCollect(store.Current) == 0m && DeliveryWorkflow.PaymentLabel(store.Current) == "Aucun encaissement requis");
 Check("Failure does not return stock", returnedQuantity == 0 && store.Current.RetourStockRequis);
+Check("Failed delivery notifies the client", notifications.CountByTitle("Échec de livraison") == 1);
 Check("Courier cannot return inventory", !(await service.ExecuteAsync(orderId, courierId, "return")).Success);
 stockFailure = true;
 Check("Partial physical return remains resumable", !(await service.ExecuteAsync(orderId, adminId, "return")).Success && store.Current.RetourStockEnCours && returnedQuantity == 2);
+Check("Incomplete return creates no cancellation notification", notifications.CountByTitle("Commande annulée") == 0);
 Check("Cannot restart delivery during stock return", !(await service.ExecuteAsync(orderId, courierId, "start")).Success);
 stockFailure = false;
 Check("Retry completes return without duplicating stock", (await service.ExecuteAsync(orderId, adminId, "return")).Success && returnedQuantity == 3 && store.Current.RetourStockConfirme && store.Current.Statut == "Annulee");
+Check("Completed physical return notifies the client", notifications.CountByTitle("Commande annulée") == 1);
+Check("Returned order is cancelled and requires no collection", store.Current.Statut == "Annulee" && DeliveryWorkflow.AmountToCollect(store.Current) == 0m);
+Check("Cancellation notification clearly mentions the physical return", notifications.Created.Single(item => item.Title == "Commande annulée").Message.Contains("retour physique") && notifications.Created.Single(item => item.Title == "Commande annulée").Message.Contains("annulée"));
 Check("Stock return history records the administrator role", store.Current.HistoriqueLivraison.Last().Action == "returned" && store.Current.HistoriqueLivraison.Last().ActorRole == "Admin");
 Check("Repeated completed return rejected", !(await service.ExecuteAsync(orderId, adminId, "return")).Success && returnedQuantity == 3);
 store.Current = Fresh("EnAttente");
 Check("Pending cancellation does not require stock return", (await service.ExecuteAsync(orderId, adminId, "cancel")).Success && !store.Current.RetourStockRequis);
 store.Current = Fresh("Approuvee");
 Check("Confirmed cancellation keeps stock until physical check", (await service.ExecuteAsync(orderId, adminId, "cancel")).Success && store.Current.RetourStockRequis && returnedQuantity == 3);
+store.Current = Fresh("Approuvee");
+Check("Assigned courier can start delivery", (await service.ExecuteAsync(orderId, courierId, "start")).Success);
+Check("Delivery departure notifies the client", notifications.CountByTitle("Commande en livraison") == 1);
+Check("Duplicate departure rejected", !(await service.ExecuteAsync(orderId, courierId, "start")).Success);
+Check("Rejected duplicate departure creates no notification", notifications.CountByTitle("Commande en livraison") == 1);
 store.Current = Fresh("Approuvee");
 Check("SuperAdmin keeps order supervision", (await service.ExecuteAsync(orderId, superAdminId, "prepare")).Success && store.Current.Statut == "EnPreparation");
 Check("SuperAdmin cannot start the assigned courier route", !(await service.ExecuteAsync(orderId, superAdminId, "start")).Success);
@@ -95,6 +177,69 @@ Check("Legacy confirmation POST disabled", paymentController.ConfirmSurPlace() i
 var ctx = new DefaultHttpContext { Session = new MemorySession() }; ctx.Session.SetString("UserId", courierId);
 paymentController.ControllerContext = new ControllerContext { HttpContext = ctx };
 Check("Client cannot select cash for another user's order", await paymentController.PaySurPlace(orderId) is ForbidResult);
+
+var courierDetailsOrder = Fresh("Approuvee");
+var courierDetailsCommandes = Stub.Make<ICommandeService>((method, args) =>
+    method.Name == "GetByIdAsync" ? Task.FromResult<Commande?>(courierDetailsOrder) : throw new Exception(method.Name));
+var courierDetailsController = new LivreurController(
+    courierDetailsCommandes,
+    Stub.Make<ICashDeliveryService>((method, args) => throw new Exception(method.Name)));
+var courierDetailsContext = new DefaultHttpContext { Session = new MemorySession() };
+courierDetailsContext.Session.SetString("UserId", courierId);
+courierDetailsContext.Session.SetString("UserRole", "Livreur");
+courierDetailsController.ControllerContext = new ControllerContext { HttpContext = courierDetailsContext };
+var ownDeliveryDetails = await courierDetailsController.Details(orderId) as ViewResult;
+Check("Assigned courier can open dedicated delivery details", ownDeliveryDetails?.Model == courierDetailsOrder);
+courierDetailsContext.Session.SetString("UserId", otherId);
+Check("Courier cannot open an order assigned to another courier", await courierDetailsController.Details(orderId) is ForbidResult);
+var assignmentOrder = Fresh("Approuvee");
+assignmentOrder.NumeroCommande = "CMD-ASSIGNMENT-TEST";
+assignmentOrder.LivreurId = null;
+assignmentOrder.LivreurNom = null;
+assignmentOrder.DateAssignationLivreur = null;
+var assignmentCount = 0;
+var assignmentLogCount = 0;
+var assignmentCommandes = Stub.Make<ICommandeService>((method, args) =>
+{
+    if (method.Name == "GetByIdAsync") return Task.FromResult<Commande?>(assignmentOrder);
+    if (method.Name == "AssignLivreurAsync")
+    {
+        assignmentCount++;
+        assignmentOrder.LivreurId = (string)args![1]!;
+        assignmentOrder.LivreurNom = (string)args[2]!;
+        assignmentOrder.DateAssignationLivreur = DateTime.UtcNow;
+        assignmentOrder.VersionSuivi++;
+        return Task.FromResult(true);
+    }
+    throw new Exception(method.Name);
+});
+var assignmentLogs = Stub.Make<ILogService>((method, args) =>
+{
+    if (method.Name != "CreateAsync") throw new Exception(method.Name);
+    assignmentLogCount++;
+    return Task.FromResult((Log)args![0]!);
+});
+var assignmentController = new CommandesController(
+    Stub.Make<ICashDeliveryService>((method, args) => throw new Exception(method.Name)),
+    assignmentCommandes,
+    Stub.Make<IPanierService>((method, args) => throw new Exception(method.Name)),
+    users,
+    products,
+    assignmentLogs,
+    Stub.Make<IPaiementService>((method, args) => throw new Exception(method.Name)),
+    Stub.Make<ISettingsService>((method, args) => throw new Exception(method.Name)),
+    notifications);
+var assignmentContext = new DefaultHttpContext { Session = new MemorySession() };
+assignmentContext.Session.SetString("UserId", adminId);
+assignmentContext.Session.SetString("UserRole", "Admin");
+assignmentContext.Session.SetString("UserEmail", "admin@test.local");
+assignmentController.ControllerContext = new ControllerContext { HttpContext = assignmentContext };
+assignmentController.TempData = new TempDataDictionary(assignmentContext, new MemoryTempDataProvider());
+await assignmentController.AssignLivreur(orderId, courierId, null);
+Check("Assigning an order notifies the selected courier", assignmentCount == 1 && notifications.CountByTitle("Nouvelle livraison assignée") == 1 && notifications.Created.Last().UserId == courierId);
+await assignmentController.AssignLivreur(orderId, courierId, null);
+Check("Repeated identical assignment creates no duplicate", assignmentCount == 1 && assignmentLogCount == 1 && notifications.CountByTitle("Nouvelle livraison assignée") == 1);
+
 var serializer = BsonSerializer.SerializerRegistry.GetSerializer<Commande>();
 var filter = DeliveryOrderStore.MatchOriginal(Fresh()).Render(new RenderArgs<Commande>(serializer, BsonSerializer.SerializerRegistry)).ToJson();
 Check("Mongo filter checks version, assignment, payment and amount", filter.Contains("versionSuivi") && filter.Contains("livreurId") && filter.Contains("statutPaiement") && filter.Contains("total") && filter.Contains("$exists"));
@@ -132,4 +277,55 @@ public class MemorySession : ISession
     public void Remove(string key) => data.Remove(key);
     public void Set(string key,byte[] value) => data[key]=value;
     public bool TryGetValue(string key,out byte[] value) => data.TryGetValue(key,out value!);
+}
+
+public class RecordingNotifications : INotificationService
+{
+    readonly HashSet<string> eventKeys = new(StringComparer.Ordinal);
+    public List<(string UserId, string EventKey, string Title, string Message)> Created { get; } = new();
+
+    public int CountByTitle(string title) => Created.Count(item => item.Title == title);
+
+    public Task CreateForUserOnceAsync(string userId, string eventKey, string titre, string message, Commande? commande = null)
+    {
+        if (eventKeys.Add($"{userId}:{eventKey}"))
+        {
+            Created.Add((userId, eventKey, titre, message));
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task CreateForUserAsync(string userId, string titre, string message, Commande? commande = null)
+        => Task.CompletedTask;
+
+    public Task CreateForAdminAsync(string titre, string message, Commande? commande = null)
+        => Task.CompletedTask;
+
+    public Task<List<Notification>> GetForUserAsync(string userId, bool includeRead = true)
+        => Task.FromResult(new List<Notification>());
+
+    public Task<List<Notification>> GetForAdminAsync(bool includeRead = true)
+        => Task.FromResult(new List<Notification>());
+
+    public Task<int> CountUnreadForUserAsync(string userId)
+        => Task.FromResult(0);
+
+    public Task<int> CountUnreadForAdminAsync()
+        => Task.FromResult(0);
+
+    public Task MarkAsReadAsync(string id, string? userId, bool isAdmin)
+        => Task.CompletedTask;
+
+    public Task MarkAllAsReadAsync(string? userId, bool isAdmin)
+        => Task.CompletedTask;
+}
+
+public class MemoryTempDataProvider : ITempDataProvider
+{
+    public IDictionary<string, object> LoadTempData(HttpContext context)
+        => new Dictionary<string, object>();
+
+    public void SaveTempData(HttpContext context, IDictionary<string, object> values)
+    {
+    }
 }

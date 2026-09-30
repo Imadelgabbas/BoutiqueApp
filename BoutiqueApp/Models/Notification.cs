@@ -33,6 +33,10 @@ namespace BoutiqueApp.Models
         [BsonIgnoreIfNull]
         public string? NumeroCommande { get; set; }
 
+        [BsonElement("eventKey")]
+        [BsonIgnoreIfNull]
+        public string? EventKey { get; set; }
+
         [BsonElement("lu")]
         public bool Lu { get; set; }
 

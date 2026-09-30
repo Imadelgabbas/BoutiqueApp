@@ -3,7 +3,7 @@
 @{ var admin = RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")); }
 <section class="card card-body my-3" style="background:#211914;color:#fff4e8;border:1px solid #8f6c43;">
     <h3 class="h5">Paiement à la livraison</h3>
-    <p>@(admin ? DeliveryWorkflow.PaymentLabel(Model) : DeliveryWorkflow.HasRecordedPayment(Model) ? "Paiement enregistré" : "Votre commande sera réglée à la réception.")</p>
+    <p>@(admin ? DeliveryWorkflow.PaymentLabel(Model) : DeliveryWorkflow.IsCollectionClosedWithoutPayment(Model) ? "Aucun encaissement requis." : DeliveryWorkflow.HasRecordedPayment(Model) ? "Paiement enregistré" : "Votre commande sera réglée à la réception.")</p>
     @if(admin)
     {
         <a asp-controller="Paiement" asp-action="PendingSurPlace">Suivre les encaissements et les remises de fonds</a>
