@@ -1,6 +1,13 @@
 @model BoutiqueApp.Models.Produit
 @{
     ViewData["Title"] = Model.Nom;
+    var requestedReturnUrl = Context.Request.Query["returnUrl"].ToString();
+    var safeReturnUrl = Url.IsLocalUrl(requestedReturnUrl) ? requestedReturnUrl : string.Empty;
+    var safeReturnPath = safeReturnUrl.Split('?', '#')[0].TrimEnd('/');
+    var returnToWishlist = string.Equals(safeReturnPath, "/Wishlist", StringComparison.OrdinalIgnoreCase);
+    var returnToCatalog = string.Equals(safeReturnPath, "/Produits", StringComparison.OrdinalIgnoreCase);
+    var productBackUrl = returnToWishlist || returnToCatalog ? safeReturnUrl : "/Produits";
+    var productBackLabel = returnToWishlist ? "Retour à ma wishlist" : "Retour aux produits";
     
     var imageUrlsProperty = Model.GetType().GetProperty("ImageUrls");
     var reflectedImageUrls = BoutiqueApp.Utilities.ImageUrlParser.Parse(imageUrlsProperty?.GetValue(Model));
@@ -589,6 +596,7 @@
 </style>
 
 <div class="product-details-shell">
+    <a href="@productBackUrl" class="client-context-back"><i class="bi bi-arrow-left"></i> @productBackLabel</a>
     <div class="row">
         <div class="col-md-6">
             <div class="product-gallery"
@@ -736,7 +744,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="quantiteInput">Quantité</label>
-                        <input type="number" name="quantite" value="1" min="1" max="@Model.StockTotal" class="form-control" style="width:100px;" id="quantiteInput">
+                        <input type="number" name="quantite" value="1" min="1" max="@Model.StockTotal" class="form-control" style="width:100px;" id="quantiteInput" disabled="@(!hasAnyAvailableVariant ? "disabled" : null)">
                     </div>
                     <button type="submit" class="btn btn-primary" id="addToCartBtn" @(hasAnyAvailableVariant ? null : "disabled")>
                         <i class="bi bi-cart-plus"></i> @(hasAnyAvailableVariant ? "Ajouter au panier" : "Produit épuisé")
@@ -875,6 +883,7 @@
             const updatePurchaseState = () => {
                 if (!hasAnyAvailableVariant) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Produit épuisé';
                     quantityInput.value = '1';
                     quantityInput.max = '0';
@@ -891,6 +900,7 @@
 
                 if (colorSelect instanceof HTMLSelectElement && !selectedColor) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-palette"></i> Choisir une couleur';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Choisissez une couleur disponible pour afficher les tailles associées.');
@@ -899,6 +909,7 @@
 
                 if (sizeSelect instanceof HTMLSelectElement && !selectedSize) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-rulers"></i> Choisir une taille';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Choisissez une taille disponible pour cette couleur.');
@@ -908,6 +919,7 @@
                 const selectedStock = getSelectedStock();
                 if (!Number.isFinite(selectedStock) || selectedStock <= 0) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Variante épuisée';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Cette combinaison couleur + taille est épuisée.');
@@ -915,6 +927,7 @@
                 }
 
                 quantityInput.max = String(selectedStock);
+                quantityInput.disabled = false;
                 if (!Number.isFinite(Number.parseInt(quantityInput.value, 10)) || Number.parseInt(quantityInput.value, 10) < 1) {
                     quantityInput.value = '1';
                 }

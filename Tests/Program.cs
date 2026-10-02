@@ -73,8 +73,11 @@ var activeCollection = Fresh("Expediee");
 Check("Failed delivery amount to collect is zero", DeliveryWorkflow.AmountToCollect(failedCollection) == 0m && DeliveryWorkflow.PaymentLabel(failedCollection) == "Aucun encaissement requis");
 Check("Cancelled order amount to collect is zero", DeliveryWorkflow.AmountToCollect(cancelledCollection) == 0m && DeliveryWorkflow.PaymentLabel(cancelledCollection) == "Aucun encaissement requis");
 Check("Courier dashboard collection total excludes failed and cancelled orders", new[] { failedCollection, cancelledCollection, activeCollection }.Sum(DeliveryWorkflow.AmountToCollect) == activeCollection.Total);
-Check("Courier notification links to courier details", NotificationRoutes.OrderDetails("Livreur", orderId) == $"/Livreur/Details/{orderId}");
-Check("Client notification keeps client order details", NotificationRoutes.OrderDetails("User", orderId) == $"/Commandes/Details/{orderId}");
+Check("Courier notification links to courier details", NotificationRoutes.OrderDetails("Livreur", orderId, "/Notifications") == $"/Livreur/Details/{orderId}?returnUrl=%2FNotifications");
+Check("Client notification keeps client order details", NotificationRoutes.OrderDetails("User", orderId, "/Notifications") == $"/Commandes/Details/{orderId}?returnUrl=%2FNotifications");
+Check("Admin notification links to the accessible order management detail", NotificationRoutes.OrderDetails("Admin", orderId, "/Notifications") == $"/Commandes/Details/{orderId}?returnUrl=%2FNotifications");
+Check("SuperAdmin notification links to the accessible order management detail", NotificationRoutes.OrderDetails("SuperAdmin", orderId, "/Notifications") == $"/Commandes/Details/{orderId}?returnUrl=%2FNotifications");
+Check("Notification links reject an external return URL", NotificationRoutes.OrderDetails("Livreur", orderId, "https://example.test/phishing") == $"/Livreur/Details/{orderId}");
 
 var store = new MemoryStore(Fresh());
 var service = new CashDeliveryService(store, users, products, notifications);

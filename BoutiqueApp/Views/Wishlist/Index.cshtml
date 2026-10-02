@@ -725,7 +725,7 @@
                             </div>
 
                             <div class="wishlist-card-actions">
-                                <a href="@item.DetailsHref" class="wishlist-card-btn wishlist-card-btn--details">
+                                <a asp-controller="Produits" asp-action="Details" asp-route-id="@item.ProductId" asp-route-returnUrl="/Wishlist" class="wishlist-card-btn wishlist-card-btn--details">
                                     <i class="bi bi-eye"></i>
                                     Voir details
                                 </a>

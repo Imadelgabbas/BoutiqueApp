@@ -17,6 +17,7 @@
         .Distinct(StringComparer.Ordinal)
         .ToArray();
     var initialWishlistProductIdsJson = System.Text.Json.JsonSerializer.Serialize(initialWishlistProductIds);
+    var catalogReturnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
 
     const string defaultProductImage = "/images/default-shoe.jpg";
 
@@ -2449,7 +2450,7 @@
                             : p.StockFaible
                                 ? $"Stock faible ({p.StockTotal})"
                                 : $"En stock ({p.StockTotal})";
-                        var productDetailsUrl = Url.Action("Details", "Produits", new { id = p.Id }) ?? "#";
+                        var productDetailsUrl = Url.Action("Details", "Produits", new { id = p.Id, returnUrl = catalogReturnUrl }) ?? "#";
                         var isWishlisted = !string.IsNullOrWhiteSpace(productId) && initialWishlistProductIds.Contains(productId, StringComparer.Ordinal);
 
                         <div class="col"
@@ -2525,8 +2526,12 @@
                                             <a href="@productDetailsUrl" class="btn btn-outline-primary btn-sm product-details-btn">
                                                 <i class="bi bi-eye"></i> Voir d&eacute;tails
                                             </a>
-                                            <button type="button" class="btn btn-sm product-add-cart-btn" aria-label="Ajouter @p.Nom au panier">
-                                                <i class="bi bi-bag-plus"></i> Ajouter au panier
+                                            <button type="button"
+                                                    class="btn btn-sm product-add-cart-btn"
+                                                    aria-label="@(p.EstEpuise ? $"{p.Nom} est épuisé" : $"Ajouter {p.Nom} au panier")"
+                                                    disabled="@(p.EstEpuise ? "disabled" : null)">
+                                                <i class="bi @(p.EstEpuise ? "bi-bag-x" : "bi-bag-plus")"></i>
+                                                @(p.EstEpuise ? "Épuisé" : "Ajouter au panier")
                                             </button>
                                         </div>
                                     </div>

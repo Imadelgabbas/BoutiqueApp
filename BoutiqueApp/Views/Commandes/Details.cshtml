@@ -12,6 +12,17 @@
     };
     var canPrepare = canAccessAdmin && BoutiqueApp.Utilities.DeliveryWorkflow.CanApply(Model, adminActor, "prepare");
     var canCancel = canAccessAdmin && BoutiqueApp.Utilities.DeliveryWorkflow.CanApply(Model, adminActor, "cancel");
+    var requestedReturnUrl = Context.Request.Query["returnUrl"].ToString();
+    var safeReturnUrl = Url.IsLocalUrl(requestedReturnUrl) ? requestedReturnUrl : string.Empty;
+    var safeReturnPath = safeReturnUrl.Split('?', '#')[0].TrimEnd('/');
+    var returnToNotifications = string.Equals(safeReturnPath, "/Notifications", StringComparison.OrdinalIgnoreCase);
+    var returnToAdminOrders = canAccessAdmin && string.Equals(safeReturnPath, "/Commandes/All", StringComparison.OrdinalIgnoreCase);
+    var returnToClientOrders = !canAccessAdmin && string.Equals(safeReturnPath, "/Commandes", StringComparison.OrdinalIgnoreCase);
+    var fallbackReturnUrl = canAccessAdmin ? "/Commandes/All" : "/Commandes";
+    var backUrl = returnToNotifications || returnToAdminOrders || returnToClientOrders ? safeReturnUrl : fallbackReturnUrl;
+    var backLabel = returnToNotifications
+        ? "Retour aux notifications"
+        : canAccessAdmin ? "Retour aux commandes" : "Retour à mes commandes";
 
     bool IsAssignableToLivreur(string? status) =>
         string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
@@ -863,8 +874,8 @@
                         </div>
                     }
 
-                    <a href="/Commandes" class="cd-btn-secondary w-100 cd-back-link">
-                        <i class="bi bi-arrow-left"></i> Retour aux commandes
+                    <a href="@backUrl" class="cd-btn-secondary w-100 cd-back-link">
+                        <i class="bi bi-arrow-left"></i> @backLabel
                     </a>
                 </div>
             </div>

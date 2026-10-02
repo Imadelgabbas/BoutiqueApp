@@ -3276,6 +3276,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="~/css/maison-ui.css" asp-append-version="true" />
 </head>
 <body class="@layoutBodyClass"
       data-wishlist-authenticated="@layoutIsWishlistAuthenticated.ToString().ToLowerInvariant()"
@@ -3407,26 +3408,31 @@
                                         </a>
                                     </li>
                                     <li class="nav-item dropdown">
-                                        <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" data-courier-account-toggle="@layoutIsLivreur.ToString().ToLowerInvariant()" aria-expanded="false">
                                             <span class="user-avatar" aria-hidden="true">@layoutUserInitials</span>
                                             <span class="user-menu-copy">
                                                 <span class="user-menu-label">Compte</span>
                                                 <span class="user-name">@layoutUserDisplayName</span>
                                             </span>
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
+                                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu@(layoutIsLivreur ? " courier-account-menu" : string.Empty)" data-courier-account-menu="@layoutIsLivreur.ToString().ToLowerInvariant()">
                                             <li class="dropdown-menu-header">
                                                 <span class="dropdown-menu-title">@layoutUserDisplayName</span>
-                                                <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
+                                                <span class="dropdown-menu-subtitle">@(layoutIsLivreur ? "Espace Livreur" : "Compte Maison Cuir")</span>
                                             </li>
                                             @if (layoutIsLivreur)
                                             {
-                                                <li><a class="dropdown-item" asp-controller="Livreur" asp-action="Index"><i class="bi bi-truck"></i> Dashboard livreur</a></li>
+                                                <li><a class="dropdown-item@(layoutIsLivreurPage ? " is-current" : string.Empty)" asp-controller="Livreur" asp-action="Index"><i class="bi bi-grid-1x2"></i> Mes livraisons</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon profil</a></li>
+                                                <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Aide et support</a></li>
                                             }
-                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications</a></li>
-                                            <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                            else
+                                            {
+                                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications</a></li>
+                                                <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                            }
                                             @if (layoutCanAccessAdmin)
                                             {
                                                 <li><hr class="dropdown-divider"></li>
@@ -4812,6 +4818,7 @@
         });
     </script>
     <script src="~/js/password-visibility.js" asp-append-version="true"></script>
+    <script src="~/js/maison-ui.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

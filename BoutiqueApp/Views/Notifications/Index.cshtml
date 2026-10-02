@@ -1,211 +1,32 @@
 @model List<BoutiqueApp.Models.Notification>
+@using BoutiqueApp.Utilities
 
 @{
     ViewData["Title"] = "Notifications";
-    var isAdminNotifications = ViewBag.IsAdminNotifications is bool value && value;
-    var isLivreurNotifications = BoutiqueApp.Utilities.RolePermissions.IsLivreur(Context.Session.GetString("UserRole"));
-    var unreadCount = Model.Count(n => !n.Lu);
+    var notifications = Model ?? new List<BoutiqueApp.Models.Notification>();
+    var role = Context.Session.GetString("UserRole");
+    var isAdmin = RolePermissions.IsAdmin(role);
+    var isSuperAdmin = RolePermissions.IsSuperAdmin(role);
+    var isLivreur = RolePermissions.IsLivreur(role);
+    var unreadCount = notifications.Count(notification => !notification.Lu);
+    var roleLabel = isSuperAdmin ? "SuperAdmin" : isAdmin ? "Admin" : isLivreur ? "Livreur" : "Client";
 }
 
-<style>
-    .notifications-page {
-        min-height: calc(100vh - 120px);
-        padding: 2rem 0 3rem;
-        background:
-            radial-gradient(circle at 12% 12%, rgba(193, 119, 103, 0.12), transparent 26%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 100%);
-        color: #fff4e6;
-    }
-
-    .notifications-shell {
-        width: min(100% - 1.25rem, 1120px);
-        margin: 0 auto;
-        display: grid;
-        gap: 1rem;
-    }
-
-    .notifications-header,
-    .notifications-list {
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        background:
-            linear-gradient(145deg, rgba(30, 23, 19, 0.95), rgba(15, 11, 10, 0.92)),
-            rgba(23, 18, 15, 0.92);
-        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(18px);
-    }
-
-    .notifications-header {
-        border-radius: 22px;
-        padding: clamp(1rem, 2vw, 1.35rem);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-    }
-
-    .notifications-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: #eab676;
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-    }
-
-    .notifications-title {
-        margin: 0.3rem 0 0;
-        color: #fff8ef;
-        font-family: "Playfair Display", Georgia, serif;
-        font-size: clamp(1.55rem, 3vw, 2.2rem);
-        font-weight: 800;
-    }
-
-    .notifications-subtitle {
-        margin: 0.35rem 0 0;
-        color: rgba(255, 245, 235, 0.68);
-    }
-
-    .notifications-mark-all {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        min-height: 2.4rem;
-        padding: 0.6rem 0.9rem;
-        border: 1px solid rgba(248, 234, 216, 0.34);
-        border-radius: 999px;
-        background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
-        color: #1b120d;
-        font-size: 0.78rem;
-        font-weight: 900;
-    }
-
-    .notifications-list {
-        border-radius: 20px;
-        overflow: hidden;
-    }
-
-    .notification-item {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 1rem;
-        padding: 1rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-    }
-
-    .notification-item:last-child {
-        border-bottom: 0;
-    }
-
-    .notification-item.is-unread {
-        background: rgba(234, 182, 118, 0.075);
-    }
-
-    .notification-title-line {
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        min-width: 0;
-    }
-
-    .notification-dot {
-        width: 0.58rem;
-        height: 0.58rem;
-        border-radius: 999px;
-        background: #eab676;
-        box-shadow: 0 0 0 4px rgba(234, 182, 118, 0.12);
-    }
-
-    .notification-title {
-        color: #fff1df;
-        font-size: 0.98rem;
-        font-weight: 900;
-    }
-
-    .notification-message {
-        margin: 0.35rem 0 0;
-        color: rgba(255, 245, 235, 0.72);
-        line-height: 1.55;
-    }
-
-    .notification-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.45rem;
-        margin-top: 0.55rem;
-        color: rgba(255, 245, 235, 0.58);
-        font-size: 0.78rem;
-    }
-
-    .notification-action {
-        align-self: center;
-    }
-
-    .notification-read-btn,
-    .notification-order-link {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
-        min-height: 2rem;
-        padding: 0.45rem 0.68rem;
-        border: 1px solid rgba(234, 182, 118, 0.18);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
-        color: #f8ead8;
-        font-size: 0.74rem;
-        font-weight: 850;
-        text-decoration: none;
-    }
-
-    .notification-read-btn:hover,
-    .notification-order-link:hover {
-        background: rgba(234, 182, 118, 0.1);
-        color: #fff8ef;
-        text-decoration: none;
-    }
-
-    .notifications-empty {
-        padding: 2rem;
-        color: rgba(255, 245, 235, 0.68);
-        text-align: center;
-    }
-
-    @@media (max-width: 767.98px) {
-        .notifications-header,
-        .notification-item {
-            grid-template-columns: 1fr;
-        }
-
-        .notifications-header {
-            align-items: flex-start;
-        }
-
-        .notification-action {
-            justify-self: start;
-        }
-    }
-</style>
-
-<div class="notifications-page">
+<main class="notifications-page mc-ui-theme" data-notifications-page>
     <div class="notifications-shell">
-        <section class="notifications-header">
-            <div>
-                <span class="notifications-kicker">
-                    <i class="bi bi-bell"></i>
-                    @(isAdminNotifications ? "Notifications admin" : isLivreurNotifications ? "Notifications livreur" : "Notifications client")
-                </span>
-                <h1 class="notifications-title">Notifications</h1>
-                <p class="notifications-subtitle">
-                    @unreadCount notification(s) non lue(s)
-                </p>
+        <header class="notifications-header">
+            <div class="notifications-heading">
+                <span class="notifications-kicker"><i class="bi bi-bell"></i> Espace @roleLabel</span>
+                <div class="notifications-title-row">
+                    <h1 class="notifications-title">Notifications</h1>
+                    <span class="notifications-unread-count" aria-label="@unreadCount notification(s) non lue(s)">@unreadCount non lue@(unreadCount > 1 ? "s" : string.Empty)</span>
+                </div>
+                <p class="notifications-subtitle">@notifications.Count notification@(notifications.Count > 1 ? "s" : string.Empty) au total</p>
             </div>
 
             @if (unreadCount > 0)
             {
-                <form asp-action="MarkAllAsRead" method="post">
+                <form asp-action="MarkAllAsRead" method="post" data-notification-action="all">
                     @Html.AntiForgeryToken()
                     <button type="submit" class="notifications-mark-all">
                         <i class="bi bi-check2-all"></i>
@@ -213,43 +34,56 @@
                     </button>
                 </form>
             }
-        </section>
+        </header>
 
-        <section class="notifications-list">
-            @if (Model.Any())
+        <div class="notifications-feedback-host" aria-live="polite"></div>
+
+        <section class="notifications-list" aria-label="Liste des notifications">
+            @if (notifications.Any())
             {
-                @foreach (var notification in Model)
+                @foreach (var notification in notifications)
                 {
-                    <article class="notification-item@(notification.Lu ? string.Empty : " is-unread")">
-                        <div>
+                    var title = string.IsNullOrWhiteSpace(notification.Titre) ? "Notification" : notification.Titre;
+                    var message = string.IsNullOrWhiteSpace(notification.Message) ? "Information indisponible." : notification.Message;
+                    var hasOrder = !string.IsNullOrWhiteSpace(notification.CommandeId);
+                    var orderUrl = hasOrder ? NotificationRoutes.OrderDetails(role, notification.CommandeId!, "/Notifications") : null;
+
+                    <article class="notification-item@(notification.Lu ? string.Empty : " is-unread")" data-notification-id="@notification.Id">
+                        <span class="notification-state-marker" aria-hidden="true"></span>
+
+                        <div class="notification-content">
                             <div class="notification-title-line">
-                                @if (!notification.Lu)
-                                {
-                                    <span class="notification-dot" aria-hidden="true"></span>
-                                }
-                                <span class="notification-title">@notification.Titre</span>
+                                <h2 class="notification-title">@title</h2>
+                                <span class="notification-read-state">@(notification.Lu ? "Lue" : "Non lue")</span>
                             </div>
-                            <p class="notification-message">@notification.Message</p>
+
+                            <p class="notification-message">@message</p>
+
                             <div class="notification-meta">
-                                <span>@notification.DateCreation.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                <time datetime="@notification.DateCreation.ToString("O")">
+                                    <i class="bi bi-clock"></i>
+                                    @notification.DateCreation.ToLocalTime().ToString("dd/MM/yyyy · HH:mm")
+                                </time>
+
                                 @if (!string.IsNullOrWhiteSpace(notification.NumeroCommande))
                                 {
-                                    <span>Commande @notification.NumeroCommande</span>
-                                }
-                                @if (!string.IsNullOrWhiteSpace(notification.CommandeId))
-                                {
-                                    <a class="notification-order-link" href="@BoutiqueApp.Utilities.NotificationRoutes.OrderDetails(Context.Session.GetString("UserRole"), notification.CommandeId)">
-                                        <i class="bi bi-box-seam"></i>
-                                        Voir la commande
-                                    </a>
+                                    <span class="notification-order-number"><i class="bi bi-box-seam"></i> @notification.NumeroCommande</span>
                                 }
                             </div>
                         </div>
 
-                        <div class="notification-action">
+                        <div class="notification-actions">
+                            @if (hasOrder)
+                            {
+                                <a class="notification-order-link" href="@orderUrl">
+                                    Voir la commande
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
+                            }
+
                             @if (!notification.Lu)
                             {
-                                <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post">
+                                <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post" data-notification-action="single">
                                     @Html.AntiForgeryToken()
                                     <button type="submit" class="notification-read-btn">
                                         <i class="bi bi-check2"></i>
@@ -264,9 +98,11 @@
             else
             {
                 <div class="notifications-empty">
-                    Aucune notification pour le moment.
+                    <span class="notifications-empty-icon"><i class="bi bi-bell-slash"></i></span>
+                    <strong>Aucune notification pour le moment</strong>
+                    <span>Les nouvelles informations importantes apparaîtront ici.</span>
                 </div>
             }
         </section>
     </div>
-</div>
+</main>

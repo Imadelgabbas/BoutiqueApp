@@ -2,7 +2,7 @@
 @{
     ViewData["Title"] = "Mes Commandes";
 
-    var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var commandes = (Model ?? new List<BoutiqueApp.Models.Commande>()).OrderByDescending(commande => commande.DateCommande).ToList();
     var commandesEnAttente = commandes.Count(c => c.Statut == "EnAttente");
     var commandesLivrees = commandes.Count(c => c.Statut == "Livree");
     var paiementsEnAttente = commandes.Count(c => c.StatutPaiement != "Paye" && c.Statut != "Annulee" && c.Statut != "Refusee");
@@ -621,10 +621,7 @@
             </div>
         </section>
 
-        <p class="mc-client-note">
-            Cet espace est dedie au suivi client : historique, paiement et details de livraison. Les actions
-            d'administration restent reservees aux pages back-office.
-        </p>
+        <p class="mc-client-note">Suivez ici l’avancement, le paiement et la livraison de vos commandes.</p>
 
         @if (!commandes.Any())
         {
@@ -694,9 +691,9 @@
                                         </td>
                                         <td>
                                             <div class="mc-actions">
-                                                <a href="/Commandes/Details/@commande.Id" class="mc-btn-secondary">
+                                                <a asp-action="Details" asp-route-id="@commande.Id" asp-route-returnUrl="/Commandes" class="mc-btn-secondary">
                                                     <i class="bi bi-eye"></i>
-                                                    D&eacute;tails
+                                                    Voir la commande
                                                 </a>
 
                                             </div>

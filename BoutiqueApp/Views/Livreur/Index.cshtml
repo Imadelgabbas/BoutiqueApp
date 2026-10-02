@@ -1,532 +1,185 @@
 @model List<BoutiqueApp.Models.Commande>
+@using BoutiqueApp.Utilities
+@using BoutiqueApp.Models
 @{
     ViewData["Title"] = "Espace Livreur";
+    ViewData["CompactDashboard"] = true;
 
     var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var currentCourierId = Context.Session.GetString("UserId");
     var assignedCount = commandes.Count;
-    var pendingPaymentTotal = commandes.Sum(BoutiqueApp.Utilities.DeliveryWorkflow.AmountToCollect);
+    var courierActor = new User
+    {
+        Id = currentCourierId ?? string.Empty,
+        Role = RolePermissions.LivreurRole,
+        Actif = true
+    };
+    var activeCount = commandes.Count(c =>
+        DeliveryWorkflow.CanApply(c, courierActor, "start")
+        || DeliveryWorkflow.CanApply(c, courierActor, "deliver")
+        || DeliveryWorkflow.CanApply(c, courierActor, "collect"));
+    var pendingPaymentTotal = commandes.Sum(DeliveryWorkflow.AmountToCollect);
+    var fundsToRemit = commandes
+        .Where(c => c.DateEncaissement != null && c.DateRemiseFonds == null && c.EncaisseParId == currentCourierId)
+        .Sum(c => c.MontantEncaisse);
 
     string GetOrderStatusLabel(string? status) => status switch
     {
-        "Approuvee" => "Confirmee",
-        "Payee" => "Confirmee",
-        "EnPreparation" => "En preparation",
-        "Expediee" => "En livraison",
-        "LivraisonEnCours" => "En livraison",
-        "Livree" => "Livree",
-        "EchecLivraison" => "Echec livraison",
-        "Annulee" => "Annulee",
-        "Refusee" => "Refusee",
-        _ => string.IsNullOrWhiteSpace(status) ? "Non defini" : status
+        "Approuvee" or "Payee" => "Confirmée",
+        "EnPreparation" => "En préparation",
+        "Expediee" or "LivraisonEnCours" => "En livraison",
+        "Livree" => "Livrée",
+        "EchecLivraison" => "Échec livraison",
+        "Annulee" => "Annulée",
+        "Refusee" => "Refusée",
+        _ => string.IsNullOrWhiteSpace(status) ? "Non défini" : status
     };
 
     string GetOrderStatusClass(string? status) => status switch
     {
-        "Approuvee" or "Payee" or "EnPreparation" => "ld-status-confirmed",
-        "Expediee" or "LivraisonEnCours" => "ld-status-progress",
-        "Livree" => "ld-status-success",
-        "EchecLivraison" or "Annulee" or "Refusee" => "ld-status-danger",
-        _ => "ld-status-muted"
+        "Approuvee" or "Payee" or "EnPreparation" => "is-ready",
+        "Expediee" or "LivraisonEnCours" => "is-progress",
+        "Livree" => "is-success",
+        "EchecLivraison" or "Annulee" or "Refusee" => "is-danger",
+        _ => "is-muted"
     };
-
-
-    decimal GetAmountToCollect(BoutiqueApp.Models.Commande commande)
-        => BoutiqueApp.Utilities.DeliveryWorkflow.AmountToCollect(commande);
 }
 
-<div class="container pt-3"><div class="alert alert-info">
-    Fonds encaissés à remettre :
-    <strong>@commandes.Where(c => c.DateEncaissement != null && c.DateRemiseFonds == null && c.EncaisseParId == Context.Session.GetString("UserId")).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong>
-</div></div>
 
-<style>
-    .livreur-page {
-        --ld-bg: #0c0a09;
-        --ld-panel: rgba(28, 21, 17, 0.92);
-        --ld-panel-soft: rgba(255, 255, 255, 0.045);
-        --ld-border: rgba(234, 182, 118, 0.16);
-        --ld-border-strong: rgba(234, 182, 118, 0.28);
-        --ld-text: #fff4e8;
-        --ld-muted: rgba(255, 245, 235, 0.68);
-        --ld-gold: #eab676;
-        --ld-copper: #c17767;
-        min-height: calc(100vh - 120px);
-        margin: -1.25rem -0.75rem 0;
-        padding: 1rem 0.75rem 1.4rem;
-        background:
-            linear-gradient(180deg, rgba(25, 18, 14, 0.96), rgba(12, 10, 9, 1)),
-            var(--ld-bg);
-        color: var(--ld-text);
-    }
 
-    .livreur-shell {
-        width: min(1120px, 100%);
-        margin: 0 auto;
-    }
-
-    .livreur-top {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 1rem;
-        align-items: end;
-        margin-bottom: 1rem;
-        padding: 1rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 22px;
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.22), rgba(234, 182, 118, 0.1)),
-            var(--ld-panel);
-        box-shadow: 0 24px 52px rgba(0, 0, 0, 0.28);
-    }
-
-    .livreur-eyebrow {
-        margin: 0 0 0.35rem;
-        color: var(--ld-gold);
-        font-size: 0.74rem;
-        font-weight: 900;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-    }
-
-    .livreur-title {
-        margin: 0;
-        color: #fffaf4;
-        font-size: 1.65rem;
-        font-weight: 900;
-    }
-
-    .livreur-subtitle {
-        margin: 0.45rem 0 0;
-        color: var(--ld-muted);
-        line-height: 1.55;
-    }
-
-    .livreur-stats {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(120px, 1fr));
-        gap: 0.65rem;
-        min-width: min(100%, 320px);
-    }
-
-    .livreur-stat {
-        padding: 0.8rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.055);
-    }
-
-    .livreur-stat span {
-        display: block;
-        color: var(--ld-muted);
-        font-size: 0.7rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .livreur-stat strong {
-        display: block;
-        margin-top: 0.34rem;
-        color: #fffaf4;
-        font-size: 1.16rem;
-        font-weight: 900;
-    }
-
-    .livreur-empty {
-        padding: 2.2rem 1.2rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 22px;
-        background: var(--ld-panel);
-        color: var(--ld-muted);
-        text-align: center;
-    }
-
-    .livreur-empty i {
-        display: block;
-        margin-bottom: 0.75rem;
-        color: var(--ld-gold);
-        font-size: 2rem;
-    }
-
-    .livreur-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 0.85rem;
-    }
-
-    .livreur-card {
-        display: grid;
-        gap: 0.85rem;
-        padding: 0.95rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 22px;
-        background: var(--ld-panel);
-        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.22);
-    }
-
-    .livreur-card-head {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.75rem;
-    }
-
-    .livreur-order {
-        display: block;
-        color: #fff8ef;
-        font-size: 1rem;
-        font-weight: 900;
-    }
-
-    .livreur-date {
-        display: block;
-        margin-top: 0.25rem;
-        color: var(--ld-muted);
-        font-size: 0.78rem;
-        font-weight: 700;
-    }
-
-    .ld-status {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 1.85rem;
-        padding: 0.32rem 0.68rem;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        font-size: 0.7rem;
-        font-weight: 900;
-        letter-spacing: 0.04em;
-        white-space: nowrap;
-    }
-
-    .ld-status-confirmed {
-        background: rgba(234, 182, 118, 0.13);
-        border-color: rgba(234, 182, 118, 0.24);
-        color: #f8d7a2;
-    }
-
-    .ld-status-progress {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(52, 152, 219, 0.22);
-        color: #8fc8f0;
-    }
-
-    .ld-status-success {
-        background: rgba(39, 174, 96, 0.15);
-        border-color: rgba(39, 174, 96, 0.24);
-        color: #8de0aa;
-    }
-
-    .ld-status-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.24);
-        color: #ffb5ab;
-    }
-
-    .ld-status-muted {
-        background: rgba(255, 255, 255, 0.07);
-        border-color: rgba(255, 255, 255, 0.12);
-        color: var(--ld-muted);
-    }
-
-    .livreur-info {
-        display: grid;
-        gap: 0.6rem;
-        padding: 0.75rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 18px;
-        background: var(--ld-panel-soft);
-    }
-
-    .livreur-line {
-        display: grid;
-        grid-template-columns: 1.1rem minmax(0, 1fr);
-        gap: 0.5rem;
-        align-items: start;
-        color: #fff2e2;
-        line-height: 1.45;
-    }
-
-    .livreur-line i {
-        color: var(--ld-gold);
-        line-height: 1.45;
-    }
-
-    .livreur-line strong {
-        display: block;
-        color: var(--ld-text);
-        font-weight: 900;
-    }
-
-    .livreur-line span,
-    .livreur-line a {
-        color: var(--ld-muted);
-        text-decoration: none;
-    }
-
-    .livreur-money {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.65rem;
-    }
-
-    .livreur-money-item {
-        padding: 0.72rem;
-        border-radius: 18px;
-        border: 1px solid var(--ld-border);
-        background: rgba(255, 255, 255, 0.055);
-    }
-
-    .livreur-money-item span {
-        display: block;
-        color: var(--ld-muted);
-        font-size: 0.7rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .livreur-money-item strong {
-        display: block;
-        margin-top: 0.3rem;
-        color: #fffaf4;
-        font-size: 1rem;
-        font-weight: 900;
-    }
-
-    .livreur-money-item.is-collect strong {
-        color: #ffd18d;
-    }
-
-    .livreur-note {
-        padding: 0.72rem;
-        border-radius: 18px;
-        border: 1px dashed var(--ld-border-strong);
-        background: rgba(234, 182, 118, 0.075);
-        color: #f7dfbd;
-        line-height: 1.5;
-    }
-
-    .livreur-note strong {
-        display: block;
-        margin-bottom: 0.25rem;
-        color: #fff3df;
-        font-size: 0.76rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .livreur-actions {
-        display: grid;
-        gap: 0.65rem;
-    }
-
-    .livreur-action-form {
-        display: grid;
-        gap: 0.55rem;
-    }
-
-    .livreur-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        width: 100%;
-        min-height: 2.85rem;
-        padding: 0.72rem 0.95rem;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.22);
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
-        color: #fffaf2;
-        font-size: 0.82rem;
-        font-weight: 900;
-        letter-spacing: 0.05em;
-        text-decoration: none;
-        box-shadow: 0 16px 30px rgba(193, 119, 103, 0.22);
-    }
-
-    .livreur-btn-secondary {
-        background: rgba(234, 182, 118, 0.1);
-        color: #f6dfbc;
-        box-shadow: none;
-    }
-
-    .livreur-btn-danger {
-        background: rgba(123, 33, 28, 0.2);
-        border-color: rgba(214, 106, 106, 0.28);
-        color: #ffc8bf;
-        box-shadow: none;
-    }
-
-    .livreur-check {
-        display: flex;
-        align-items: flex-start;
-        gap: 0.55rem;
-        padding: 0.7rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.045);
-        color: #f8ead8;
-        font-size: 0.82rem;
-        font-weight: 800;
-        line-height: 1.35;
-    }
-
-    .livreur-check input {
-        width: 1.05rem;
-        height: 1.05rem;
-        margin-top: 0.05rem;
-        accent-color: var(--ld-gold);
-    }
-
-    .livreur-failure {
-        display: grid;
-        gap: 0.55rem;
-        padding-top: 0.2rem;
-    }
-
-    .livreur-failure-label {
-        color: #f6dfbc;
-        font-size: 0.74rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .livreur-textarea {
-        width: 100%;
-        min-height: 5.5rem;
-        padding: 0.78rem;
-        border: 1px solid var(--ld-border);
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.055);
-        color: #fff7ef;
-        resize: vertical;
-    }
-
-    .livreur-textarea::placeholder {
-        color: rgba(255, 245, 235, 0.48);
-    }
-
-    @@media (max-width: 767.98px) {
-        .livreur-page {
-            margin-top: -0.75rem;
-            padding: 0.75rem 0.55rem 1rem;
-        }
-
-        .livreur-top {
-            grid-template-columns: 1fr;
-            border-radius: 18px;
-        }
-
-        .livreur-title {
-            font-size: 1.35rem;
-        }
-
-        .livreur-stats,
-        .livreur-money {
-            grid-template-columns: 1fr;
-        }
-
-        .livreur-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-</style>
-
-<div class="livreur-page">
-    <div class="livreur-shell">
-        <section class="livreur-top">
+<main class="courier-dashboard mc-ui-theme" data-courier-dashboard>
+    <div class="courier-shell">
+        <header class="courier-heading">
             <div>
-                <p class="livreur-eyebrow">Maison Cuir</p>
-                <h1 class="livreur-title">Espace Livreur</h1>
-                <p class="livreur-subtitle">Commandes assignees a votre compte, classees par date d'assignation.</p>
+                <p class="courier-kicker"><i class="bi bi-truck"></i> Maison Cuir</p>
+                <h1 class="courier-title">Mes livraisons</h1>
+                <p class="courier-subtitle">Suivi rapide des commandes qui vous sont assignées.</p>
             </div>
-            <div class="livreur-stats">
-                <div class="livreur-stat">
-                    <span>Commandes</span>
-                    <strong>@assignedCount</strong>
-                </div>
-                <div class="livreur-stat">
-                    <span>A encaisser</span>
-                    <strong>@pendingPaymentTotal.ToString("N2") DH</strong>
-                </div>
+            <span class="courier-date">@DateTime.Now.ToString("dd MMMM yyyy")</span>
+        </header>
+
+        <section class="courier-summary" aria-label="Résumé des livraisons">
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-box-seam"></i> Assignées</span>
+                <strong class="courier-summary-value">@assignedCount</strong>
+            </div>
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-geo-alt"></i> À traiter</span>
+                <strong class="courier-summary-value">@activeCount</strong>
+            </div>
+            <div class="courier-summary-item is-highlight">
+                <span class="courier-summary-label"><i class="bi bi-cash-stack"></i> À encaisser</span>
+                <strong class="courier-summary-value">@pendingPaymentTotal.ToString("N2") DH</strong>
+            </div>
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-arrow-left-right"></i> À remettre</span>
+                <strong class="courier-summary-value">@fundsToRemit.ToString("N2") DH</strong>
             </div>
         </section>
 
+        <div class="courier-section-head">
+            <h2 class="courier-section-title">Commandes</h2>
+            <span class="courier-section-count">@assignedCount au total</span>
+        </div>
+
         @if (!commandes.Any())
         {
-            <div class="livreur-empty">
-                <i class="bi bi-inbox"></i>
-                Aucune commande ne vous est assignee pour le moment.
-            </div>
+            <section class="courier-empty">
+                <i class="bi bi-check2-circle"></i>
+                <strong>Aucune livraison en attente</strong>
+                <span>Les nouvelles commandes assignées apparaîtront ici.</span>
+            </section>
         }
         else
         {
-            <div class="livreur-grid">
+            <section class="courier-grid@(assignedCount == 1 ? " is-single" : string.Empty)" aria-label="Commandes assignées">
                 @foreach (var commande in commandes)
                 {
                     var cityLine = string.Join(" ", new[] { commande.CodePostalLivraison, commande.VilleLivraison }.Where(value => !string.IsNullOrWhiteSpace(value)));
-                    var amountToCollect = GetAmountToCollect(commande);
-                    var assignmentDate = commande.DateAssignationLivreur?.ToString("dd/MM/yyyy HH:mm") ?? "Date non renseignee";
+                    var amountToCollect = DeliveryWorkflow.AmountToCollect(commande);
+                    var assignmentDate = commande.DateAssignationLivreur?.ToString("dd/MM, HH:mm") ?? "Date non renseignée";
+                    var paymentLabel = DeliveryWorkflow.PaymentLabel(commande);
+                    var isFailed = string.Equals(commande.Statut, "EchecLivraison", StringComparison.OrdinalIgnoreCase);
+                    var isFailureNote = isFailed || commande.HistoriqueLivraison?.Any(item =>
+                        string.Equals(item.Action, "fail", StringComparison.OrdinalIgnoreCase)) == true;
 
-                    <article class="livreur-card">
-                        <div class="livreur-card-head">
+                    <article class="courier-order-card mc-ui-card" data-order-id="@commande.Id">
+                        <header class="courier-card-top">
                             <div>
-                                <strong class="livreur-order">@commande.NumeroCommande</strong>
-                                <span class="livreur-date">Assignee le @assignmentDate</span>
+                                <span class="courier-order-label">Commande</span>
+                                <strong class="courier-order-number">@commande.NumeroCommande</strong>
+                                <span class="courier-assigned-at">Assignée le @assignmentDate</span>
                             </div>
-                            <span class="ld-status @GetOrderStatusClass(commande.Statut)">@GetOrderStatusLabel(commande.Statut)</span>
-                        </div>
+                            <span class="courier-status @GetOrderStatusClass(commande.Statut)">@GetOrderStatusLabel(commande.Statut)</span>
+                        </header>
 
-                        <div class="livreur-info">
-                            <div class="livreur-line">
-                                <i class="bi bi-person"></i>
+                        <div class="courier-card-body">
+                            <div class="courier-client-row">
+                                <div class="courier-client">
+                                    <span class="courier-icon"><i class="bi bi-person"></i></span>
+                                    <div class="courier-client-copy">
+                                        <span class="courier-order-label">Client</span>
+                                        <strong class="courier-client-name">@(string.IsNullOrWhiteSpace(commande.NomClient) ? "Client" : commande.NomClient)</strong>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(commande.TelephoneClient))
+                                {
+                                    <a class="courier-phone" href="tel:@commande.TelephoneClient" aria-label="Appeler @commande.NomClient">
+                                        <i class="bi bi-telephone-fill"></i>
+                                        @commande.TelephoneClient
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="courier-phone is-disabled"><i class="bi bi-telephone-x"></i> Non renseigné</span>
+                                }
+                            </div>
+
+                            <div class="courier-address">
+                                <i class="bi bi-geo-alt-fill"></i>
                                 <div>
-                                    <strong>@(string.IsNullOrWhiteSpace(commande.NomClient) ? "Client" : commande.NomClient)</strong>
-                                    @if (!string.IsNullOrWhiteSpace(commande.TelephoneClient))
+                                    <span class="courier-address-main">@(string.IsNullOrWhiteSpace(commande.AdresseLivraison) ? "Adresse non renseignée" : commande.AdresseLivraison)</span>
+                                    @if (!string.IsNullOrWhiteSpace(cityLine))
                                     {
-                                        <a href="tel:@commande.TelephoneClient">@commande.TelephoneClient</a>
-                                    }
-                                    else
-                                    {
-                                        <span>Telephone non renseigne</span>
+                                        <span class="courier-address-city">@cityLine</span>
                                     }
                                 </div>
                             </div>
-                            <div class="livreur-line">
-                                <i class="bi bi-geo-alt"></i>
+
+                            <div class="courier-finance">
                                 <div>
-                                    <strong>@commande.AdresseLivraison</strong>
-                                    <span>@(string.IsNullOrWhiteSpace(cityLine) ? "Ville non renseignee" : cityLine)</span>
+                                    <span class="courier-collect-label">À encaisser</span>
+                                    <strong class="courier-collect-value">@amountToCollect.ToString("N2") DH</strong>
+                                    <span class="courier-collect-help">@paymentLabel</span>
+                                </div>
+                                <div class="courier-total">
+                                    <span class="courier-total-label">Total</span>
+                                    <strong class="courier-total-value">@commande.Total.ToString("N2") DH</strong>
                                 </div>
                             </div>
+
+                            @if (!string.IsNullOrWhiteSpace(commande.NoteLivraison) || isFailed)
+                            {
+                                <div class="courier-delivery-note@(isFailureNote ? " is-failure" : string.Empty)">
+                                    <i class="bi @(isFailureNote ? "bi-exclamation-triangle-fill" : "bi-info-circle")"></i>
+                                    <div class="courier-note-copy">
+                                        <strong class="courier-note-label">@(isFailureNote ? "Motif de l’échec :" : "Note de livraison :")</strong>
+                                        <span class="courier-note-text">@(string.IsNullOrWhiteSpace(commande.NoteLivraison) ? "Motif non renseigné." : commande.NoteLivraison)</span>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="courier-card-actions">
+                                <partial name="_DeliveryActions" model="commande" />
+                                <a asp-action="Details" asp-route-id="@commande.Id" asp-route-returnUrl="/Livreur" class="courier-order-details-link">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                    Voir les détails
+                                </a>
+                            </div>
                         </div>
-
-                        <div class="livreur-money">
-                            <div class="livreur-money-item">
-                                <span>Total</span>
-                                <strong>@commande.Total.ToString("N2") DH</strong>
-                            </div>
-                            <div class="livreur-money-item is-collect">
-                                <span>A encaisser</span>
-                                <strong>@amountToCollect.ToString("N2") DH</strong>
-                            </div>
-                        </div>
-
-                        @if (!string.IsNullOrWhiteSpace(commande.NoteLivraison))
-                        {
-                            <div class="livreur-note">
-                                <strong>Note livraison</strong>
-                                @commande.NoteLivraison
-                            </div>
-                        }
-
-                        <partial name="_DeliveryActions" model="commande" />
                     </article>
                 }
-            </div>
+            </section>
         }
     </div>
-</div>
+</main>
