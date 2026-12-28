@@ -7,14 +7,14 @@
 
 <style>
     .user-delete-page {
-        --ud-primary: #6b4a2f;
-        --ud-secondary: #8b6b4c;
-        --ud-bg: #f5f1ea;
-        --ud-accent: #c8a27a;
-        --ud-border: #e0d6c8;
-        --ud-danger: #d66a6a;
-        --ud-soft: #e8dfd3;
-        --ud-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --ud-primary: var(--mc-ui-ink);
+        --ud-secondary: var(--mc-ui-ink-soft);
+        --ud-bg: var(--mc-ui-page);
+        --ud-accent: var(--mc-ui-caramel);
+        --ud-border: var(--mc-ui-line);
+        --ud-danger: var(--mc-ui-danger);
+        --ud-soft: var(--mc-ui-accent-soft);
+        --ud-shadow: var(--mc-ui-shadow-sm);
         background: var(--ud-bg);
         color: var(--ud-primary);
     }
@@ -28,7 +28,7 @@
         padding: 0.8rem 1rem;
         border: 1px solid var(--ud-border);
         border-radius: 16px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
         box-shadow: var(--ud-shadow);
     }
 
@@ -42,17 +42,17 @@
     }
 
     .user-delete-card {
-        border: 1px solid rgba(214, 106, 106, 0.24);
-        border-radius: 22px;
-        background: #ffffff;
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--ud-shadow);
         overflow: hidden;
     }
 
     .user-delete-header {
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #e9d2d2, #d66a6a);
-        color: #fffaf8;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .user-delete-header h4 {
@@ -68,10 +68,10 @@
 
     .user-delete-alert {
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(214, 106, 106, 0.22);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 16px;
-        background: rgba(214, 106, 106, 0.08);
-        color: #8f4747;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         line-height: 1.6;
     }
 
@@ -90,7 +90,7 @@
         gap: 1rem;
         padding: 0.92rem 1rem;
         border-bottom: 1px solid var(--ud-border);
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
     }
 
     .user-delete-list li:last-child {
@@ -103,7 +103,7 @@
     }
 
     .user-delete-value {
-        color: #4f4339;
+        color: var(--mc-ui-ink);
         text-align: right;
     }
 
@@ -113,7 +113,7 @@
         min-height: 1.9rem;
         padding: 0.34rem 0.72rem;
         border-radius: 999px;
-        background: #f3e7d7;
+        background: var(--mc-ui-surface);
         color: var(--ud-primary);
         font-size: 0.72rem;
         font-weight: 800;
@@ -146,13 +146,13 @@
     }
 
     .user-delete-btn {
-        background: #f8d7da;
-        border-color: rgba(214, 106, 106, 0.28);
-        color: #842029;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .user-delete-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--ud-border);
         color: var(--ud-primary);
     }
@@ -162,13 +162,13 @@
     .user-delete-btn-secondary:hover,
     .user-delete-btn-secondary:focus {
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--ud-shadow);
     }
 
     .user-delete-btn:hover,
     .user-delete-btn:focus {
-        color: #842029;
+        color: var(--mc-ui-on-action);
     }
 
     .user-delete-btn-secondary:hover,

@@ -100,8 +100,9 @@
                     var assignmentDate = commande.DateAssignationLivreur?.ToString("dd/MM, HH:mm") ?? "Date non renseignée";
                     var paymentLabel = DeliveryWorkflow.PaymentLabel(commande);
                     var isFailed = string.Equals(commande.Statut, "EchecLivraison", StringComparison.OrdinalIgnoreCase);
-                    var isFailureNote = isFailed || commande.HistoriqueLivraison?.Any(item =>
+                    var hasFailureHistory = commande.HistoriqueLivraison?.Any(item =>
                         string.Equals(item.Action, "fail", StringComparison.OrdinalIgnoreCase)) == true;
+                    var isHistoricalFailure = !isFailed && hasFailureHistory;
 
                     <article class="courier-order-card mc-ui-card" data-order-id="@commande.Id">
                         <header class="courier-card-top">
@@ -160,10 +161,10 @@
 
                             @if (!string.IsNullOrWhiteSpace(commande.NoteLivraison) || isFailed)
                             {
-                                <div class="courier-delivery-note@(isFailureNote ? " is-failure" : string.Empty)">
-                                    <i class="bi @(isFailureNote ? "bi-exclamation-triangle-fill" : "bi-info-circle")"></i>
+                                <div class="courier-delivery-note@(isFailed ? " is-failure" : isHistoricalFailure ? " is-history" : string.Empty)">
+                                    <i class="bi @(isFailed ? "bi-exclamation-triangle-fill" : isHistoricalFailure ? "bi-clock-history" : "bi-info-circle")"></i>
                                     <div class="courier-note-copy">
-                                        <strong class="courier-note-label">@(isFailureNote ? "Motif de l’échec :" : "Note de livraison :")</strong>
+                                        <strong class="courier-note-label">@(isFailed ? "Motif de l’échec :" : isHistoricalFailure ? "Incident précédent :" : "Note de livraison :")</strong>
                                         <span class="courier-note-text">@(string.IsNullOrWhiteSpace(commande.NoteLivraison) ? "Motif non renseigné." : commande.NoteLivraison)</span>
                                     </div>
                                 </div>

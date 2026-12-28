@@ -1,15 +1,15 @@
 :root {
-    --mc-bg: #0c0a09;
-    --mc-surface: rgba(21, 17, 16, 0.9);
-    --mc-surface-strong: #171211;
-    --mc-surface-soft: rgba(31, 24, 22, 0.82);
-    --mc-accent: #c17767;
-    --mc-gold: #eab676;
-    --mc-cream: #fefae0;
-    --mc-muted: rgba(254, 250, 224, 0.72);
-    --mc-line: rgba(234, 182, 118, 0.16);
-    --mc-shadow-soft: 0 20px 48px rgba(0, 0, 0, 0.24);
-    --mc-shadow-strong: 0 34px 88px rgba(0, 0, 0, 0.34);
+    --mc-bg: var(--mc-ui-page);
+    --mc-surface: var(--mc-ui-surface);
+    --mc-surface-strong: var(--mc-ui-surface);
+    --mc-surface-soft: var(--mc-ui-surface-soft);
+    --mc-accent: var(--mc-ui-caramel);
+    --mc-gold: var(--mc-ui-caramel);
+    --mc-cream: var(--mc-ui-ink);
+    --mc-muted: var(--mc-ui-muted);
+    --mc-line: var(--mc-ui-line);
+    --mc-shadow-soft: var(--mc-ui-shadow-sm);
+    --mc-shadow-strong: var(--mc-ui-shadow);
 }
 
 *,
@@ -33,7 +33,7 @@ main {
 }
 
 ::selection {
-    background: rgba(193, 119, 103, 0.36);
+    background: var(--mc-ui-surface);
     color: var(--mc-cream);
 }
 
@@ -128,7 +128,7 @@ main {
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: #c17767;
+    color: var(--mc-ui-ink);
     cursor: pointer;
     transform: translateY(-50%);
     transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
@@ -136,14 +136,14 @@ main {
 
 .mc-password-toggle:hover,
 .mc-password-toggle:focus-visible {
-    background: rgba(193, 119, 103, 0.12);
-    color: #c17767;
+    background: var(--mc-ui-surface-soft);
+    color: var(--mc-ui-ink);
 }
 
 .mc-password-toggle:focus-visible {
     outline: 2px solid rgba(193, 119, 103, 0.48);
     outline-offset: 2px;
-    box-shadow: 0 0 0 4px rgba(254, 250, 224, 0.08);
+    box-shadow: var(--mc-ui-focus);
 }
 
 .mc-password-toggle i {

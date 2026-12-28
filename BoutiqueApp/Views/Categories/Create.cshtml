@@ -6,14 +6,14 @@
 
 <style>
     .category-form-page {
-        --cf-primary: #6b4a2f;
-        --cf-secondary: #8b6b4c;
-        --cf-bg: #f5f1ea;
-        --cf-surface: #ffffff;
-        --cf-soft: #f9f6f1;
-        --cf-accent: #c8a27a;
-        --cf-border: #e0d6c8;
-        --cf-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --cf-primary: var(--mc-ui-ink);
+        --cf-secondary: var(--mc-ui-ink-soft);
+        --cf-bg: var(--mc-ui-page);
+        --cf-surface: var(--mc-ui-surface);
+        --cf-soft: var(--mc-ui-accent-soft);
+        --cf-accent: var(--mc-ui-caramel);
+        --cf-border: var(--mc-ui-line);
+        --cf-shadow: var(--mc-ui-shadow-sm);
         background: var(--cf-bg);
         color: var(--cf-primary);
     }
@@ -27,7 +27,7 @@
         padding: 0.8rem 1rem;
         border: 1px solid var(--cf-border);
         border-radius: 16px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
         box-shadow: var(--cf-shadow);
     }
 
@@ -51,7 +51,7 @@
     .category-form-card,
     .category-form-sidecard {
         border: 1px solid var(--cf-border);
-        border-radius: 22px;
+        border-radius: var(--mc-ui-radius);
         background: var(--cf-surface);
         box-shadow: var(--cf-shadow);
         overflow: hidden;
@@ -59,8 +59,8 @@
 
     .category-form-card-header {
         padding: 1rem 1.1rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #fffaf3;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .category-form-card-header h1 {
@@ -72,7 +72,7 @@
 
     .category-form-card-header p {
         margin: 0.35rem 0 0;
-        color: rgba(255, 250, 243, 0.78);
+        color: var(--mc-ui-ink);
         font-size: 0.85rem;
     }
 
@@ -96,8 +96,8 @@
         min-height: 2.95rem;
         border: 1px solid var(--cf-border);
         border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
@@ -111,14 +111,14 @@
     .category-form-select:focus,
     .category-form-textarea:focus {
         border-color: var(--cf-accent);
-        background: #ffffff;
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.16);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .category-form-help {
         display: block;
         margin-top: 0.45rem;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.83rem;
         line-height: 1.55;
     }
@@ -130,7 +130,7 @@
         padding: 0.75rem 0.95rem;
         border: 1px solid var(--cf-border);
         border-radius: 14px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
     }
 
     .category-form-switch .form-check {
@@ -144,14 +144,14 @@
         width: 2.7rem;
         height: 1.45rem;
         margin: 0;
-        border-color: rgba(107, 74, 47, 0.28);
-        background-color: #e8dfd3;
+        border-color: var(--mc-ui-line);
+        background-color: var(--mc-ui-surface);
         box-shadow: none;
     }
 
     .category-form-switch .form-check-input:focus {
         border-color: var(--cf-accent);
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .category-form-switch .form-check-input:checked {
@@ -160,7 +160,7 @@
     }
 
     .category-form-switch .form-check-label {
-        color: #5a4c41;
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
@@ -192,21 +192,21 @@
     .category-form-btn {
         background: var(--cf-primary);
         border-color: var(--cf-primary);
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
     }
 
     .category-form-btn:hover,
     .category-form-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--cf-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .category-form-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--cf-border);
         color: var(--cf-primary);
     }
@@ -215,14 +215,14 @@
     .category-form-btn-secondary:focus {
         color: var(--cf-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--cf-shadow);
     }
 
     .category-form-sidecard-header {
         padding: 0.95rem 1.1rem;
         border-bottom: 1px solid var(--cf-border);
-        background: linear-gradient(180deg, #f8f3ec 0%, #f1e7db 100%);
+        background: var(--mc-ui-surface);
     }
 
     .category-form-sidecard-header h2 {
@@ -240,7 +240,7 @@
         justify-content: center;
         padding: 0.42rem 0.8rem;
         border-radius: 999px;
-        background: rgba(200, 162, 122, 0.18);
+        background: var(--mc-ui-surface);
         color: var(--cf-primary);
         font-size: 0.74rem;
         font-weight: 800;
@@ -250,7 +250,7 @@
 
     .category-preview-title {
         margin: 0.9rem 0 0;
-        color: #3f342c;
+        color: var(--mc-ui-ink);
         font-size: 1.12rem;
         font-weight: 800;
         line-height: 1.35;
@@ -258,7 +258,7 @@
 
     .category-preview-description {
         margin: 0.7rem 0 0;
-        color: #7a6a5f;
+        color: var(--mc-ui-ink);
         line-height: 1.7;
         font-size: 0.9rem;
     }
@@ -276,12 +276,12 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.8rem;
-        color: #5f5044;
+        color: var(--mc-ui-muted);
         font-size: 0.88rem;
     }
 
     .category-preview-meta-item strong {
-        color: #3f342c;
+        color: var(--mc-ui-muted);
     }
 
     .category-guide-list {
@@ -297,13 +297,13 @@
         border: 1px solid var(--cf-border);
         border-radius: 14px;
         background: var(--cf-soft);
-        color: #6d5e52;
+        color: var(--mc-ui-ink);
         line-height: 1.65;
         font-size: 0.88rem;
     }
 
     .category-guide-list strong {
-        color: #3f342c;
+        color: var(--mc-ui-ink);
     }
 
     @@media (max-width: 575px) {

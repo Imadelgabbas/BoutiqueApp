@@ -22,8 +22,9 @@
     var canCollect = DeliveryWorkflow.CanApply(Model, courierActor, "collect");
     var hasAction = canStart || canDeliver || canFail || canCollect;
     var isFailed = string.Equals(Model.Statut, "EchecLivraison", StringComparison.OrdinalIgnoreCase);
-    var isFailureNote = isFailed
-        || Model.HistoriqueLivraison?.Any(item => string.Equals(item.Action, "fail", StringComparison.OrdinalIgnoreCase)) == true;
+    var hasFailureHistory = Model.HistoriqueLivraison?.Any(item =>
+        string.Equals(item.Action, "fail", StringComparison.OrdinalIgnoreCase)) == true;
+    var isHistoricalFailure = !isFailed && hasFailureHistory;
     var hasAddress = !string.IsNullOrWhiteSpace(Model.AdresseLivraison) || !string.IsNullOrWhiteSpace(cityLine);
     var requestedReturnUrl = Context.Request.Query["returnUrl"].ToString();
     var safeReturnUrl = Url.IsLocalUrl(requestedReturnUrl) ? requestedReturnUrl : string.Empty;
@@ -214,10 +215,10 @@
 
                     @if (!string.IsNullOrWhiteSpace(Model.NoteLivraison) || isFailed)
                     {
-                        <section class="courier-delivery-note@(isFailureNote ? " is-failure" : string.Empty)">
-                            <i class="bi @(isFailureNote ? "bi-exclamation-triangle-fill" : "bi-info-circle")"></i>
+                        <section class="courier-delivery-note@(isFailed ? " is-failure" : isHistoricalFailure ? " is-history" : string.Empty)">
+                            <i class="bi @(isFailed ? "bi-exclamation-triangle-fill" : isHistoricalFailure ? "bi-clock-history" : "bi-info-circle")"></i>
                             <div class="courier-note-copy">
-                                <strong class="courier-note-label">@(isFailureNote ? "Motif de l’échec :" : "Note de livraison :")</strong>
+                                <strong class="courier-note-label">@(isFailed ? "Motif de l’échec :" : isHistoricalFailure ? "Tentative précédente :" : "Note de livraison :")</strong>
                                 <span class="courier-note-text">@(string.IsNullOrWhiteSpace(Model.NoteLivraison) ? "Motif non renseigné." : Model.NoteLivraison)</span>
                             </div>
                         </section>

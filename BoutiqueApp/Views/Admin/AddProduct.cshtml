@@ -6,14 +6,14 @@
 
 <style>
     .ap-page {
-        --ap-primary: #6b4a2f;
-        --ap-secondary: #8b6b4c;
-        --ap-bg: #f5f1ea;
-        --ap-accent: #c8a27a;
-        --ap-danger: #d66a6a;
-        --ap-border: #e0d6c8;
-        --ap-soft: #e8dfd3;
-        --ap-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --ap-primary: var(--mc-ui-ink);
+        --ap-secondary: var(--mc-ui-ink-soft);
+        --ap-bg: var(--mc-ui-page);
+        --ap-accent: var(--mc-ui-caramel);
+        --ap-danger: var(--mc-ui-danger);
+        --ap-border: var(--mc-ui-line);
+        --ap-soft: var(--mc-ui-accent-soft);
+        --ap-shadow: var(--mc-ui-shadow-sm);
         background: var(--ap-bg);
         color: var(--ap-primary);
     }
@@ -36,8 +36,8 @@
 
     .ap-card {
         border: 1px solid var(--ap-border);
-        border-radius: 24px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--ap-shadow);
     }
 
@@ -48,10 +48,10 @@
     .ap-alert {
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(214, 106, 106, 0.28);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(214, 106, 106, 0.12);
-        color: #9f4f4f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .ap-label {
@@ -64,15 +64,15 @@
     .ap-textarea {
         border: 1px solid var(--ap-border);
         border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
     }
 
     .ap-input:focus,
     .ap-textarea:focus {
         border-color: var(--ap-secondary);
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .ap-check {
@@ -80,7 +80,7 @@
     }
 
     .ap-help {
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
     }
 
     .ap-btn,
@@ -101,23 +101,23 @@
     }
 
     .ap-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .ap-btn:hover,
     .ap-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--ap-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .ap-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--ap-border);
         color: var(--ap-primary);
     }
@@ -126,7 +126,7 @@
     .ap-btn-secondary:focus {
         color: var(--ap-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--ap-shadow);
     }
 </style>

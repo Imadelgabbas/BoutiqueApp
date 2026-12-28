@@ -5,18 +5,18 @@
 <style>
     .contact-page-header h1,
     .maps-title {
-        color: #f8ead8 !important;
-        text-shadow: 0 0 18px rgba(234, 182, 118, 0.18);
+        color: var(--mc-ui-ink) !important;
+        text-shadow: none;
         opacity: 1;
     }
 
     .contact-page-header h1 i {
-        color: #eab676;
+        color: var(--mc-ui-ink);
     }
 
     .contact-page-header .lead,
     .maps-subtitle {
-        color: rgba(255, 245, 235, 0.82) !important;
+        color: var(--mc-ui-muted) !important;
         opacity: 1;
     }
 </style>
@@ -218,18 +218,18 @@
                     font-size: 0.85rem;
                     font-weight: 600;
                     letter-spacing: 0.5px;
-                    color: #b79562;
-                    background: rgba(111, 75, 51, 0.05);
+                    color: var(--mc-ui-ink);
+                    background: var(--mc-ui-surface);
                     padding: 8px 16px;
-                    border-radius: 20px;
-                    border: 1px solid rgba(183, 149, 98, 0.3);
+                    border-radius: var(--mc-ui-radius);
+                    border: 1px solid var(--mc-ui-line);
                     text-transform: uppercase;
                     transition: all 0.3s ease;
                 }
 
                 .maps-badge:hover {
-                    background: rgba(111, 75, 51, 0.08);
-                    border-color: rgba(183, 149, 98, 0.5);
+                    background: var(--mc-ui-surface-soft);
+                    border-color: var(--mc-ui-line);
                 }
 
                 .maps-badge i {
@@ -239,14 +239,14 @@
                 .maps-title {
                     font-size: 2rem;
                     font-weight: 700;
-                    color: #1f1712;
+                    color: var(--mc-ui-ink);
                     letter-spacing: -0.5px;
                     margin-bottom: 12px;
                 }
 
                 .maps-subtitle {
                     font-size: 1.05rem;
-                    color: #6f6257;
+                    color: var(--mc-ui-muted);
                     max-width: 600px;
                     margin: 0 auto;
                     line-height: 1.6;
@@ -261,24 +261,18 @@
                 .maps-card {
                     width: 100%;
                     max-width: 100%;
-                    background: #1f1712;
-                    border-radius: 28px;
-                    border: 1.5px solid rgba(183, 149, 98, 0.4);
+                    background: var(--mc-ui-surface);
+                    border-radius: var(--mc-ui-radius);
+                    border: 1.5px solid var(--mc-ui-line);
                     overflow: hidden;
-                    box-shadow: 
-                        0 0 30px rgba(111, 75, 51, 0.15),
-                        0 0 60px rgba(31, 23, 18, 0.1),
-                        inset 0 1px 2px rgba(255, 250, 244, 0.1);
-                    backdrop-filter: blur(10px);
+                    box-shadow: var(--mc-ui-shadow-sm);
+                    backdrop-filter: none;
                     transition: all 0.5s ease;
                 }
 
                 .maps-card:hover {
-                    box-shadow: 
-                        0 0 40px rgba(111, 75, 51, 0.25),
-                        0 0 80px rgba(31, 23, 18, 0.15),
-                        inset 0 1px 2px rgba(255, 250, 244, 0.15);
-                    border-color: rgba(183, 149, 98, 0.6);
+                    box-shadow: var(--mc-ui-shadow-sm);
+                    border-color: var(--mc-ui-line);
                 }
 
                 .maps-inner {
@@ -292,7 +286,7 @@
                 .maps-iframe {
                     width: 100% !important;
                     height: 100% !important;
-                    border-radius: 24px !important;
+                    border-radius: var(--mc-ui-radius) !important;
                 }
 
                 /* Animations */
@@ -331,7 +325,7 @@
                     }
 
                     .maps-card {
-                        border-radius: 20px;
+                        border-radius: var(--mc-ui-radius);
                     }
 
                     .maps-iframe {
@@ -374,13 +368,13 @@
 
                 /* Page Header Styling */
                 .text-center h1 {
-                    color: #1f1712;
+                    color: var(--mc-ui-ink);
                     font-weight: 700;
                     letter-spacing: -0.5px;
                 }
 
                 .text-center > .lead {
-                    color: #6f6257 !important;
+                    color: var(--mc-ui-ink) !important;
                     font-size: 1.1rem;
                     font-weight: 500;
                     opacity: 0.85;
@@ -389,29 +383,25 @@
 
                 /* Premium Dark Cards */
                 .card {
-                    background: rgba(31, 23, 18, 0.85) !important;
-                    border: 1.5px solid rgba(183, 149, 98, 0.35) !important;
-                    border-radius: 24px !important;
-                    backdrop-filter: blur(8px) !important;
-                    box-shadow: 
-                        0 8px 32px rgba(31, 23, 18, 0.2),
-                        inset 0 1px 2px rgba(255, 250, 244, 0.08) !important;
+                    background: var(--mc-ui-surface) !important;
+                    border: 1.5px solid var(--mc-ui-line) !important !important;
+                    border-radius: var(--mc-ui-radius) !important;
+                    backdrop-filter: none !important;
+                    box-shadow: var(--mc-ui-shadow-sm) !important;
                     transition: all 0.4s ease;
                 }
 
                 .card:hover {
-                    border-color: rgba(183, 149, 98, 0.55) !important;
-                    box-shadow: 
-                        0 12px 48px rgba(111, 75, 51, 0.2),
-                        inset 0 1px 2px rgba(255, 250, 244, 0.12) !important;
+                    border-color: var(--mc-ui-line) !important !important;
+                    box-shadow: var(--mc-ui-shadow-sm) !important;
                 }
 
                 .card-body {
-                    color: #fffdf9;
+                    color: var(--mc-ui-ink);
                 }
 
                 .card-title {
-                    color: #fffdf9 !important;
+                    color: var(--mc-ui-ink) !important;
                     font-weight: 700;
                     letter-spacing: 0.3px;
                     font-size: 1.15rem;
@@ -419,52 +409,52 @@
 
                 /* Info Icons Background */
                 .card .rounded-circle {
-                    background: rgba(183, 149, 98, 0.15) !important;
-                    border: 1px solid rgba(183, 149, 98, 0.3) !important;
+                    background: var(--mc-ui-surface) !important;
+                    border: 1px solid var(--mc-ui-line) !important !important;
                 }
 
                 .card .bg-primary {
-                    background: rgba(183, 149, 98, 0.2) !important;
+                    background: var(--mc-ui-surface) !important;
                 }
 
                 .card .bg-success {
-                    background: rgba(108, 148, 107, 0.2) !important;
+                    background: var(--mc-ui-success-soft) !important;
                 }
 
                 .card .bg-info {
-                    background: rgba(119, 173, 199, 0.2) !important;
+                    background: var(--mc-ui-info-soft) !important;
                 }
 
                 .card .bg-warning {
-                    background: rgba(183, 149, 98, 0.2) !important;
+                    background: var(--mc-ui-warning-soft) !important;
                 }
 
                 .card .rounded-circle i {
-                    color: #b79562;
+                    color: var(--mc-ui-ink);
                     font-size: 1.25rem;
                 }
 
                 /* Contact Info Text */
                 .card h6 {
-                    color: #fffdf9 !important;
+                    color: var(--mc-ui-ink) !important;
                     font-weight: 600;
                     letter-spacing: 0.2px;
                 }
 
                 .card .text-muted {
-                    color: #c6a47a !important;
+                    color: var(--mc-ui-muted) !important;
                     font-weight: 400;
                 }
 
                 .card hr {
-                    background: rgba(183, 149, 98, 0.2);
+                    background: var(--mc-ui-surface);
                     border: none;
                     height: 1px;
                 }
 
                 /* Form Labels */
                 .form-label {
-                    color: #fffdf9 !important;
+                    color: var(--mc-ui-ink) !important;
                     font-weight: 600;
                     font-size: 0.95rem;
                     letter-spacing: 0.2px;
@@ -473,63 +463,61 @@
                 /* Form Controls - Dark with Tan Border */
                 .form-control,
                 .form-select {
-                    background: rgba(31, 23, 18, 0.6) !important;
-                    border: 1.5px solid rgba(183, 149, 98, 0.35) !important;
-                    color: #fffdf9 !important;
+                    background: var(--mc-ui-surface) !important;
+                    border: 1.5px solid var(--mc-ui-line) !important !important;
+                    color: var(--mc-ui-ink) !important;
                     border-radius: 12px !important;
                     font-size: 0.95rem;
                     transition: all 0.3s ease;
-                    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.15);
+                    box-shadow: var(--mc-ui-shadow-sm);
                 }
 
                 .form-control::placeholder,
                 .form-select::placeholder {
-                    color: rgba(255, 250, 244, 0.5) !important;
+                    color: var(--mc-ui-muted) !important;
                 }
 
                 .form-control:focus,
                 .form-select:focus {
-                    background: rgba(31, 23, 18, 0.8) !important;
-                    border-color: rgba(183, 149, 98, 0.65) !important;
-                    color: #fffdf9 !important;
-                    box-shadow: 
-                        0 0 0 0.2rem rgba(183, 149, 98, 0.25),
-                        inset 0 2px 4px rgba(0, 0, 0, 0.15) !important;
+                    background: var(--mc-ui-surface-soft) !important;
+                    border-color: var(--mc-ui-line) !important !important;
+                    color: var(--mc-ui-ink) !important;
+                    box-shadow: var(--mc-ui-focus) !important;
                 }
 
                 .form-control:hover,
                 .form-select:hover {
-                    border-color: rgba(183, 149, 98, 0.55) !important;
+                    border-color: var(--mc-ui-line) !important !important;
                 }
 
                 /* Option styling for select */
                 .form-select option {
-                    background: #1f1712;
-                    color: #fffdf9;
+                    background: var(--mc-ui-surface);
+                    color: var(--mc-ui-ink);
                 }
 
                 /* Form Buttons */
                 .btn-primary {
-                    background: linear-gradient(135deg, #b79562 0%, #c6a47a 100%) !important;
+                    background: var(--mc-ui-action) !important;
                     border: none !important;
-                    color: #1f1712 !important;
+                    color: var(--mc-ui-on-action) !important;
                     font-weight: 700;
                     letter-spacing: 0.5px;
                     border-radius: 12px !important;
                     transition: all 0.4s ease;
-                    box-shadow: 0 8px 20px rgba(183, 149, 98, 0.25);
+                    box-shadow: var(--mc-ui-shadow-sm);
                 }
 
                 .btn-primary:hover {
-                    background: linear-gradient(135deg, #c6a47a 0%, #d4b886 100%) !important;
-                    box-shadow: 0 12px 32px rgba(183, 149, 98, 0.35);
-                    transform: translateY(-2px);
+                    background: var(--mc-ui-action) !important;
+                    box-shadow: var(--mc-ui-shadow-sm);
+                    transform: none;
                 }
 
                 .btn-primary:active,
                 .btn-primary:focus {
-                    background: linear-gradient(135deg, #b79562 0%, #c6a47a 100%) !important;
-                    box-shadow: 0 4px 12px rgba(183, 149, 98, 0.25) !important;
+                    background: var(--mc-ui-action) !important;
+                    box-shadow: var(--mc-ui-focus) !important;
                 }
 
                 /* Social Buttons */
@@ -537,8 +525,8 @@
                 .btn-outline-info,
                 .btn-outline-danger,
                 .btn-outline-success {
-                    color: #b79562 !important;
-                    border-color: rgba(183, 149, 98, 0.4) !important;
+                    color: var(--mc-ui-danger) !important;
+                    border-color: var(--mc-ui-line) !important !important;
                     background: transparent;
                     transition: all 0.3s ease;
                 }
@@ -547,16 +535,16 @@
                 .btn-outline-info:hover,
                 .btn-outline-danger:hover,
                 .btn-outline-success:hover {
-                    background: rgba(183, 149, 98, 0.15) !important;
-                    border-color: rgba(183, 149, 98, 0.65) !important;
-                    color: #fffdf9 !important;
+                    background: var(--mc-ui-danger-soft) !important;
+                    border-color: var(--mc-ui-line) !important !important;
+                    color: var(--mc-ui-danger) !important;
                 }
 
                 /* Maps Section Spacing */
                 .premium-maps-section {
                     margin-top: 60px !important;
                     padding-top: 20px;
-                    border-top: 1px solid rgba(183, 149, 98, 0.15);
+                    border-top: 1px solid var(--mc-ui-line);
                 }
 
                 /* Responsive Adjustments */

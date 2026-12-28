@@ -11,16 +11,16 @@
 
 <style>
     .products-manage-page {
-        --pm-primary: #6b4a2f;
-        --pm-secondary: #8b6b4c;
-        --pm-bg: #f5f1ea;
-        --pm-accent: #c8a27a;
-        --pm-border: #e0d6c8;
-        --pm-soft: #e8dfd3;
-        --pm-success: #6fa36f;
-        --pm-danger: #d66a6a;
-        --pm-warning: #d3a14b;
-        --pm-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --pm-primary: var(--mc-ui-ink);
+        --pm-secondary: var(--mc-ui-ink-soft);
+        --pm-bg: var(--mc-ui-page);
+        --pm-accent: var(--mc-ui-caramel);
+        --pm-border: var(--mc-ui-line);
+        --pm-soft: var(--mc-ui-accent-soft);
+        --pm-success: var(--mc-ui-success);
+        --pm-danger: var(--mc-ui-danger);
+        --pm-warning: var(--mc-ui-warning);
+        --pm-shadow: var(--mc-ui-shadow-sm);
         background: var(--pm-bg);
         color: var(--pm-primary);
     }
@@ -52,7 +52,7 @@
 
     .products-manage-subtitle {
         margin: 0.45rem 0 0;
-        color: #77685c;
+        color: var(--mc-ui-muted);
         line-height: 1.6;
     }
 
@@ -81,23 +81,23 @@
     }
 
     .products-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .products-btn:hover,
     .products-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--pm-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .products-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--pm-border);
         color: var(--pm-primary);
     }
@@ -108,7 +108,7 @@
     .products-btn-icon:focus {
         color: var(--pm-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--pm-shadow);
     }
 
@@ -116,9 +116,9 @@
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
         border-radius: 14px;
-        border: 1px solid rgba(111, 163, 111, 0.2);
-        background: rgba(111, 163, 111, 0.1);
-        color: #557d55;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: var(--pm-shadow);
     }
 
@@ -133,14 +133,14 @@
         padding: 1rem;
         border: 1px solid var(--pm-border);
         border-radius: 18px;
-        background: #ffffff;
+        background: var(--mc-ui-surface);
         box-shadow: var(--pm-shadow);
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .products-manage-stat:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.06);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
         border-color: var(--pm-accent);
     }
 
@@ -159,7 +159,7 @@
         width: 2.8rem;
         height: 2.8rem;
         border-radius: 999px;
-        background: #f3e7d7;
+        background: var(--mc-ui-surface);
         color: var(--pm-primary);
         font-size: 1.05rem;
     }
@@ -182,8 +182,8 @@
 
     .products-manage-card {
         border: 1px solid var(--pm-border);
-        border-radius: 20px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--pm-shadow);
         overflow: hidden;
     }
@@ -195,8 +195,8 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #fffaf3;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .products-manage-card-title {
@@ -207,7 +207,7 @@
     }
 
     .products-manage-card-subtitle {
-        color: rgba(255, 250, 243, 0.82);
+        color: var(--mc-ui-muted);
         font-size: 0.8rem;
     }
 
@@ -221,24 +221,24 @@
         top: 50%;
         left: 0.95rem;
         transform: translateY(-50%);
-        color: #94775a;
+        color: var(--mc-ui-ink);
         pointer-events: none;
     }
 
     .products-manage-search-input {
         min-height: 2.85rem;
         padding: 0.72rem 0.95rem 0.72rem 2.65rem;
-        border: 1px solid rgba(255, 250, 243, 0.28);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 14px;
-        background: rgba(255, 253, 249, 0.92);
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
     }
 
     .products-manage-search-input:focus {
-        border-color: rgba(200, 162, 122, 0.62);
-        background: #ffffff;
-        box-shadow: 0 0 0 0.18rem rgba(200, 162, 122, 0.18);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .products-manage-table {
@@ -250,8 +250,8 @@
     .products-manage-table thead th {
         padding: 0.9rem 1rem;
         border-bottom: 1px solid var(--pm-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -262,8 +262,8 @@
     .products-manage-table tbody td {
         padding: 0.95rem 1rem;
         border-color: var(--pm-border);
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         vertical-align: middle;
     }
 
@@ -272,11 +272,11 @@
     }
 
     .products-manage-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+        background: var(--mc-ui-surface-soft);
     }
 
     .products-manage-table tbody tr:hover {
-        transform: translateY(-1px);
+        transform: none;
     }
 
     .products-thumb,
@@ -285,8 +285,8 @@
         height: 58px;
         border-radius: 16px;
         border: 1px solid var(--pm-border);
-        background: #f8f3eb;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .products-thumb {
@@ -297,7 +297,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        color: #9a8570;
+        color: var(--mc-ui-ink);
         font-size: 1.05rem;
     }
 
@@ -312,7 +312,7 @@
     }
 
     .products-muted {
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.86rem;
     }
 
@@ -335,23 +335,23 @@
     }
 
     .products-badge-success {
-        background: #e6f4ea;
-        color: #2e7d32;
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     .products-badge-danger {
-        background: #f8d7da;
-        color: #842029;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .products-badge-warning {
-        background: #f6ecd8;
-        color: #8a6131;
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .products-badge-neutral {
-        background: #ebe3d7;
-        color: #6f6256;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .products-actions {
@@ -367,7 +367,7 @@
         padding: 0;
         border: 1px solid var(--pm-border);
         border-radius: 999px;
-        background: #fffaf3;
+        background: var(--mc-ui-surface);
         color: var(--pm-primary);
         box-shadow: none;
     }
@@ -376,26 +376,26 @@
     .products-btn-icon:focus {
         color: var(--pm-primary);
         border-color: var(--pm-accent);
-        background: #f7efe3;
+        background: var(--mc-ui-surface-soft);
     }
 
     .products-btn-icon.products-btn-icon-danger {
-        color: #842029;
-        background: #fff5f5;
-        border-color: rgba(214, 106, 106, 0.22);
+        color: var(--mc-ui-danger);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .products-btn-icon.products-btn-icon-danger:hover,
     .products-btn-icon.products-btn-icon-danger:focus {
-        color: #842029;
-        background: #fdeced;
-        border-color: rgba(214, 106, 106, 0.3);
+        color: var(--mc-ui-danger);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .products-manage-empty {
         padding: 2.6rem 1.2rem;
         text-align: center;
-        color: #77685c;
+        color: var(--mc-ui-ink);
     }
 
     .products-manage-empty i {
@@ -431,13 +431,13 @@
 </style>
 <style>
     body.page-produits.action-manage .products-manage-page {
-        --pm-primary: var(--mc-cream);
-        --pm-secondary: rgba(254, 250, 224, 0.7);
-        --pm-bg: transparent;
-        --pm-accent: var(--mc-gold);
-        --pm-border: rgba(234, 182, 118, 0.12);
-        --pm-soft: rgba(23, 18, 17, 0.92);
-        --pm-shadow: 0 20px 40px rgba(0, 0, 0, 0.22);
+        --pm-primary: var(--mc-ui-ink);
+        --pm-secondary: var(--mc-ui-ink-soft);
+        --pm-bg: var(--mc-ui-page);
+        --pm-accent: var(--mc-ui-caramel);
+        --pm-border: var(--mc-ui-line);
+        --pm-soft: var(--mc-ui-accent-soft);
+        --pm-shadow: var(--mc-ui-shadow-sm);
         background: transparent;
         color: var(--mc-cream);
     }
@@ -452,68 +452,68 @@
     body.page-produits.action-manage .products-manage-subtitle,
     body.page-produits.action-manage .products-manage-card-subtitle,
     body.page-produits.action-manage .products-muted {
-        color: rgba(254, 250, 224, 0.64);
+        color: var(--mc-ui-muted);
     }
 
     body.page-produits.action-manage .products-btn,
     body.page-produits.action-manage .products-manage-card-header,
     body.page-produits.action-manage .products-manage-table thead th {
-        background: linear-gradient(135deg, #8c5147 0%, #c17767 55%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.14);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
         color: var(--mc-cream);
     }
 
     body.page-produits.action-manage .products-btn-secondary,
     body.page-produits.action-manage .products-btn-icon,
     body.page-produits.action-manage .products-manage-search-input {
-        border-color: rgba(234, 182, 118, 0.14);
-        background: rgba(18, 14, 13, 0.92);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--mc-cream);
         box-shadow: none;
     }
 
     body.page-produits.action-manage .products-manage-stat,
     body.page-produits.action-manage .products-manage-card {
-        border-color: rgba(234, 182, 118, 0.12);
-        background: linear-gradient(180deg, rgba(23, 18, 17, 0.96), rgba(12, 10, 9, 0.98));
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-page);
         box-shadow: var(--pm-shadow);
     }
 
     body.page-produits.action-manage .products-manage-stat:hover,
     body.page-produits.action-manage .products-manage-card:hover {
-        border-color: rgba(234, 182, 118, 0.22);
+        border-color: var(--mc-ui-line);
         box-shadow: var(--mc-shadow-strong);
     }
 
     body.page-produits.action-manage .products-manage-stat-icon {
-        background: rgba(234, 182, 118, 0.1);
+        background: var(--mc-ui-surface);
         color: var(--mc-gold);
     }
 
     body.page-produits.action-manage .products-manage-search i {
-        color: rgba(234, 182, 118, 0.74);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-manage-search-input::placeholder {
-        color: rgba(254, 250, 224, 0.42);
+        color: var(--mc-ui-muted);
     }
 
     body.page-produits.action-manage .products-manage-search-input:focus {
-        border-color: rgba(234, 182, 118, 0.28);
-        background: rgba(22, 17, 16, 0.98);
-        box-shadow: 0 0 0 0.18rem rgba(234, 182, 118, 0.12);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
         color: var(--mc-cream);
     }
 
     body.page-produits.action-manage .products-manage-table tbody td {
-        border-color: rgba(234, 182, 118, 0.08);
-        background: rgba(18, 14, 13, 0.9);
-        color: rgba(254, 250, 224, 0.82);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover td {
-        background: #f4ede6;
-        color: #3b2414;
+        background: var(--mc-ui-surface-soft);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover td,
@@ -523,84 +523,82 @@
     body.page-produits.action-manage .products-manage-table tbody tr:hover td div,
     body.page-produits.action-manage .products-manage-table tbody tr:hover td a,
     body.page-produits.action-manage .products-manage-table tbody tr:hover td i {
-        color: #3b2414;
+        color: var(--mc-ui-muted);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-muted,
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-price-promo,
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-name strong {
-        color: #3b2414;
+        color: var(--mc-ui-muted);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-badge-success {
-        background: #e6f4ea;
-        color: #2e7d32;
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-badge-warning {
-        background: #f6ecd8;
-        color: #8a6131;
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-badge-danger {
-        background: #f8d7da;
-        color: #842029;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-badge-neutral {
-        background: #ebe3d7;
-        color: #6f6256;
+        background: var(--mc-ui-surface-soft);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-btn-icon {
-        background: rgba(59, 36, 20, 0.08);
-        border-color: rgba(59, 36, 20, 0.18);
-        color: #3b2414;
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-btn-icon.products-btn-icon-danger {
-        background: rgba(192, 57, 43, 0.1);
-        border-color: rgba(192, 57, 43, 0.2);
-        color: #842029;
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     body.page-produits.action-manage .products-manage-table tbody tr:hover .products-thumb-empty {
-        background: rgba(59, 36, 20, 0.06);
-        border-color: rgba(59, 36, 20, 0.14);
-        color: #6b4a2f;
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-thumb,
     body.page-produits.action-manage .products-thumb-empty {
-        border-color: rgba(234, 182, 118, 0.12);
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.12), transparent 40%),
-            linear-gradient(180deg, #2a201d 0%, #161110 100%);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-page);
     }
 
     body.page-produits.action-manage .products-thumb {
         object-fit: cover;
-        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.18);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     body.page-produits.action-manage .products-badge-success {
-        background: rgba(87, 152, 104, 0.16);
-        color: #9fe0ad;
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     body.page-produits.action-manage .products-badge-warning {
-        background: rgba(234, 182, 118, 0.16);
+        background: var(--mc-ui-warning-soft);
         color: var(--mc-gold);
     }
 
     body.page-produits.action-manage .products-badge-danger {
-        background: rgba(193, 119, 103, 0.18);
-        color: #f0b4a8;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     body.page-produits.action-manage .products-badge-neutral {
-        background: rgba(254, 250, 224, 0.08);
-        color: rgba(254, 250, 224, 0.64);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     body.page-produits.action-manage .products-price-promo {
@@ -609,13 +607,13 @@
 
     body.page-produits.action-manage .products-btn-icon.products-btn-icon-danger:hover,
     body.page-produits.action-manage .products-btn-icon.products-btn-icon-danger:focus {
-        background: rgba(84, 33, 30, 0.92);
-        color: #f4c0b4;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     body.page-produits.action-manage .products-manage-empty {
-        border-top-color: rgba(234, 182, 118, 0.08);
-        color: rgba(254, 250, 224, 0.72);
+        border-top-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 </style>
 
@@ -624,7 +622,7 @@
         <div class="products-manage-header">
             <div>
                 <h1 class="products-manage-title"><i class="bi bi-box-seam"></i>Gestion des Produits</h1>
-                <p class="products-manage-subtitle">G&eacute;rez le catalogue dans une interface plus sobre, plus premium et coh&eacute;rente avec Maison Cuir.</p>
+                <p class="products-manage-subtitle">Recherchez un produit, consultez sa disponibilité et gérez sa fiche.</p>
             </div>
 
             <div class="products-manage-actions">

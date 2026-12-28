@@ -10,31 +10,28 @@
 
 <style>
     .dl-page {
-        --dl-bg: #0c0a09;
-        --dl-surface: rgba(20, 15, 12, 0.82);
-        --dl-surface-strong: rgba(16, 12, 10, 0.94);
-        --dl-surface-soft: rgba(255, 255, 255, 0.04);
-        --dl-border: rgba(234, 182, 118, 0.15);
-        --dl-border-strong: rgba(234, 182, 118, 0.28);
-        --dl-title: #f8ead8;
-        --dl-text: rgba(255, 245, 235, 0.86);
-        --dl-muted: rgba(255, 245, 235, 0.62);
-        --dl-primary: #eab676;
-        --dl-secondary: #c17767;
-        --dl-success: #7ed4a2;
-        --dl-success-bg: rgba(39, 174, 96, 0.15);
-        --dl-danger: #f0b0ab;
-        --dl-danger-bg: rgba(192, 57, 43, 0.14);
-        --dl-warning: #f2b160;
-        --dl-warning-bg: rgba(242, 177, 96, 0.16);
-        --dl-info: #91b8f4;
-        --dl-shadow: 0 24px 56px rgba(0, 0, 0, 0.32);
-        min-height: 100vh;
+        --dl-bg: var(--mc-ui-page);
+        --dl-surface: var(--mc-ui-surface);
+        --dl-surface-strong: var(--mc-ui-surface);
+        --dl-surface-soft: var(--mc-ui-surface-soft);
+        --dl-border: var(--mc-ui-line);
+        --dl-border-strong: var(--mc-ui-line);
+        --dl-title: var(--mc-ui-ink);
+        --dl-text: var(--mc-ui-ink);
+        --dl-muted: var(--mc-ui-muted);
+        --dl-primary: var(--mc-ui-ink);
+        --dl-secondary: var(--mc-ui-ink-soft);
+        --dl-success: var(--mc-ui-success);
+        --dl-success-bg: var(--mc-ui-success-soft);
+        --dl-danger: var(--mc-ui-danger);
+        --dl-danger-bg: var(--mc-ui-danger-soft);
+        --dl-warning: var(--mc-ui-warning);
+        --dl-warning-bg: var(--mc-ui-warning-soft);
+        --dl-info: var(--mc-ui-info);
+        --dl-shadow: var(--mc-ui-shadow-sm);
+        min-height: 0;
         padding: 1.35rem 0 3rem;
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 28%),
-            radial-gradient(circle at 84% 18%, rgba(234, 182, 118, 0.09), transparent 24%),
-            linear-gradient(180deg, #0c0a09 0%, #120d0b 38%, #090706 100%);
+        background: var(--mc-ui-page);
         color: var(--dl-text);
     }
 
@@ -51,10 +48,10 @@
         margin-bottom: 1.2rem;
         border-radius: 999px;
         border: 1px solid var(--dl-border);
-        background: linear-gradient(135deg, rgba(26, 20, 17, 0.9), rgba(12, 9, 8, 0.82));
+        background: var(--mc-ui-surface);
         box-shadow: var(--dl-shadow);
         color: var(--dl-muted);
-        backdrop-filter: blur(16px);
+        backdrop-filter: none;
     }
 
     .dl-breadcrumb-wrap .breadcrumb {
@@ -80,13 +77,11 @@
         gap: 1.4rem;
         margin-bottom: 1.15rem;
         padding: clamp(1.45rem, 1rem + 2vw, 2.2rem);
-        border-radius: 30px;
+        border-radius: var(--mc-ui-radius);
         border: 1px solid var(--dl-border);
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
+        background: var(--mc-ui-surface);
         box-shadow: var(--dl-shadow);
-        backdrop-filter: blur(18px);
+        backdrop-filter: none;
     }
 
     .delivery-info-box::before,
@@ -102,7 +97,7 @@
         right: -6%;
         width: 280px;
         height: 280px;
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.24), transparent 70%);
+        background: none;
     }
 
     .delivery-info-box::after {
@@ -110,7 +105,7 @@
         bottom: -30%;
         width: 260px;
         height: 260px;
-        background: radial-gradient(circle, rgba(234, 182, 118, 0.14), transparent 68%);
+        background: none;
     }
 
     .dl-hero-copy,
@@ -126,8 +121,8 @@
         padding: 0.5rem 0.9rem;
         margin-bottom: 0.8rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.08);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--dl-primary);
         font-size: 0.76rem;
         font-weight: 800;
@@ -160,8 +155,8 @@
         gap: 0.45rem;
         padding: 0.52rem 0.95rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.18);
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.18), rgba(234, 182, 118, 0.12));
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--dl-title);
         font-size: 0.82rem;
         font-weight: 800;
@@ -177,8 +172,8 @@
         min-height: 2rem;
         padding: 0.4rem 0.75rem;
         border-radius: 999px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
         color: var(--dl-title);
         font-size: 0.74rem;
         font-weight: 800;
@@ -189,25 +184,25 @@
 
     .dl-status.is-success {
         background: var(--dl-success-bg);
-        border-color: rgba(39, 174, 96, 0.2);
+        border-color: var(--mc-ui-line);
         color: var(--dl-success);
     }
 
     .dl-status.is-danger {
         background: var(--dl-danger-bg);
-        border-color: rgba(192, 57, 43, 0.2);
+        border-color: var(--mc-ui-line);
         color: var(--dl-danger);
     }
 
     .dl-status.is-warning {
         background: var(--dl-warning-bg);
-        border-color: rgba(242, 177, 96, 0.2);
+        border-color: var(--mc-ui-line);
         color: var(--dl-warning);
     }
 
     .dl-status.is-info {
-        background: rgba(145, 184, 244, 0.12);
-        border-color: rgba(145, 184, 244, 0.22);
+        background: var(--mc-ui-info-soft);
+        border-color: var(--mc-ui-line);
         color: var(--dl-info);
     }
 
@@ -219,10 +214,10 @@
 
     .dl-meta-card {
         padding: 1rem 1.05rem;
-        border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.04);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .dl-meta-label {
@@ -256,8 +251,8 @@
         padding: 1rem 1.1rem;
         border-radius: 18px;
         border: 1px solid var(--dl-border);
-        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
-        backdrop-filter: blur(12px);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .dl-alert i {
@@ -266,9 +261,9 @@
     }
 
     .dl-alert-success {
-        border-color: rgba(39, 174, 96, 0.24);
+        border-color: var(--mc-ui-line);
         background: var(--dl-success-bg);
-        color: #d9f4e4;
+        color: var(--mc-ui-success);
     }
 
     .dl-alert-success i {
@@ -276,9 +271,9 @@
     }
 
     .dl-alert-danger {
-        border-color: rgba(192, 57, 43, 0.24);
+        border-color: var(--mc-ui-line);
         background: var(--dl-danger-bg);
-        color: #f6d6d3;
+        color: var(--mc-ui-danger);
     }
 
     .dl-alert-danger i {
@@ -288,21 +283,19 @@
     .dl-card,
     .summary-card {
         border: 1px solid var(--dl-border);
-        border-radius: 28px;
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--dl-shadow);
         overflow: hidden;
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-        backdrop-filter: blur(18px);
+        backdrop-filter: none;
     }
 
     .dl-card:hover,
     .summary-card:hover {
-        transform: translateY(-2px);
+        transform: none;
         border-color: var(--dl-border-strong);
-        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .dl-card-header {
@@ -310,8 +303,8 @@
         align-items: center;
         gap: 0.65rem;
         padding: 1rem 1.1rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
-        background: linear-gradient(90deg, rgba(65, 43, 27, 0.96), rgba(35, 24, 18, 0.96));
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--dl-title);
         font-size: 0.88rem;
         font-weight: 800;
@@ -337,8 +330,8 @@
     .dl-data-item {
         padding: 0.95rem 1rem;
         border-radius: 18px;
-        border: 1px solid rgba(234, 182, 118, 0.1);
-        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .dl-data-label {
@@ -376,9 +369,9 @@
         display: grid;
         gap: 0.8rem;
         padding: 1.05rem 1.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        border-radius: 22px;
-        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         color: var(--dl-text);
     }
 
@@ -411,8 +404,8 @@
     .dl-nav-note {
         padding: 0.95rem 1rem;
         border-radius: 18px;
-        border: 1px solid rgba(234, 182, 118, 0.1);
-        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .dl-customer-item {
@@ -428,10 +421,10 @@
         align-items: center;
         justify-content: center;
         border-radius: 14px;
-        background: rgba(234, 182, 118, 0.12);
+        background: var(--mc-ui-surface);
         color: var(--dl-primary);
         flex-shrink: 0;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid var(--mc-ui-line);
     }
 
     .dl-customer-copy strong {
@@ -459,33 +452,30 @@
         grid-template-columns: 88px minmax(0, 1fr) auto;
         gap: 0.95rem;
         padding: 1rem;
-        border-radius: 24px;
-        border: 1px solid rgba(234, 182, 118, 0.1);
-        background: rgba(255, 255, 255, 0.03);
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
     }
 
     .dl-item-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(234, 182, 118, 0.18);
-        background: rgba(255, 255, 255, 0.04);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
     }
 
     .dl-item-visual {
         width: 88px;
         height: 104px;
-        border-radius: 20px;
+        border-radius: var(--mc-ui-radius);
         display: flex;
         align-items: center;
         justify-content: center;
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.2), transparent 62%),
-            linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.84);
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
         color: var(--dl-primary);
         font-size: 1.5rem;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .dl-item-copy {
@@ -513,8 +503,8 @@
         gap: 0.35rem;
         padding: 0.38rem 0.72rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--dl-text);
         font-size: 0.72rem;
         font-weight: 800;
@@ -527,7 +517,7 @@
     }
 
     .dl-chip.is-qty {
-        background: rgba(234, 182, 118, 0.12);
+        background: var(--mc-ui-surface);
         color: var(--dl-primary);
     }
 
@@ -573,7 +563,7 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.9rem 0;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
+        border-bottom: 1px solid var(--mc-ui-line);
         color: var(--dl-text);
     }
 
@@ -584,9 +574,9 @@
     .summary-total {
         margin-top: 0.1rem;
         padding: 1rem 1.05rem;
-        border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.14), rgba(234, 182, 118, 0.08));
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .summary-value,
@@ -603,9 +593,9 @@
     .price-form {
         margin-top: 0.2rem;
         padding: 1rem 1.05rem;
-        border-radius: 22px;
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(234, 182, 118, 0.1);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
     }
 
     .price-form h6 {
@@ -634,25 +624,21 @@
         padding: 0.82rem 0.95rem;
         border: 1px solid var(--dl-border);
         border-radius: 16px;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.8);
+        background: var(--mc-ui-surface);
         color: var(--dl-title);
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     }
 
     .form-group input::placeholder {
-        color: rgba(255, 245, 235, 0.42);
+        color: var(--mc-ui-muted);
     }
 
     .form-group input:focus {
-        border-color: rgba(234, 182, 118, 0.5);
+        border-color: var(--mc-ui-line);
         outline: none;
-        box-shadow: 0 0 0 0.2rem rgba(193, 119, 103, 0.15);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.92);
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-surface);
     }
 
     .dl-btn,
@@ -674,49 +660,49 @@
 
     .dl-btn:hover,
     .dl-btn-secondary:hover {
-        transform: translateY(-2px);
+        transform: none;
         text-decoration: none;
     }
 
     .dl-btn {
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
+        background: var(--mc-ui-action);
         border-color: transparent;
-        color: #1a120d;
-        box-shadow: 0 18px 34px rgba(193, 119, 103, 0.24);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .dl-btn:hover,
     .dl-btn:focus {
-        color: #120d0b;
-        box-shadow: 0 22px 42px rgba(193, 119, 103, 0.28);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .dl-btn-secondary {
-        background: rgba(255, 255, 255, 0.04);
+        background: var(--mc-ui-surface);
         border-color: var(--dl-border);
         color: var(--dl-text);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .dl-btn-secondary:hover,
     .dl-btn-secondary:focus {
         color: var(--dl-text);
         border-color: var(--dl-border-strong);
-        background: rgba(234, 182, 118, 0.08);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .dl-btn-secondary.is-danger {
-        border-color: rgba(192, 57, 43, 0.2);
+        border-color: var(--mc-ui-line);
         color: var(--dl-danger);
-        background: rgba(192, 57, 43, 0.08);
+        background: var(--mc-ui-danger-soft);
     }
 
     .dl-btn-secondary.is-danger:hover,
     .dl-btn-secondary.is-danger:focus {
-        border-color: rgba(192, 57, 43, 0.28);
-        background: rgba(192, 57, 43, 0.12);
-        color: #ffd0cc;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .dl-note {
@@ -747,7 +733,7 @@
         .delivery-info-box,
         .dl-card,
         .summary-card {
-            border-radius: 22px;
+            border-radius: var(--mc-ui-radius);
         }
 
         .dl-breadcrumb-wrap {

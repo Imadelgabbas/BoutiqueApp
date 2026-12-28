@@ -20,26 +20,26 @@
 
 <style>
     .logs-page {
-        --logs-primary: #f8ead8;
-        --logs-secondary: rgba(255, 245, 235, 0.76);
-        --logs-bg: #0c0a09;
-        --logs-accent: #eab676;
-        --logs-accent-strong: #c17767;
-        --logs-info: #3498db;
-        --logs-info-soft: rgba(52, 152, 219, 0.16);
-        --logs-success: #27ae60;
-        --logs-success-soft: rgba(39, 174, 96, 0.16);
-        --logs-warning: #e67e22;
-        --logs-warning-soft: rgba(230, 126, 34, 0.16);
-        --logs-danger: #c0392b;
-        --logs-danger-soft: rgba(192, 57, 43, 0.16);
-        --logs-border: rgba(234, 182, 118, 0.18);
-        --logs-soft: rgba(255, 245, 235, 0.08);
-        --logs-shell-bg: linear-gradient(180deg, rgba(16, 11, 9, 0.98), rgba(9, 7, 6, 0.98));
-        --logs-card-bg: rgba(20, 15, 12, 0.82);
-        --logs-card-strong: rgba(27, 20, 16, 0.94);
-        --logs-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
-        --logs-shadow-soft: 0 12px 32px rgba(0, 0, 0, 0.16);
+        --logs-primary: var(--mc-ui-ink);
+        --logs-secondary: var(--mc-ui-ink-soft);
+        --logs-bg: var(--mc-ui-page);
+        --logs-accent: var(--mc-ui-caramel);
+        --logs-accent-strong: var(--mc-ui-caramel);
+        --logs-info: var(--mc-ui-info);
+        --logs-info-soft: var(--mc-ui-info-soft);
+        --logs-success: var(--mc-ui-success);
+        --logs-success-soft: var(--mc-ui-success-soft);
+        --logs-warning: var(--mc-ui-warning);
+        --logs-warning-soft: var(--mc-ui-warning-soft);
+        --logs-danger: var(--mc-ui-danger);
+        --logs-danger-soft: var(--mc-ui-danger-soft);
+        --logs-border: var(--mc-ui-line);
+        --logs-soft: var(--mc-ui-accent-soft);
+        --logs-shell-bg: var(--mc-ui-page);
+        --logs-card-bg: var(--mc-ui-surface);
+        --logs-card-strong: var(--mc-ui-surface);
+        --logs-shadow: var(--mc-ui-shadow-sm);
+        --logs-shadow-soft: var(--mc-ui-shadow-sm);
         background: var(--logs-bg);
         color: var(--logs-primary);
     }
@@ -81,7 +81,7 @@
         border: 1px solid var(--logs-border);
         border-radius: 18px;
         background: var(--logs-card-bg);
-        backdrop-filter: blur(16px);
+        backdrop-filter: none;
         box-shadow: var(--logs-shadow);
         overflow: hidden;
     }
@@ -104,27 +104,27 @@
     .logs-select {
         border: 1px solid var(--logs-border);
         border-radius: 14px;
-        background: rgba(255, 245, 235, 0.06);
+        background: var(--mc-ui-surface);
         color: var(--logs-primary);
         box-shadow: none;
         min-height: 2.75rem;
     }
 
     .logs-input::placeholder {
-        color: rgba(255, 245, 235, 0.54);
+        color: var(--mc-ui-muted);
     }
 
     .logs-input:focus,
     .logs-select:focus {
-        border-color: rgba(234, 182, 118, 0.44);
-        box-shadow: 0 0 0 0.2rem rgba(234, 182, 118, 0.14);
-        background: rgba(255, 245, 235, 0.09);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-surface-soft);
         color: var(--logs-primary);
     }
 
     .logs-select option {
-        background: #18110d;
-        color: #f8ead8;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .logs-filter-actions {
@@ -135,11 +135,11 @@
         gap: 0.85rem;
         margin-top: 1rem;
         padding-top: 1rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.12);
+        border-top: 1px solid var(--mc-ui-line);
     }
 
     .logs-filter-help {
-        color: rgba(255, 245, 235, 0.66);
+        color: var(--mc-ui-muted);
         font-size: 0.82rem;
     }
 
@@ -156,8 +156,8 @@
         min-height: 2.4rem;
         padding: 0.55rem 0.95rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.2);
-        background: rgba(255, 245, 235, 0.04);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-action);
         color: var(--logs-primary);
         font-size: 0.78rem;
         font-weight: 700;
@@ -167,16 +167,16 @@
 
     .logs-quick-btn:hover,
     .logs-quick-btn:focus {
-        transform: translateY(-1px);
-        border-color: rgba(234, 182, 118, 0.38);
-        background: rgba(193, 119, 103, 0.14);
-        color: #ffffff;
+        transform: none;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-action);
+        color: var(--mc-ui-on-action);
     }
 
     .logs-quick-btn.is-active {
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.9), rgba(234, 182, 118, 0.9));
+        background: var(--mc-ui-action);
         border-color: transparent;
-        color: #1a120e;
+        color: var(--mc-ui-on-action);
     }
 
     .logs-stats {
@@ -190,14 +190,14 @@
         padding: 1rem;
         border: 1px solid var(--logs-border);
         border-radius: 16px;
-        background: rgba(22, 16, 12, 0.86);
+        background: var(--mc-ui-surface);
         box-shadow: var(--logs-shadow-soft);
         transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .logs-stat-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
         border-color: var(--logs-accent);
     }
 
@@ -216,13 +216,13 @@
         width: 2.8rem;
         height: 2.8rem;
         border-radius: 999px;
-        background: rgba(234, 182, 118, 0.12);
+        background: var(--mc-ui-surface);
         color: var(--logs-accent);
         font-size: 1.05rem;
     }
 
     .logs-stat-label {
-        color: rgba(255, 245, 235, 0.64);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.12em;
@@ -231,7 +231,7 @@
 
     .logs-stat-value {
         margin: 0;
-        color: #ffffff;
+        color: var(--mc-ui-ink);
         font-size: 1.7rem;
         font-weight: 800;
         line-height: 1;
@@ -244,9 +244,9 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 1rem 1.05rem;
-        background: linear-gradient(135deg, rgba(30, 21, 17, 0.96), rgba(53, 35, 25, 0.96));
-        color: #ffffff;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.16);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        border-bottom: 1px solid var(--mc-ui-line);
     }
 
     .logs-card-title {
@@ -258,7 +258,7 @@
 
     .logs-card-subtitle {
         font-size: 0.8rem;
-        color: rgba(255, 255, 255, 0.82);
+        color: var(--mc-ui-muted);
     }
 
     .logs-card-tools {
@@ -277,18 +277,18 @@
 
     .logs-search .logs-input {
         min-height: 2.55rem;
-        border-color: rgba(255, 255, 255, 0.22);
-        background: rgba(255, 255, 255, 0.14);
-        color: #ffffff;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .logs-search .logs-input::placeholder {
-        color: rgba(255, 255, 255, 0.78);
+        color: var(--mc-ui-muted);
     }
 
     .logs-search .logs-input:focus {
-        border-color: rgba(255, 255, 255, 0.35);
-        box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .logs-export-group {
@@ -312,8 +312,8 @@
     .logs-table thead th {
         padding: 0.9rem 1rem;
         border-bottom: 1px solid var(--logs-border);
-        background: linear-gradient(90deg, rgba(50, 34, 24, 0.98), rgba(28, 20, 15, 0.98));
-        color: #f8ead8;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -322,14 +322,14 @@
         position: sticky;
         top: 0;
         z-index: 4;
-        backdrop-filter: blur(12px);
+        backdrop-filter: none;
     }
 
     .logs-table tbody td {
         padding: 0.9rem 1rem;
         border-color: var(--logs-border);
-        background: rgba(17, 12, 10, 0.82);
-        color: #f8ead8;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         vertical-align: middle;
     }
 
@@ -338,13 +338,13 @@
     }
 
     .logs-table tbody tr:hover td {
-        background: #f4ede6;
-        color: #3b2414;
+        background: var(--mc-ui-surface-soft);
+        color: var(--mc-ui-ink);
     }
 
     .logs-table tbody tr:hover {
-        transform: translateY(-1px);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .logs-table tbody tr:hover td,
@@ -353,7 +353,7 @@
     .logs-table tbody tr:hover span,
     .logs-table tbody tr:hover a,
     .logs-table tbody tr:hover button {
-        color: #3b2414;
+        color: var(--mc-ui-on-action);
     }
 
     .logs-table tbody tr:hover .logs-meta-date,
@@ -361,46 +361,46 @@
     .logs-table tbody tr:hover .logs-muted,
     .logs-table tbody tr:hover .logs-description,
     .logs-table tbody tr:hover .logs-action-text {
-        color: #3b2414 !important;
+        color: var(--mc-ui-muted) !important;
     }
 
     .logs-table tbody tr:hover .logs-badge-entity,
     .logs-table tbody tr:hover .logs-badge-default {
-        background: rgba(234, 182, 118, 0.24);
-        border-color: rgba(193, 119, 103, 0.24);
-        color: #6b3f22;
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .logs-table tbody tr:hover .logs-badge-info {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(52, 152, 219, 0.24);
-        color: #2479b8;
+        background: var(--mc-ui-info-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-info);
     }
 
     .logs-table tbody tr:hover .logs-badge-warning {
-        background: rgba(230, 126, 34, 0.16);
-        border-color: rgba(230, 126, 34, 0.28);
-        color: #b76416;
+        background: var(--mc-ui-warning-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-warning);
     }
 
     .logs-table tbody tr:hover .logs-badge-error {
-        background: rgba(192, 57, 43, 0.14);
-        border-color: rgba(192, 57, 43, 0.24);
-        color: #b93529;
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     .logs-meta-date,
     .logs-meta-ip,
     .logs-muted {
-        color: rgba(255, 245, 235, 0.64) !important;
+        color: var(--mc-ui-muted) !important;
     }
 
     .logs-action-text {
-        color: #ffffff;
+        color: var(--mc-ui-ink);
     }
 
     .logs-description {
-        color: rgba(255, 245, 235, 0.82);
+        color: var(--mc-ui-ink);
         line-height: 1.55;
     }
 
@@ -420,26 +420,26 @@
 
     .logs-badge-entity,
     .logs-badge-default {
-        background: rgba(234, 182, 118, 0.12);
-        border-color: rgba(234, 182, 118, 0.16);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
         color: var(--logs-accent);
     }
 
     .logs-badge-info {
         background: var(--logs-info-soft);
-        border-color: rgba(52, 152, 219, 0.28);
+        border-color: var(--mc-ui-line);
         color: var(--logs-info);
     }
 
     .logs-badge-warning {
         background: var(--logs-warning-soft);
-        border-color: rgba(230, 126, 34, 0.28);
+        border-color: var(--mc-ui-line);
         color: var(--logs-warning);
     }
 
     .logs-badge-error {
         background: var(--logs-danger-soft);
-        border-color: rgba(192, 57, 43, 0.28);
+        border-color: var(--mc-ui-line);
         color: var(--logs-danger);
     }
 
@@ -461,36 +461,36 @@
     }
 
     .logs-btn {
-        background: linear-gradient(135deg, #c17767, #eab676);
+        background: var(--mc-ui-action);
         border-color: transparent;
-        color: #1a120e;
-        box-shadow: 0 12px 26px rgba(193, 119, 103, 0.22);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .logs-btn:hover,
     .logs-btn:focus {
-        color: #1a120e;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 16px 32px rgba(193, 119, 103, 0.28);
-        background: linear-gradient(135deg, #d18777, #f0c486);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-action);
         border-color: transparent;
     }
 
     .logs-btn-secondary {
-        background: rgba(255, 245, 235, 0.05);
-        border-color: rgba(234, 182, 118, 0.16);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
         color: var(--logs-primary);
     }
 
     .logs-btn-secondary:hover,
     .logs-btn-secondary:focus {
-        color: #ffffff;
+        color: var(--mc-ui-ink);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--logs-shadow-soft);
-        background: rgba(193, 119, 103, 0.12);
-        border-color: rgba(234, 182, 118, 0.26);
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .logs-pagination {
@@ -500,8 +500,8 @@
         justify-content: space-between;
         gap: 0.85rem;
         padding: 1rem 1.05rem 1.05rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(13, 10, 8, 0.74);
+        border-top: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .logs-pagination.is-hidden {
@@ -509,7 +509,7 @@
     }
 
     .logs-pagination-meta {
-        color: rgba(255, 245, 235, 0.68);
+        color: var(--mc-ui-muted);
         font-size: 0.84rem;
     }
 
@@ -535,8 +535,8 @@
         min-height: 2.45rem;
         padding: 0.45rem 0.8rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        background: rgba(255, 245, 235, 0.05);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-action);
         color: var(--logs-primary);
         font-size: 0.8rem;
         font-weight: 700;
@@ -545,16 +545,16 @@
 
     .logs-page-btn:hover,
     .logs-page-btn:focus {
-        transform: translateY(-1px);
-        background: rgba(193, 119, 103, 0.12);
-        border-color: rgba(234, 182, 118, 0.28);
-        color: #ffffff;
+        transform: none;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .logs-page-btn.is-active {
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.96), rgba(234, 182, 118, 0.96));
+        background: var(--mc-ui-action);
         border-color: transparent;
-        color: #1a120e;
+        color: var(--mc-ui-on-action);
     }
 
     .logs-page-btn.is-disabled {
@@ -566,14 +566,14 @@
         display: inline-flex;
         align-items: center;
         padding: 0 0.2rem;
-        color: rgba(255, 245, 235, 0.55);
+        color: var(--mc-ui-ink);
     }
 
     .logs-empty {
         padding: 2rem 1.2rem;
         text-align: center;
-        color: rgba(255, 245, 235, 0.72);
-        background: rgba(13, 10, 8, 0.68);
+        color: var(--mc-ui-ink);
+        background: var(--mc-ui-surface);
     }
 
     .logs-empty.is-hidden {
@@ -650,7 +650,7 @@
         <div class="logs-topbar">
             <div>
                 <h2 class="logs-title"><i class="bi bi-journal-text"></i>Historique des Activit&eacute;s</h2>
-                <p class="logs-subtitle">Suivez les actions, filtres et &eacute;v&eacute;nements du back office dans une interface plus lisible et plus premium.</p>
+                <p class="logs-subtitle">Retrouvez les actions effectuées et leur auteur. Utilisez les filtres pour préciser la recherche.</p>
             </div>
             <a href="/Admin" class="logs-btn-secondary">
                 <i class="bi bi-arrow-left me-2"></i>Retour Admin

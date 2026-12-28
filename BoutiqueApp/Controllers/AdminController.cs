@@ -48,87 +48,11 @@ namespace BoutiqueApp.Controllers
             var tickets = await _ticketService.GetAllAsync();
             var messages = await _contactService.GetUnreadAsync();
 
-            // Données existantes
-            ViewBag.TotalCommandes = commandes.Count;
-            ViewBag.CommandesEnAttente = commandes.Count(c => c.Statut == "EnAttente");
-            ViewBag.TotalProduits = produits.Count;
-            ViewBag.ProduitsActifs = produits.Count(p => p.Actif);
-            ViewBag.TotalClients = users.Count(u => RolePermissions.IsStandardUser(u.Role));
-
-            var collectedOrders = commandes.Where(c => c.DateEncaissement != null).ToList();
-            ViewBag.TotalPaiements = collectedOrders.Sum(c => c.MontantEncaisse);
-            ViewBag.RevenusReels = collectedOrders.Where(c => c.DateRemiseFonds != null).Sum(c => c.MontantEncaisse);
-            ViewBag.FondsARemettre = collectedOrders.Where(c => c.DateRemiseFonds == null).Sum(c => c.MontantEncaisse);
-            ViewBag.PaiementsEnAttente = commandes.Count(c => c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c));
-            ViewBag.TicketsOuverts = tickets.Count(t => t.Statut == "Ouvert" || t.Statut == "EnCours");
-            ViewBag.MessagesNonLus = messages.Count;
-
-            // ✅ Dernières commandes (ordonnées par date récente)
-            ViewBag.DernieresCommandes = commandes
-                .OrderByDescending(c => c.DateCommande)
-                .Take(5)
-                .ToList();
-            
-            ViewBag.DerniersTickets = tickets.Where(t => t.Statut != "Ferme").Take(5).ToList();
-            ViewBag.DerniersMessages = messages.Take(5).ToList();
-
-            // ✅ Stock faible : produits avec StockTotal <= 3 avec variantes
-            var produitsStockFaible = produits
-                .Where(p => p.StockTotal <= 3 && p.StockTotal > 0)
-                .OrderBy(p => p.StockTotal)
-                .Take(10)
-                .ToList();
-            ViewBag.ProduitsStockFaible = produitsStockFaible;
-
-            // ✅ Produits épuisés
-            int produitsEpuises = produits.Count(p => p.EstEpuise);
-            ViewBag.ProduitsEpuises = produitsEpuises;
-
-            // ✅ Top 5 produits vendus : calculer à partir des commandes validées/livrées
-            var topProduitsVendus = new List<dynamic>();
-            var produitsCommandees = new Dictionary<string, (string Nom, int QuantiteTotal, decimal RevenueTotal)>();
-
-            foreach (var commande in commandes.Where(c => c.Statut == "Livree" || c.Statut == "Approuvee"))
-            {
-                foreach (var item in commande.Items)
-                {
-                    string cle = item.ProduitId;
-                    if (produitsCommandees.ContainsKey(cle))
-                    {
-                        var existing = produitsCommandees[cle];
-                        produitsCommandees[cle] = (
-                            existing.Nom,
-                            existing.QuantiteTotal + item.Quantite,
-                            existing.RevenueTotal + (item.Prix * item.Quantite)
-                        );
-                    }
-                    else
-                    {
-                        produitsCommandees[cle] = (item.NomProduit, item.Quantite, item.Prix * item.Quantite);
-                    }
-                }
-            }
-
-            ViewBag.TopProduitsVendus = produitsCommandees
-                .OrderByDescending(x => x.Value.QuantiteTotal)
-                .Take(5)
-                .Select(x => new
-                {
-                    Nom = x.Value.Nom,
-                    QuantiteVendue = x.Value.QuantiteTotal,
-                    RevenueGenere = x.Value.RevenueTotal,
-                    ProduitId = x.Key
-                })
-                .ToList();
-
-            // ✅ Alertes pour les notifications
-            int alertesStock = produitsEpuises + produitsStockFaible.Count;
-            int nouvellesCommandesEnAttente = ViewBag.CommandesEnAttente;
-            int alertesTotal = alertesStock + nouvellesCommandesEnAttente + ViewBag.TicketsOuverts + ViewBag.MessagesNonLus;
-            ViewBag.AlertesTotal = alertesTotal;
-            ViewBag.AlertesStock = alertesStock;
-
-            return View();
+            var actor = users.FirstOrDefault(u => u.Id == HttpContext.Session.GetString("UserId"))
+                ?? new User { Actif = false };
+            var dashboard = BoutiqueApp.ViewModels.AdminDashboardViewModel.Create(
+                commandes, produits, users, tickets, messages, actor, DateTime.UtcNow);
+            return View(dashboard);
         }
 
         // GET: Admin/ContactMessages

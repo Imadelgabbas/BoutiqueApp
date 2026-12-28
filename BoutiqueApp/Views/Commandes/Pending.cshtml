@@ -8,22 +8,19 @@
 
 <style>
     .cp-page {
-        --cp-primary: #f8ead8;
-        --cp-secondary: #eab676;
-        --cp-bg: #17100d;
-        --cp-accent: #c17767;
-        --cp-success: #87c38f;
-        --cp-danger: #e88f86;
-        --cp-border: rgba(234, 182, 118, 0.24);
-        --cp-soft: rgba(255, 255, 255, 0.07);
-        --cp-shadow: 0 22px 48px rgba(0, 0, 0, 0.26);
+        --cp-primary: var(--mc-ui-ink);
+        --cp-secondary: var(--mc-ui-ink-soft);
+        --cp-bg: var(--mc-ui-page);
+        --cp-accent: var(--mc-ui-caramel);
+        --cp-success: var(--mc-ui-success);
+        --cp-danger: var(--mc-ui-danger);
+        --cp-border: var(--mc-ui-line);
+        --cp-soft: var(--mc-ui-accent-soft);
+        --cp-shadow: var(--mc-ui-shadow-sm);
         position: relative;
         overflow: hidden;
-        min-height: calc(100vh - 120px);
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.18), transparent 34%),
-            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.15), transparent 22%),
-            linear-gradient(180deg, #221813 0%, #17100d 55%, #120d0b 100%);
+        min-height: 0;
+        background: var(--mc-ui-page);
         color: var(--cp-primary);
     }
 
@@ -31,9 +28,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background:
-            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
-            linear-gradient(300deg, rgba(255, 255, 255, 0.016), transparent 20%);
+        background: none;
         pointer-events: none;
     }
 
@@ -52,15 +47,11 @@
         align-items: stretch;
         margin-bottom: 1rem;
         padding: clamp(1.2rem, 2vw, 1.65rem);
-        border: 1px solid rgba(234, 182, 118, 0.24);
-        border-radius: 26px;
-        background:
-            linear-gradient(140deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
-            rgba(31, 23, 19, 0.9);
-        box-shadow:
-            0 24px 54px rgba(0, 0, 0, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.07);
-        backdrop-filter: blur(24px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .cp-hero-main {
@@ -72,7 +63,7 @@
         align-items: center;
         gap: 0.48rem;
         margin-bottom: 0.72rem;
-        color: rgba(234, 182, 118, 0.84);
+        color: var(--mc-ui-ink);
         font-size: 0.76rem;
         font-weight: 800;
         letter-spacing: 0.22em;
@@ -89,7 +80,7 @@
 
     .cp-title {
         margin: 0;
-        color: #fdf2e0;
+        color: var(--mc-ui-ink);
         font-family: "Playfair Display", Georgia, serif;
         font-size: clamp(1.9rem, 3vw, 2.8rem);
         font-weight: 800;
@@ -105,82 +96,24 @@
     .cp-subtitle {
         max-width: 64ch;
         margin: 0.95rem 0 0;
-        color: rgba(255, 245, 235, 0.84);
+        color: var(--mc-ui-muted);
         font-size: 0.98rem;
         line-height: 1.8;
-    }
-
-    .cp-hero-side {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1.2rem 1.25rem;
-        border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.2);
-        background: rgba(255, 255, 255, 0.07);
-    }
-
-    .cp-hero-note {
-        color: rgba(234, 182, 118, 0.8);
-        font-size: 0.78rem;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-    }
-
-    .cp-hero-side strong {
-        display: block;
-        margin-top: 0.55rem;
-        color: #fff4e6;
-        font-size: 1.06rem;
-        line-height: 1.55;
-        font-weight: 700;
-    }
-
-    .cp-hero-side p {
-        margin: 0;
-        color: rgba(255, 245, 235, 0.8);
-        font-size: 0.92rem;
-        line-height: 1.65;
-    }
-
-    .cp-hero-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.6rem;
-    }
-
-    .cp-hero-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.42rem;
-        padding: 0.5rem 0.8rem;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f6dfbc;
-        font-size: 0.78rem;
-        font-weight: 700;
     }
 
     .cp-alert {
         margin-bottom: 1rem;
         padding: 1rem 1.05rem;
-        border: 1px solid rgba(234, 182, 118, 0.24);
-        border-radius: 20px;
-        background:
-            linear-gradient(145deg, rgba(52, 39, 32, 0.9), rgba(31, 23, 19, 0.86)),
-            rgba(31, 23, 19, 0.82);
-        box-shadow:
-            0 18px 40px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.86);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        color: var(--mc-ui-ink);
     }
 
     .cp-alert strong,
     .cp-alert i {
-        color: #fff0de;
+        color: var(--mc-ui-ink);
     }
 
     .cp-grid {
@@ -192,25 +125,19 @@
         height: 100%;
         display: flex;
         flex-direction: column;
-        border: 1px solid rgba(234, 182, 118, 0.24);
-        border-radius: 22px;
-        background:
-            linear-gradient(145deg, rgba(52, 39, 32, 0.96), rgba(31, 23, 19, 0.92)),
-            rgba(31, 23, 19, 0.9);
-        box-shadow:
-            0 24px 52px rgba(0, 0, 0, 0.26),
-            inset 0 1px 0 rgba(255, 255, 255, 0.07);
-        backdrop-filter: blur(18px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
         overflow: hidden;
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .cp-card:hover {
-        transform: translateY(-4px);
-        box-shadow:
-            0 34px 70px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.42);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
+        border-color: var(--mc-ui-line);
     }
 
     .cp-card-header {
@@ -219,21 +146,19 @@
         justify-content: space-between;
         gap: 0.75rem;
         padding: 1rem 1.05rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.36), rgba(234, 182, 118, 0.22)),
-            rgba(255, 255, 255, 0.055);
-        color: #fff9f0;
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .cp-card-header strong {
-        color: #fff3e1;
+        color: var(--mc-ui-ink);
         font-size: 0.98rem;
         letter-spacing: 0.05em;
     }
 
     .cp-card-header span {
-        color: rgba(255, 245, 235, 0.72);
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
     }
 
@@ -245,8 +170,8 @@
     .cp-card-footer {
         margin-top: auto;
         padding: 1rem 1.05rem 1.05rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.2);
-        background: rgba(255, 255, 255, 0.055);
+        border-top: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .cp-card-footer .row {
@@ -260,7 +185,7 @@
 
     .cp-section-title {
         margin: 0 0 0.55rem;
-        color: rgba(234, 182, 118, 0.84);
+        color: var(--mc-ui-ink);
         font-size: 0.83rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -268,12 +193,12 @@
     }
 
     .cp-text-muted {
-        color: rgba(255, 245, 235, 0.76);
+        color: var(--mc-ui-muted);
     }
 
     .cp-lines p {
         margin-bottom: 0.35rem;
-        color: #f8ead8;
+        color: var(--mc-ui-ink);
     }
 
     .cp-item-list {
@@ -291,21 +216,19 @@
         justify-content: space-between;
         gap: 0.75rem;
         padding: 0.95rem;
-        border: 1px solid rgba(234, 182, 118, 0.22);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background:
-            linear-gradient(145deg, rgba(62, 46, 38, 0.92), rgba(36, 27, 23, 0.9));
+        background: var(--mc-ui-surface);
         transition: all 0.2s ease;
     }
 
     .cp-item-card:hover {
-        border-color: rgba(234, 182, 118, 0.36);
-        background:
-            linear-gradient(145deg, rgba(74, 55, 45, 0.96), rgba(42, 31, 25, 0.94));
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .cp-item-card-more {
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--mc-ui-surface);
         opacity: 0.88;
     }
 
@@ -319,7 +242,7 @@
     .cp-item-name {
         font-size: 0.9rem;
         font-weight: 700;
-        color: #fff0de;
+        color: var(--mc-ui-ink);
         line-height: 1.3;
     }
 
@@ -336,22 +259,22 @@
         gap: 0.25rem;
         padding: 0.3rem 0.66rem;
         border-radius: 999px;
-        background: rgba(234, 182, 118, 0.1);
-        color: #f3d7b0;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.75rem;
         font-weight: 700;
         white-space: nowrap;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid var(--mc-ui-line);
     }
 
     .cp-badge-variant i {
-        color: #eab676;
+        color: var(--mc-ui-ink);
         font-size: 0.68rem;
     }
 
     .cp-item-quantity {
         font-size: 0.8rem;
-        color: rgba(255, 245, 235, 0.8);
+        color: var(--mc-ui-ink);
     }
 
     .cp-item-prices {
@@ -365,13 +288,13 @@
 
     .cp-item-unit-price {
         font-size: 0.75rem;
-        color: rgba(255, 245, 235, 0.68);
+        color: var(--mc-ui-ink);
     }
 
     .cp-item-total {
         font-size: 1rem;
         font-weight: 700;
-        color: #ffffff;
+        color: var(--mc-ui-ink);
     }
 
     .cp-summary {
@@ -381,22 +304,22 @@
         gap: 0.75rem;
         margin-top: 1rem;
         padding-top: 1rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.12);
-        color: rgba(255, 245, 235, 0.84);
+        border-top: 1px solid var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .cp-summary strong {
-        color: #ffffff;
+        color: var(--mc-ui-ink);
         font-size: 1.18rem;
     }
 
     .cp-note {
         margin-top: 1rem;
         padding: 0.85rem 0.95rem;
-        border: 1px solid rgba(234, 182, 118, 0.22);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.07);
-        color: rgba(255, 245, 235, 0.86);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-muted);
     }
 
     .cp-btn,
@@ -418,71 +341,65 @@
     }
 
     .cp-btn {
-        background: linear-gradient(135deg, #f8ead8 0%, #f2d1a4 48%, #eab676 100%);
-        border-color: rgba(248, 234, 216, 0.48);
-        color: #1b120d;
-        box-shadow:
-            0 18px 34px rgba(234, 182, 118, 0.2),
-            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cp-btn i {
-        color: #3b271e;
+        color: var(--mc-ui-on-action);
     }
 
     .cp-btn:hover,
     .cp-btn:focus {
-        color: #1b120d;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-2px);
-        box-shadow:
-            0 22px 38px rgba(234, 182, 118, 0.24),
-            inset 0 1px 0 rgba(255, 255, 255, 0.28);
-        background: linear-gradient(135deg, #fff4e6 0%, #f3d8b2 48%, #efc284 100%);
-        border-color: rgba(248, 234, 216, 0.58);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .cp-btn-secondary {
-        background: rgba(255, 255, 255, 0.075);
-        border-color: rgba(234, 182, 118, 0.3);
-        color: #fff0dc;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cp-btn-secondary:hover,
     .cp-btn-secondary:focus {
-        color: #fff4e7;
+        color: var(--mc-ui-ink);
         text-decoration: none;
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.12);
-        border-color: rgba(234, 182, 118, 0.42);
+        transform: none;
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .cp-btn-danger {
-        background: rgba(139, 44, 38, 0.48);
-        border-color: rgba(232, 143, 134, 0.48);
-        color: #ffe2dd;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cp-btn-danger:hover,
     .cp-btn-danger:focus {
-        color: #ffd4cd;
+        color: var(--mc-ui-danger);
         text-decoration: none;
-        transform: translateY(-2px);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
-        background: rgba(145, 40, 33, 0.34);
-        border-color: rgba(214, 106, 106, 0.5);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .cp-modal .modal-content {
-        border: 1px solid rgba(234, 182, 118, 0.24);
-        border-radius: 22px;
-        background:
-            linear-gradient(145deg, rgba(52, 39, 32, 0.98), rgba(31, 23, 19, 0.95)),
-            rgba(31, 23, 19, 0.92);
-        box-shadow: 0 24px 50px rgba(0, 0, 0, 0.34);
-        color: #f8ead8;
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        color: var(--mc-ui-ink);
     }
 
     .cp-modal {
@@ -490,38 +407,36 @@
     }
 
     .cp-modal .modal-header {
-        border-bottom: 1px solid rgba(234, 182, 118, 0.2);
-        background: rgba(255, 255, 255, 0.055);
-        color: #fff2e0;
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .cp-modal .modal-footer {
-        border-top: 1px solid rgba(234, 182, 118, 0.2);
-        background: rgba(255, 255, 255, 0.055);
+        border-top: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .cp-modal .form-label {
-        color: #f6e3c6;
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
     .cp-modal .form-control {
-        border: 1px solid rgba(234, 182, 118, 0.28);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 16px;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(44, 33, 27, 0.9);
-        color: #fff7ef;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
     }
 
     .cp-modal .form-control:focus {
-        border-color: rgba(234, 182, 118, 0.5);
-        box-shadow: 0 0 0 0.22rem rgba(193, 119, 103, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .cp-modal .form-control::placeholder {
-        color: rgba(255, 245, 235, 0.46);
+        color: var(--mc-ui-muted);
     }
 
     .cp-modal .btn-close {
@@ -542,16 +457,14 @@
 
     .cp-metric {
         padding: 1rem;
-        border: 1px solid rgba(234, 182, 118, 0.24);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background:
-            linear-gradient(145deg, rgba(52, 39, 32, 0.94), rgba(31, 23, 19, 0.9)),
-            rgba(31, 23, 19, 0.86);
-        box-shadow: 0 18px 38px rgba(0, 0, 0, 0.24);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cp-metric-label {
-        color: rgba(234, 182, 118, 0.82);
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.14em;
@@ -560,7 +473,7 @@
 
     .cp-metric-value {
         margin: 0.35rem 0 0;
-        color: #fff4e6;
+        color: var(--mc-ui-ink);
         font-size: 1.45rem;
         font-weight: 900;
         line-height: 1;
@@ -619,24 +532,11 @@
                 <span class="cp-kicker">Validation admin</span>
                 <h1 class="cp-title"><i class="bi bi-hourglass-split"></i>Commandes en attente de validation</h1>
                 <p class="cp-subtitle">
-                    Analysez rapidement chaque commande, verifiez les variantes couleur/taille et confirmez
-                    les approbations dans une interface plus premium, plus lisible et plus coherente avec
-                    l'univers Maison Cuir.
+                    Vérifiez les articles et confirmez ou refusez chaque commande.
                 </p>
             </div>
 
-            <aside class="cp-hero-side">
-                <div>
-                    <span class="cp-hero-note">Traitement premium</span>
-                    <strong>Chaque approbation conserve votre logique de stock et de validation existante.</strong>
-                </div>
-                <div class="cp-hero-tags">
-                    <span class="cp-hero-tag"><i class="bi bi-box-seam"></i> Variantes visibles</span>
-                    <span class="cp-hero-tag"><i class="bi bi-shield-check"></i> Validation admin</span>
-                    <span class="cp-hero-tag"><i class="bi bi-lightning-charge"></i> Traitement rapide</span>
-                </div>
-                <p>Les decisions restent immediates, avec la meme logique d'approbation et de refus.</p>
-            </aside>
+
         </section>
 
         <section class="cp-metrics" aria-label="Synthese commandes en attente">

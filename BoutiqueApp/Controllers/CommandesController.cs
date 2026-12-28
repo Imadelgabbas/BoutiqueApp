@@ -103,7 +103,7 @@ namespace BoutiqueApp.Controllers
 
             var canAccessAdmin = RolePermissions.CanAccessAdmin(userRole);
 
-            // VÃ©rifier que l'utilisateur peut voir cette commande
+            // Vérifier que l'utilisateur peut voir cette commande
             if (!canAccessAdmin && commande.UserId != userId)
             {
                 return Forbid();
@@ -219,13 +219,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = userId,
                 UserName = user?.Email,
-                Action = "CrÃ©ation commande",
-                Description = $"Commande crÃ©Ã©e: {commande.NumeroCommande}",
+                Action = "Création commande",
+                Description = $"Commande créée: {commande.NumeroCommande}",
                 Entite = "Commande",
                 EntiteId = commande.Id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} crÃ©Ã©e avec succÃ¨s! En attente de validation.";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} créée avec succès ! En attente de confirmation.";
             return RedirectToAction("Details", new { id = commande.Id });
         }
 
@@ -267,12 +267,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Approbation commande",
-                Description = $"Commande approuvÃ©e: {commande.NumeroCommande}",
+                Description = $"Commande approuvée: {commande.NumeroCommande}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} approuvÃ©e!";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} approuvée !";
             return RedirectToAction("Pending");
         }
 
@@ -306,7 +306,7 @@ namespace BoutiqueApp.Controllers
             }
 
             commande.Statut = RejectedStatus;
-            commande.Notes = motif ?? "Commande refusÃ©e par l'administrateur";
+            commande.Notes = motif ?? "Commande refusée par l'administrateur";
             await _commandeService.UpdateNotesAsync(id, commande.Notes);
             await CreateOrderStatusNotificationAsync(commande, RejectedStatus);
 
@@ -315,12 +315,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Refus commande",
-                Description = $"Commande refusÃ©e: {commande.NumeroCommande}. Motif: {motif}",
+                Description = $"Commande refusée: {commande.NumeroCommande}. Motif: {motif}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Commande {commande.NumeroCommande} refusÃ©e!";
+            TempData["Success"] = $"Commande {commande.NumeroCommande} refusée !";
             return RedirectToAction("Pending");
         }
 
@@ -382,13 +382,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "Mise Ã  jour statut commande",
+                Action = "Mise à jour statut commande",
                 Description = $"Commande {commande.NumeroCommande} - Nouveau statut: {statut}",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Statut de la commande mis Ã  jour!";
+            TempData["Success"] = $"Statut de la commande mis à jour !";
             return RedirectToAction("All");
         }
 
@@ -562,7 +562,7 @@ namespace BoutiqueApp.Controllers
 
             if (commande.Statut != "Approuvee")
             {
-                TempData["Error"] = "Cette commande n'est pas encore approuvÃ©e.";
+                TempData["Error"] = "Cette commande n'est pas encore approuvée.";
                 return RedirectToAction("Details", new { id });
             }
 
@@ -604,7 +604,7 @@ namespace BoutiqueApp.Controllers
 
             if (nouveauPrix < 0)
             {
-                TempData["Error"] = "Le prix de livraison ne peut pas Ãªtre nÃ©gatif!";
+                TempData["Error"] = "Le prix de livraison ne peut pas être négatif !";
                 return RedirectToAction("ManageLivraison", new { id });
             }
 
@@ -623,12 +623,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Modification prix livraison",
-                Description = $"Commande {commande.NumeroCommande} - Frais de livraison: {ancienPrix} DH â†’ {nouveauPrix} DH (Total: {commande.Total} DH)",
+                Description = $"Commande {commande.NumeroCommande} - Frais de livraison: {ancienPrix} DH → {nouveauPrix} DH (Total: {commande.Total} DH)",
                 Entite = "Commande",
                 EntiteId = id
             });
 
-            TempData["Success"] = $"Prix de livraison modifiÃ©: {ancienPrix} DH â†’ {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
+            TempData["Success"] = $"Prix de livraison modifié: {ancienPrix} DH → {nouveauPrix} DH. Nouveau total: {commande.Total} DH";
             return RedirectToAction("ManageLivraison", new { id });
         }
 

@@ -17,12 +17,17 @@
     var safeReturnPath = safeReturnUrl.Split('?', '#')[0].TrimEnd('/');
     var returnToNotifications = string.Equals(safeReturnPath, "/Notifications", StringComparison.OrdinalIgnoreCase);
     var returnToAdminOrders = canAccessAdmin && string.Equals(safeReturnPath, "/Commandes/All", StringComparison.OrdinalIgnoreCase);
+    var returnToDashboard = canAccessAdmin && string.Equals(safeReturnPath, "/Admin", StringComparison.OrdinalIgnoreCase);
+    var returnToFunds = canAccessAdmin && string.Equals(safeReturnPath, "/Paiement/All", StringComparison.OrdinalIgnoreCase);
     var returnToClientOrders = !canAccessAdmin && string.Equals(safeReturnPath, "/Commandes", StringComparison.OrdinalIgnoreCase);
     var fallbackReturnUrl = canAccessAdmin ? "/Commandes/All" : "/Commandes";
-    var backUrl = returnToNotifications || returnToAdminOrders || returnToClientOrders ? safeReturnUrl : fallbackReturnUrl;
+    var backUrl = returnToNotifications || returnToAdminOrders || returnToClientOrders || returnToDashboard || returnToFunds ? safeReturnUrl : fallbackReturnUrl;
     var backLabel = returnToNotifications
         ? "Retour aux notifications"
-        : canAccessAdmin ? "Retour aux commandes" : "Retour à mes commandes";
+        : returnToDashboard ? "Retour au dashboard" : returnToFunds ? "Retour au suivi des fonds" : canAccessAdmin ? "Retour aux commandes" : "Retour à mes commandes";
+    var breadcrumbLabel = returnToNotifications
+        ? "Notifications"
+        : returnToDashboard ? "Vue d’ensemble" : returnToFunds ? "Encaissements et fonds" : canAccessAdmin ? "Commandes" : "Mes commandes";
 
     bool IsAssignableToLivreur(string? status) =>
         string.Equals(status, "Approuvee", StringComparison.OrdinalIgnoreCase)
@@ -32,7 +37,7 @@
 
     string GetOrderStatusLabel(string status) => status switch
     {
-        "EnAttente" => "En attente de validation",
+        "EnAttente" => canAccessAdmin ? "En attente de validation" : "En attente de confirmation",
         "Approuvee" => "Confirmée — paiement à la livraison",
         "Payee" => "Payee",
         "EnPreparation" => "En preparation",
@@ -76,22 +81,19 @@
 
 <style>
     .cd-page {
-        --cd-primary: #f8ead8;
-        --cd-secondary: #eab676;
-        --cd-bg: #0c0a09;
-        --cd-accent: #c17767;
-        --cd-success: #6ec48c;
-        --cd-danger: #ec8d86;
-        --cd-border: rgba(234, 182, 118, 0.16);
-        --cd-soft: rgba(255, 255, 255, 0.04);
-        --cd-shadow: 0 24px 54px rgba(0, 0, 0, 0.32);
+        --cd-primary: var(--mc-ui-ink);
+        --cd-secondary: var(--mc-ui-ink-soft);
+        --cd-bg: var(--mc-ui-page);
+        --cd-accent: var(--mc-ui-caramel);
+        --cd-success: var(--mc-ui-success);
+        --cd-danger: var(--mc-ui-danger);
+        --cd-border: var(--mc-ui-line);
+        --cd-soft: var(--mc-ui-accent-soft);
+        --cd-shadow: var(--mc-ui-shadow-sm);
         position: relative;
         overflow: hidden;
-        min-height: calc(100vh - 120px);
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
-            radial-gradient(circle at 86% 10%, rgba(234, 182, 118, 0.12), transparent 22%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
+        min-height: 0;
+        background: var(--mc-ui-page);
         color: var(--cd-primary);
     }
 
@@ -99,9 +101,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background:
-            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
-            linear-gradient(300deg, rgba(255, 255, 255, 0.016), transparent 20%);
+        background: none;
         pointer-events: none;
     }
 
@@ -114,13 +114,11 @@
     .cd-breadcrumb {
         margin-bottom: 1.15rem;
         padding: 0.85rem 1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(18, 14, 12, 0.78);
-        box-shadow:
-            0 16px 34px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(20px);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .cd-breadcrumb .breadcrumb {
@@ -130,66 +128,58 @@
     }
 
     .cd-breadcrumb a {
-        color: #f3dcc0;
+        color: var(--mc-ui-ink);
         text-decoration: none;
     }
 
     .cd-breadcrumb a:hover {
-        color: #fff4e6;
+        color: var(--mc-ui-ink);
     }
 
     .cd-breadcrumb .breadcrumb-item {
         display: inline-flex;
         align-items: center;
-        color: rgba(255, 245, 235, 0.68);
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         font-weight: 700;
     }
 
     .cd-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
         padding-right: 0.55rem;
-        color: rgba(234, 182, 118, 0.5);
+        color: var(--mc-ui-ink);
         content: "\203a";
     }
 
     .cd-breadcrumb .breadcrumb-item.active {
-        color: #f8ead8;
+        color: var(--mc-ui-ink);
     }
 
     .cd-card {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 24px;
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
-        box-shadow:
-            0 28px 60px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(18px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
         overflow: hidden;
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .cd-card:hover {
-        transform: translateY(-4px);
-        box-shadow:
-            0 34px 70px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.2);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
+        border-color: var(--mc-ui-line);
     }
 
     .cd-card-header {
         padding: 1rem 1.08rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.18)),
-            rgba(255, 255, 255, 0.02);
-        color: #ffffff;
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .cd-card-header h5 {
         margin: 0;
-        color: #fff2e0;
+        color: var(--mc-ui-ink);
         font-size: 1rem;
         font-weight: 800;
         letter-spacing: 0.05em;
@@ -197,9 +187,9 @@
 
     .cd-soft-header {
         padding: 0.95rem 1.05rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.03);
-        color: #fff1df;
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.9rem;
         font-weight: 800;
         letter-spacing: 0.06em;
@@ -212,19 +202,19 @@
 
     .cd-meta p {
         margin-bottom: 0.65rem;
-        color: #f8ead8;
+        color: var(--mc-ui-muted);
     }
 
     .cd-label {
-        color: #f2d6ad;
+        color: var(--mc-ui-ink);
         font-weight: 800;
     }
 
     .cd-section-title {
         margin: 0 0 0.9rem;
         padding-bottom: 0.75rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        color: rgba(234, 182, 118, 0.84);
+        border-bottom: 1px solid var(--mc-ui-line);
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -240,10 +230,8 @@
     .cd-table thead th {
         padding: 0.95rem 1rem;
         border: none;
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.34), rgba(234, 182, 118, 0.16)),
-            rgba(20, 15, 12, 0.9);
-        color: #fff5e8;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -264,24 +252,24 @@
     .cd-table tfoot td {
         padding: 0.92rem 1rem;
         border: none;
-        color: #f8ead8;
-        background: rgba(20, 15, 12, 0.75);
+        color: var(--mc-ui-ink);
+        background: var(--mc-ui-surface);
         vertical-align: middle;
     }
 
     .cd-table tbody td {
-        border-top: 1px solid rgba(234, 182, 118, 0.15);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
+        border-top: 1px solid var(--mc-ui-line);
+        border-bottom: 1px solid var(--mc-ui-line);
     }
 
     .cd-table tbody td:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-left: 1px solid var(--mc-ui-line);
         border-top-left-radius: 18px;
         border-bottom-left-radius: 18px;
     }
 
     .cd-table tbody td:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-right: 1px solid var(--mc-ui-line);
         border-top-right-radius: 18px;
         border-bottom-right-radius: 18px;
     }
@@ -291,17 +279,17 @@
     }
 
     .cd-table tbody tr:hover td {
-        background: rgba(28, 21, 17, 0.86);
+        background: var(--mc-ui-surface-soft);
     }
 
     .cd-table tbody tr:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.16);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cd-total-row td {
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.44), rgba(234, 182, 118, 0.26));
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         border-color: transparent;
     }
 
@@ -322,57 +310,53 @@
     }
 
     .cd-status-success {
-        background: rgba(39, 174, 96, 0.16);
-        border-color: rgba(39, 174, 96, 0.24);
-        color: #6ec48c;
+        background: var(--mc-ui-success-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-success);
     }
 
     .cd-status-danger {
-        background: rgba(192, 57, 43, 0.16);
-        border-color: rgba(192, 57, 43, 0.24);
-        color: #ec8d86;
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     .cd-status-pending {
-        background: rgba(243, 156, 18, 0.14);
-        border-color: rgba(243, 156, 18, 0.22);
-        color: #f0b14c;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .cd-status-approved {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f0d3a4;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .cd-status-processing {
-        background: rgba(52, 152, 219, 0.14);
-        border-color: rgba(52, 152, 219, 0.22);
-        color: #8fc2eb;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .cd-status-muted {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.08);
-        color: rgba(255, 245, 235, 0.72);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-muted);
     }
 
     .cd-note-card,
     .cd-soft-card {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 20px;
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
-        box-shadow:
-            0 24px 52px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(18px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .cd-note-card .cd-card-body,
     .cd-soft-card .cd-card-body {
-        color: #f8ead8;
+        color: var(--mc-ui-muted);
     }
 
     .cd-state {
@@ -386,14 +370,14 @@
         width: 72px;
         height: 72px;
         margin-bottom: 0.85rem;
-        border-radius: 20px;
-        background: rgba(234, 182, 118, 0.12);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         color: var(--cd-secondary);
         font-size: 1.9rem;
     }
 
     .cd-form-label {
-        color: #f6e3c6;
+        color: var(--mc-ui-ink);
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -402,28 +386,26 @@
 
     .cd-form-control,
     .cd-form-select {
-        border: 1px solid rgba(234, 182, 118, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 16px;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.82);
-        color: #fff7ef;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
     }
 
     .cd-form-control:focus,
     .cd-form-select:focus {
-        border-color: rgba(234, 182, 118, 0.5);
-        box-shadow: 0 0 0 0.22rem rgba(193, 119, 103, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .cd-form-control::placeholder {
-        color: rgba(255, 245, 235, 0.46);
+        color: var(--mc-ui-muted);
     }
 
     .cd-form-select option {
-        background: #1b1512;
-        color: #fff7ef;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .cd-btn,
@@ -445,58 +427,54 @@
     }
 
     .cd-btn {
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.22);
-        color: #fffaf2;
-        box-shadow:
-            0 16px 30px rgba(193, 119, 103, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cd-btn:hover,
     .cd-btn:focus {
-        color: #fffdf8;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-2px);
-        box-shadow:
-            0 22px 36px rgba(193, 119, 103, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.18);
-        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
-        border-color: rgba(234, 182, 118, 0.26);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .cd-btn-secondary {
-        background: rgba(234, 182, 118, 0.09);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f2d6ad;
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cd-btn-secondary:hover,
     .cd-btn-secondary:focus {
-        color: #fff4e0;
+        color: var(--mc-ui-ink);
         text-decoration: none;
-        transform: translateY(-2px);
-        border-color: rgba(234, 182, 118, 0.24);
-        background: rgba(234, 182, 118, 0.14);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .cd-btn-danger {
-        background: rgba(123, 33, 28, 0.18);
-        border-color: rgba(214, 106, 106, 0.24);
-        color: #ffb5ab;
-        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .cd-btn-danger:hover,
     .cd-btn-danger:focus {
-        color: #ffd4cd;
+        color: var(--mc-ui-danger);
         text-decoration: none;
-        transform: translateY(-2px);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
-        background: rgba(145, 40, 33, 0.22);
-        border-color: rgba(214, 106, 106, 0.32);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .cd-variant-badge {
@@ -506,21 +484,21 @@
         min-height: 1.9rem;
         padding: 0.34rem 0.72rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.1);
-        color: #f3d7b0;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 700;
         white-space: nowrap;
     }
 
     .cd-product-name {
-        color: #fff0de;
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
     .cd-total-highlight {
-        color: #ffffff;
+        color: var(--mc-ui-ink);
         font-size: 1.18rem;
         font-weight: 800;
     }
@@ -583,10 +561,10 @@
         .cd-table tfoot tr {
             margin-bottom: 1rem;
             padding: 1rem;
-            border: 1px solid rgba(234, 182, 118, 0.15);
-            border-radius: 22px;
-            background: rgba(20, 15, 12, 0.78);
-            box-shadow: 0 18px 34px rgba(0, 0, 0, 0.22);
+            border: 1px solid var(--mc-ui-line);
+            border-radius: var(--mc-ui-radius);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .cd-table tbody td,
@@ -606,7 +584,7 @@
         .cd-table tfoot td::before {
             content: attr(data-label);
             flex: 0 0 116px;
-            color: rgba(234, 182, 118, 0.84);
+            color: var(--mc-ui-ink);
             font-size: 0.72rem;
             font-weight: 800;
             letter-spacing: 0.08em;
@@ -615,7 +593,7 @@
 
         .cd-total-row td {
             background: transparent !important;
-            color: #ffffff !important;
+            color: var(--mc-ui-ink) !important;
         }
 
         .cd-state i {
@@ -638,7 +616,7 @@
     <div class="container cd-shell">
         <nav class="cd-breadcrumb" aria-label="breadcrumb">
             <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/Commandes">Mes Commandes</a></li>
+                <li class="breadcrumb-item"><a href="@backUrl">@breadcrumbLabel</a></li>
                 <li class="breadcrumb-item active">@Model.NumeroCommande</li>
             </ol>
         </nav>
@@ -671,7 +649,7 @@
                                 </p>
                                 @if (!string.IsNullOrEmpty(Model.MethodePaiement))
                                 {
-                                    <p><span class="cd-label">Methode :</span> @Model.MethodePaiement</p>
+                                    <p><span class="cd-label">Méthode :</span> @(Model.MethodePaiement == "SurPlace" ? "À la livraison" : Model.MethodePaiement)</p>
                                 }
                             </div>
                         </div>
@@ -784,14 +762,14 @@
                         </div>
                     }
 
-                    <partial name="_DeliveryTracking" model="Model" />
+                    <div id="order-tracking"><partial name="_DeliveryTracking" model="Model" /></div>
 
                     @if (Model.Statut == "EnAttente")
                     {
                         <div class="cd-soft-card">
                             <div class="cd-card-body cd-state">
                                 <i class="bi bi-hourglass-split"></i>
-                                <p class="mb-0">Votre commande est en attente de validation par notre equipe.</p>
+                                <p class="mb-0">Votre commande est en attente de confirmation par notre équipe.</p>
                             </div>
                         </div>
                     }
@@ -800,7 +778,7 @@
                     {
                         <div class="cd-soft-card">
                             <div class="cd-soft-header"><i class="bi bi-gear"></i> Actions Admin</div>
-                            <div class="cd-card-body cd-admin-actions">
+                            <div class="cd-card-body cd-admin-actions" id="order-admin-actions">
                                 @if (Model.Statut == "EnAttente")
                                 {
                                     <form asp-action="Approve" asp-route-id="@Model.Id" method="post">
@@ -866,7 +844,7 @@
                                             <p class="mb-0">Aucun livreur actif disponible.</p>
                                         }
                                     }
-                                    <a href="/Commandes/ManageLivraison/@Model.Id" class="cd-btn-secondary w-100">
+                                    <a href="/Commandes/ManageLivraison/@Model.Id?returnUrl=@Uri.EscapeDataString(backUrl)" class="cd-btn-secondary w-100">
                                         <i class="bi bi-truck"></i> Gerer la livraison
                                     </a>
                                 }

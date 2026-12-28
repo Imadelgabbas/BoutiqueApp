@@ -1,6 +1,15 @@
 (function () {
     'use strict';
 
+    // Restore after the browser has finished its own navigation restoration and
+    // the final layout is available. CSS smooth scrolling must not animate a
+    // return from a POST action or race with the initial page position.
+    const afterPageReady = (callback) => {
+        const run = () => window.requestAnimationFrame(() => window.requestAnimationFrame(callback));
+        if (document.readyState === 'complete') run();
+        else window.addEventListener('pageshow', run, { once: true });
+    };
+
     const dashboard = document.querySelector('[data-courier-dashboard]');
     const notificationsPage = document.querySelector('[data-notifications-page]');
     const accountToggle = document.querySelector('[data-courier-account-toggle="true"]');
@@ -100,16 +109,16 @@
             feedbackHost.append(feedback);
         }
 
-        window.requestAnimationFrame(() => {
+        afterPageReady(() => {
             if (Number.isFinite(savedNotificationScroll)) {
-                window.scrollTo({ top: Math.max(0, savedNotificationScroll), left: 0, behavior: 'auto' });
+                window.scrollTo({ top: Math.max(0, savedNotificationScroll), left: 0, behavior: 'instant' });
             } else if (savedNotificationId) {
                 const escapedId = window.CSS && typeof window.CSS.escape === 'function'
                     ? window.CSS.escape(savedNotificationId)
                     : savedNotificationId.replace(/[^a-zA-Z0-9_-]/g, '');
                 const item = notificationsPage.querySelector(`[data-notification-id="${escapedId}"]`);
                 if (item instanceof HTMLElement) {
-                    item.scrollIntoView({ block: 'center', behavior: 'auto' });
+                    item.scrollIntoView({ block: 'center', behavior: 'instant' });
                 }
             }
 
@@ -131,9 +140,180 @@
         });
     }
 
+    // Keep the dashboard's exact position and list context through existing management pages and POST redirects.
+    if (document.body.classList.contains('maison-cuir-admin-shell')) {
+        const key = 'maison-cuir:admin-dashboard-context';
+        const adminDashboard = document.querySelector('[data-admin-dashboard]');
+        const listIdentity = (value) => {
+            const url = new URL(value, window.location.origin);
+            return [url.searchParams.get('queue') || 'all', url.searchParams.get('page') || '1', url.searchParams.get('q') || ''].join('|');
+        };
+        const readContext = () => {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+                if (!saved || Date.now() - saved.at > 30 * 60 * 1000 || !Number.isFinite(saved.y)) return null;
+                const url = new URL(saved.url, window.location.origin);
+                return url.origin === window.location.origin && url.pathname === '/Admin' ? saved : null;
+            } catch { return null; }
+        };
+        if (adminDashboard) {
+            adminDashboard.querySelectorAll('[data-admin-context-link]').forEach(link => link.addEventListener('click', () => {
+                const destination = new URL(link.href, window.location.origin);
+                const target = destination.searchParams.get('returnUrl') || '/Admin';
+                const safe = new URL(target, window.location.origin);
+                if (safe.origin !== window.location.origin || safe.pathname !== '/Admin') return;
+                try { sessionStorage.setItem(key, JSON.stringify({ url: safe.pathname + safe.search + safe.hash, y: window.scrollY, at: Date.now() })); } catch { /* Optional enhancement. */ }
+            }));
+            const saved = readContext();
+            if (saved && listIdentity(saved.url) === listIdentity(window.location.href)) {
+                afterPageReady(() => {
+                    window.scrollTo({ top: Math.max(0, saved.y), left: 0, behavior: 'instant' });
+                    try { sessionStorage.removeItem(key); } catch { /* Optional enhancement. */ }
+                });
+            }
+        } else if (/^\/(Commandes|Paiement)(\/|$)/i.test(window.location.pathname)) {
+            const saved = readContext();
+            if (saved && !Array.from(document.querySelectorAll('a')).some(link => link.textContent.includes('Retour au dashboard'))) {
+                const back = document.createElement('a');
+                back.className = 'mc-admin-text-link mc-admin-context-back';
+                back.href = saved.url;
+                back.textContent = '← Retour au dashboard';
+                document.getElementById('main-content')?.prepend(back);
+            }
+        }
+    }
+
     const isClientJourneyPage = document.body.matches(
         'body.page-produits, body.page-wishlist, body.page-panier, body.page-commandes:not(.maison-cuir-admin-shell)'
     );
+
+    // Other workspaces share the same interaction primitives. Existing client,
+    // courier and notification handlers keep ownership of their own forms.
+    const isSharedWorkspace = !isClientJourneyPage
+        && !(dashboard instanceof HTMLElement)
+        && !(notificationsPage instanceof HTMLElement);
+    if (isSharedWorkspace) {
+        const contextKey = 'maison-cuir:workspace:action-context';
+        const forms = Array.from(document.querySelectorAll('.main-shell form[method="post" i]'));
+        const resetForm = (form) => {
+            delete form.dataset.uiSubmitting;
+            form.querySelectorAll('[data-ui-busy-button]').forEach((button) => {
+                button.disabled = false;
+                button.classList.remove('is-loading');
+                button.removeAttribute('aria-busy');
+                delete button.dataset.uiBusyButton;
+            });
+        };
+        forms.forEach((form) => {
+            form.addEventListener('submit', (event) => {
+                if (event.defaultPrevented || !form.checkValidity()) return;
+                if (form.dataset.uiSubmitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+                // Let validation, confirmation and AJAX handlers finish first.
+                queueMicrotask(() => {
+                    if (event.defaultPrevented) return;
+                    form.dataset.uiSubmitting = 'true';
+                    try {
+                        sessionStorage.setItem(contextKey, JSON.stringify({
+                            path: window.location.pathname,
+                            scroll: window.scrollY,
+                            action: form.getAttribute('action') || ''
+                        }));
+                    } catch { /* Storage availability must never block an action. */ }
+                    const button = event.submitter;
+                    // Named submitters contribute a value to the request. Keep
+                    // those enabled so presentation never changes the payload.
+                    if (button instanceof HTMLButtonElement && !button.name) {
+                        button.disabled = true;
+                        button.dataset.uiBusyButton = 'true';
+                        button.classList.add('is-loading');
+                        button.setAttribute('aria-busy', 'true');
+                    }
+                });
+            });
+        });
+        let actionContext;
+        try {
+            actionContext = JSON.parse(sessionStorage.getItem(contextKey) || 'null');
+            sessionStorage.removeItem(contextKey);
+        } catch { actionContext = null; }
+        if (actionContext && actionContext.path === window.location.pathname) {
+            const feedback = document.querySelector('.main-shell > .alert');
+            const form = forms.find(item => (item.getAttribute('action') || '') === actionContext.action);
+            if (form && feedback) {
+                feedback.classList.add('mc-inline-feedback');
+                form.insertAdjacentElement('beforebegin', feedback);
+            }
+            if (Number.isFinite(actionContext.scroll)) {
+                afterPageReady(() => window.scrollTo({
+                    top: Math.max(0, actionContext.scroll), left: 0, behavior: 'instant'
+                }));
+            }
+        }
+        window.addEventListener('pageshow', () => forms.forEach(resetForm));
+    }
+
+    document.querySelectorAll('.alert').forEach((alert) => {
+        if (!alert.hasAttribute('role')) {
+            alert.setAttribute('role', alert.classList.contains('alert-danger') ? 'alert' : 'status');
+        }
+    });
+    document.querySelectorAll('.main-shell input:not([type="hidden"]), .main-shell select, .main-shell textarea').forEach((field, index) => {
+        if (field.labels && field.labels.length) return;
+        const group = field.closest('.mb-3, .form-group, .support-create-field, .checkout-field, .product-form-size-field');
+        const label = group && group.querySelector('label:not([for])');
+        if (!label || label.contains(field)) return;
+        const controls = group.querySelectorAll('input:not([type="hidden"]), select, textarea');
+        if (controls.length !== 1) return;
+        if (!field.id) field.id = `mc-field-${index}`;
+        label.htmlFor = field.id;
+    });
+    document.querySelectorAll('.main-shell .table-responsive').forEach((region, index) => {
+        const table = region.querySelector('table');
+        if (!table) return;
+        const hint = document.createElement('p');
+        hint.className = 'mc-table-hint';
+        hint.id = `mc-table-hint-${index}`;
+        hint.textContent = 'Faites défiler horizontalement pour voir toutes les colonnes.';
+        const updateTable = () => {
+            const overflows = region.scrollWidth > region.clientWidth + 1;
+            hint.hidden = !overflows;
+            if (overflows) {
+                region.setAttribute('tabindex', '0');
+                region.setAttribute('role', 'region');
+                region.setAttribute('aria-label', 'Tableau défilant');
+                region.setAttribute('aria-describedby', hint.id);
+            } else {
+                region.removeAttribute('tabindex');
+                region.removeAttribute('role');
+                region.removeAttribute('aria-label');
+                region.removeAttribute('aria-describedby');
+            }
+        };
+        region.insertAdjacentElement('afterend', hint);
+        updateTable();
+        if ('ResizeObserver' in window) new ResizeObserver(updateTable).observe(region);
+    });
+    document.querySelectorAll('[role="tablist"]').forEach((tablist) => {
+        const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+        const syncTabs = () => tabs.forEach(tab => {
+            tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
+        });
+        syncTabs();
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => queueMicrotask(syncTabs));
+            tab.addEventListener('keydown', (event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                tabs[next].click();
+                tabs[next].focus({ preventScroll: true });
+            });
+        });
+    });
 
     if (isClientJourneyPage) {
         const clientPrefix = 'maison-cuir:client-journey:';
@@ -186,8 +366,8 @@
         });
 
         if (shouldRestoreScroll && Number.isFinite(savedClientScroll)) {
-            window.requestAnimationFrame(() => {
-                window.scrollTo({ top: Math.max(0, savedClientScroll), left: 0, behavior: 'auto' });
+            afterPageReady(() => {
+                window.scrollTo({ top: Math.max(0, savedClientScroll), left: 0, behavior: 'instant' });
             });
         }
 
@@ -233,9 +413,9 @@
             }
         }
 
-        window.requestAnimationFrame(() => {
+        afterPageReady(() => {
             if (Number.isFinite(savedScroll)) {
-                window.scrollTo({ top: Math.max(0, savedScroll), left: 0, behavior: 'auto' });
+                window.scrollTo({ top: Math.max(0, savedScroll), left: 0, behavior: 'instant' });
             }
             sessionStorage.removeItem(scrollKey);
             sessionStorage.removeItem(orderKey);

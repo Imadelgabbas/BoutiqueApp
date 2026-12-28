@@ -5,12 +5,12 @@
 
 <style>
     .verify-new-email-page {
-        --verify-primary: #6b4a2f;
-        --verify-secondary: #8b6b4c;
-        --verify-bg: #f5f1ea;
-        --verify-accent: #c8a27a;
-        --verify-border: #e0d6c8;
-        --verify-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --verify-primary: var(--mc-ui-ink);
+        --verify-secondary: var(--mc-ui-ink-soft);
+        --verify-bg: var(--mc-ui-page);
+        --verify-accent: var(--mc-ui-caramel);
+        --verify-border: var(--mc-ui-line);
+        --verify-shadow: var(--mc-ui-shadow-sm);
         background: var(--verify-bg);
         color: var(--verify-primary);
     }
@@ -22,7 +22,7 @@
     .verify-new-email-card {
         border: 1px solid var(--verify-border);
         border-radius: 18px;
-        background: #ffffff;
+        background: var(--mc-ui-surface);
         box-shadow: var(--verify-shadow);
         overflow: hidden;
     }
@@ -30,7 +30,7 @@
     .verify-new-email-header {
         padding: 1.2rem 1.1rem;
         border-bottom: 1px solid var(--verify-border);
-        background: linear-gradient(90deg, #f5f1ea, #efe6dc);
+        background: var(--mc-ui-surface);
     }
 
     .verify-new-email-header h1 {
@@ -42,7 +42,7 @@
 
     .verify-new-email-header p {
         margin: 0.45rem 0 0;
-        color: #7a6a5f;
+        color: var(--mc-ui-ink);
         line-height: 1.6;
     }
 
@@ -59,15 +59,15 @@
     }
 
     .verify-new-email-alert-success {
-        background: rgba(111, 163, 111, 0.12);
-        border-color: rgba(111, 163, 111, 0.28);
-        color: #557d55;
+        background: var(--mc-ui-success-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-success);
     }
 
     .verify-new-email-alert-danger {
-        background: rgba(214, 106, 106, 0.12);
-        border-color: rgba(214, 106, 106, 0.28);
-        color: #9f4f4f;
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     .verify-new-email-panel {
@@ -75,8 +75,8 @@
         padding: 1rem;
         border: 1px solid var(--verify-border);
         border-radius: 16px;
-        background: #fffdf9;
-        color: #7a6a5f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         line-height: 1.6;
     }
 
@@ -93,8 +93,8 @@
         min-height: 3rem;
         border: 1px solid var(--verify-border);
         border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
         font-size: 1.1rem;
         font-weight: 700;
@@ -104,7 +104,7 @@
 
     .verify-new-email-code-input:focus {
         border-color: var(--verify-accent);
-        box-shadow: 0 0 0 2px rgba(200, 162, 122, 0.2);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .verify-new-email-actions {
@@ -132,23 +132,23 @@
     }
 
     .verify-new-email-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .verify-new-email-btn:hover,
     .verify-new-email-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--verify-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .verify-new-email-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--verify-border);
         color: var(--verify-primary);
     }
@@ -157,7 +157,7 @@
     .verify-new-email-btn-secondary:focus {
         color: var(--verify-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--verify-shadow);
     }
 

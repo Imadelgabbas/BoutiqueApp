@@ -6,15 +6,15 @@
 
 <style>
     .lp-page {
-        --lp-primary: #6b4a2f;
-        --lp-secondary: #8b6b4c;
-        --lp-bg: #f5f1ea;
-        --lp-accent: #c8a27a;
-        --lp-success: #6fa36f;
-        --lp-danger: #d66a6a;
-        --lp-border: #e0d6c8;
-        --lp-soft: #e8dfd3;
-        --lp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --lp-primary: var(--mc-ui-ink);
+        --lp-secondary: var(--mc-ui-ink-soft);
+        --lp-bg: var(--mc-ui-page);
+        --lp-accent: var(--mc-ui-caramel);
+        --lp-success: var(--mc-ui-success);
+        --lp-danger: var(--mc-ui-danger);
+        --lp-border: var(--mc-ui-line);
+        --lp-soft: var(--mc-ui-accent-soft);
+        --lp-shadow: var(--mc-ui-shadow-sm);
         background: var(--lp-bg);
         color: var(--lp-primary);
     }
@@ -37,7 +37,7 @@
 
     .lp-subtitle {
         margin: 0.4rem 0 0;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
     }
 
     .lp-btn,
@@ -60,23 +60,23 @@
     }
 
     .lp-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .lp-btn:hover,
     .lp-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--lp-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .lp-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--lp-border);
         color: var(--lp-primary);
     }
@@ -88,7 +88,7 @@
     .lp-btn-danger:hover,
     .lp-btn-danger:focus {
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--lp-shadow);
     }
 
@@ -98,8 +98,8 @@
     }
 
     .lp-btn-warm {
-        background: rgba(200, 162, 122, 0.18);
-        border-color: rgba(200, 162, 122, 0.3);
+        background: var(--mc-ui-warning-soft);
+        border-color: var(--mc-ui-line);
         color: var(--lp-secondary);
     }
 
@@ -109,8 +109,8 @@
     }
 
     .lp-btn-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.3);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
         color: var(--lp-danger);
     }
 
@@ -128,27 +128,27 @@
     }
 
     .lp-alert-success {
-        background: rgba(111, 163, 111, 0.12);
-        color: #557d55;
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     .lp-alert-danger {
-        background: rgba(214, 106, 106, 0.12);
-        color: #9f4f4f;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .lp-card {
         border: 1px solid var(--lp-border);
-        border-radius: 24px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--lp-shadow);
         overflow: hidden;
     }
 
     .lp-card-header {
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.92rem;
         font-weight: 800;
         letter-spacing: 0.06em;
@@ -164,8 +164,8 @@
     .lp-table thead th {
         padding: 0.88rem 1rem;
         border-bottom: 1px solid var(--lp-border);
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -176,8 +176,8 @@
     .lp-table tbody td {
         padding: 0.88rem 1rem;
         border-color: var(--lp-border);
-        color: #4f4339;
-        background: #fffdf9;
+        color: var(--mc-ui-ink);
+        background: var(--mc-ui-surface);
         vertical-align: middle;
     }
 
@@ -186,11 +186,11 @@
     }
 
     .lp-table tbody tr:hover td {
-        background: rgba(139, 107, 76, 0.08);
+        background: var(--mc-ui-surface-soft);
     }
 
     .lp-table tbody tr:hover {
-        transform: translateY(-1px);
+        transform: none;
     }
 
     .lp-badge {
@@ -207,28 +207,28 @@
     }
 
     .lp-badge-muted {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         color: var(--lp-primary);
     }
 
     .lp-badge-success {
-        background: rgba(111, 163, 111, 0.14);
+        background: var(--mc-ui-success-soft);
         color: var(--lp-success);
     }
 
     .lp-badge-danger {
-        background: rgba(214, 106, 106, 0.14);
+        background: var(--mc-ui-danger-soft);
         color: var(--lp-danger);
     }
 
     .lp-badge-warm {
-        background: rgba(200, 162, 122, 0.18);
+        background: var(--mc-ui-warning-soft);
         color: var(--lp-secondary);
     }
 
     .lp-empty {
         padding: 1.2rem;
-        color: #6d5f54;
+        color: var(--mc-ui-ink);
     }
 
     .lp-empty a {

@@ -246,6 +246,40 @@ Check("Repeated identical assignment creates no duplicate", assignmentCount == 1
 var serializer = BsonSerializer.SerializerRegistry.GetSerializer<Commande>();
 var filter = DeliveryOrderStore.MatchOriginal(Fresh()).Render(new RenderArgs<Commande>(serializer, BsonSerializer.SerializerRegistry)).ToJson();
 Check("Mongo filter checks version, assignment, payment and amount", filter.Contains("versionSuivi") && filter.Contains("livreurId") && filter.Contains("statutPaiement") && filter.Contains("total") && filter.Contains("$exists"));
+
+// The dashboard is a read-only projection; overlapping work queues must not inflate unique-order counts.
+var dashboardTime = new DateTime(2026, 10, 17, 10, 0, 0, DateTimeKind.Utc);
+var dashboardPending = Fresh("EnAttente");
+var dashboardUnassigned = Fresh("Approuvee"); dashboardUnassigned.LivreurId = null;
+var dashboardFailed = Fresh("EchecLivraison"); dashboardFailed.RetourStockRequis = true;
+var dashboardReturn = Fresh("Annulee"); dashboardReturn.RetourStockRequis = true;
+var dashboardHeld = Fresh("Livree"); dashboardHeld.DateEncaissement = dashboardTime; dashboardHeld.MontantEncaisse = 100m;
+var dashboardReceived = Fresh("Livree"); dashboardReceived.DateEncaissement = dashboardTime; dashboardReceived.DateRemiseFonds = dashboardTime; dashboardReceived.MontantEncaisse = 200m;
+var dashboardUnpaid = Fresh("Livree");
+var dashboardLegacy = Fresh("Livree"); dashboardLegacy.StatutPaiement = "Paye"; dashboardLegacy.MontantEncaisse = 999m;
+var dashboardOrders = new[] { dashboardPending, dashboardUnassigned, dashboardFailed, dashboardReturn, dashboardHeld, dashboardReceived, dashboardUnpaid, dashboardLegacy };
+var dashboardBefore = dashboardOrders.Select(c => c.ToBsonDocument().ToJson()).ToArray();
+var dashboardProducts = Enumerable.Range(0, 12).Select(i => new Produit { Nom = "Stock " + i, Stock = 1, Actif = true }).Concat(new[] { new Produit { Stock = 0, Actif = true }, new Produit { Stock = 0, Actif = false } }).ToArray();
+var dashboardTickets = new[] { new SupportTicket { Sujet = "Résolu", Statut = "Resolu" }, new SupportTicket { Sujet = "Urgent", Statut = "Ouvert", Priorite = "Urgente" }, new SupportTicket { Sujet = "En cours", Statut = "EnCours" } };
+var dashboardMessages = new[] { new ContactMessage { Lu = true }, new ContactMessage { Lu = false } };
+var dashboardModel = BoutiqueApp.ViewModels.AdminDashboardViewModel.Create(dashboardOrders, dashboardProducts, new[] { admin, courier }, dashboardTickets, dashboardMessages, admin, dashboardTime);
+Check("Admin dashboard counts pending and assignment queues from actual orders", dashboardModel.Queues.Single(q => q.Key == "pending").Count == 1 && dashboardModel.Queues.Single(q => q.Key == "assign").Count == 1);
+Check("Failed delivery appears in incident and eligible physical-return queues", dashboardModel.Queues.Single(q => q.Key == "incidents").Count == 1 && dashboardModel.Queues.Single(q => q.Key == "returns").Count == 2);
+Check("Overlapping dashboard queues do not duplicate priority rows", dashboardModel.PriorityOrders.Count == 6);
+Check("Dashboard separates received funds from client collections", dashboardModel.Collected == 300m && dashboardModel.Received == 200m && dashboardModel.AwaitingRemittance == 100m);
+Check("Legacy payments are flagged and excluded from documented finance totals", dashboardModel.LegacyPayments == 1 && dashboardModel.Queues.Single(q => q.Key == "collect").Count == 1);
+Check("Remitted funds and paid legacy orders are not offered as pending collection", dashboardModel.SelectOrders("funds").Single().Order == dashboardHeld && dashboardModel.SelectOrders("collect").Single().Order == dashboardUnpaid);
+Check("Dashboard stock counters are not capped by the visible preview", dashboardModel.LowStockCount == 12 && dashboardModel.OutOfStockCount == 2 && dashboardModel.StockAlerts.Count == 14);
+Check("Resolved tickets and read messages are excluded from actionable dashboard feeds", dashboardModel.OpenTickets.Count == 2 && dashboardModel.OpenTickets[0].Sujet == "Urgent" && dashboardModel.UnreadMessages.Count == 1);
+Check("Recent dashboard view preserves completed orders", dashboardModel.SelectOrders("recent").Count() == dashboardOrders.Length);
+Check("Dashboard prioritizes required returns without applying them", dashboardModel.PriorityOrders[0].Kind == "returns" && !dashboardReturn.RetourStockConfirme);
+Check("Dashboard creation does not mutate order records", dashboardOrders.Select(c => c.ToBsonDocument().ToJson()).SequenceEqual(dashboardBefore));
+var superDashboard = BoutiqueApp.ViewModels.AdminDashboardViewModel.Create(dashboardOrders, dashboardProducts, new[] { superAdmin, courier }, dashboardTickets, dashboardMessages, superAdmin, dashboardTime);
+Check("SuperAdmin retains the same authorized operational supervision queues", superDashboard.Queues.SequenceEqual(dashboardModel.Queues));
+var orphanRemittance = Fresh("Livree"); orphanRemittance.DateRemiseFonds = dashboardTime;
+var inconsistentDashboard = BoutiqueApp.ViewModels.AdminDashboardViewModel.Create(new[] { orphanRemittance }, Array.Empty<Produit>(), Array.Empty<User>(), Array.Empty<SupportTicket>(), Array.Empty<ContactMessage>(), admin, dashboardTime);
+Check("Remittance without collection is reported without fabricating money", inconsistentDashboard.InconsistentRemittances == 1 && inconsistentDashboard.Collected == 0m && inconsistentDashboard.Received == 0m);
+Check("Dashboard snapshot has an explicit timestamp", dashboardModel.SnapshotUtc == dashboardTime);
 Console.WriteLine($"{passed} regression checks passed. In-memory services; no production database used.");
 
 public class MemoryStore(Commande initial) : IDeliveryOrderStore
