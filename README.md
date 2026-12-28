@@ -45,3 +45,7 @@ Garder les secrets hors du dépôt. Pour une exécution .NET hors Docker, fourni
 - Pour les courriels, utiliser `SmtpSettings__Host`, `SmtpSettings__Port`, `SmtpSettings__User`, `SmtpSettings__Password` et `SmtpSettings__FromEmail`.
 
 La configuration Compose de démonstration ne transmet pas ces identifiants. Le fichier `.env` local sert à initialiser MongoDB et à choisir le port web. Conserver les données de démonstration, les sauvegardes et les secrets en dehors des commits.
+
+## GitHub Actions
+
+Consulter le [guide CI/CD](docs/ci-cd.md) pour les contrôles, la publication sur GHCR, les prérequis Kubernetes et la promotion manuelle. Les déploiements restent désactivés tant que les environnements ne sont pas prêts.

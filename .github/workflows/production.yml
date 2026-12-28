@@ -1,0 +1,56 @@
+name: BoutiqueApp production
+on:
+  workflow_dispatch:
+    inputs:
+      recette_run_id:
+        description: Numéro dans l’URL actions/runs/… de la recette réussie (une ancienne version permet le retour arrière)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/master' && vars.PRODUCTION_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - name: Vérifier la provenance de la recette
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.recette_run_id }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e '.path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "master" and .conclusion == "success"' <<< "$run"
+          attempt=$(jq -r .run_attempt <<< "$run")
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n "recette-$attempt" -D receipt
+          image=$(cat receipt/recette.txt)
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}@sha256:"
+          [[ "$image" == "$prefix"* && "${image#"$prefix"}" =~ ^[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Recette $RUN_ID validée : $image" >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: boutique-production
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Déployer l’image approuvée
+        env:
+          KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+          IMAGE: ${{ needs.verify.outputs.image }}
+        run: bash ci/deploy.sh production

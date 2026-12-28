@@ -1,0 +1,124 @@
+name: BoutiqueApp CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      artifact: ${{ steps.export.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Installer les outils de contrôle
+        run: bash ci/tools.sh
+      - name: Chercher les secrets dans les fichiers et les nouveaux commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          gitleaks dir --redact --no-banner .
+          if [[ "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git merge-base HEAD origin/master)
+          fi
+          git rev-parse --verify "$BASE^{commit}" >/dev/null
+          gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner .
+      - name: Compiler, analyser et tester avec couverture
+        run: bash ci/test.sh
+      - name: Vérifier les dépendances et la configuration
+        run: |
+          trivy fs --scanners vuln,misconfig --severity CRITICAL --exit-code 1 .
+          kubectl set image --local -f k8s/deployment.yaml boutiqueapp=example.invalid/check:ci -o yaml >/dev/null
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapports
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Tester le site et MongoDB dans un réseau isolé
+        run: bash ci/smoke.sh
+      - name: Analyser l’image et ses paquets .NET
+        run: trivy image --scanners vuln,secret --severity CRITICAL --exit-code 1 boutique-ci:tested
+      - name: Exporter l’image validée
+        id: export
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          docker save boutique-ci:tested -o "$RUNNER_TEMP/boutique.tar"
+          echo "artifact=image-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        with:
+          name: image-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/boutique.tar
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+      contents: read
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.checks.outputs.artifact }}
+      - name: Publier sur GHCR et conserver le digest
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          docker load -i boutique.tar
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$repo:sha-$GITHUB_SHA"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag boutique-ci:tested "$tag"
+          docker push "$tag"
+          image=$(docker image inspect "$tag" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -F "$repo@sha256:" | head -1)
+          [[ "$image" == "$repo@sha256:"* ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "Image publiée : $image" >> "$GITHUB_STEP_SUMMARY"
+
+  recette:
+    needs: publish
+    if: vars.RECETTE_ENABLED == 'true'
+    environment: recette
+    runs-on: ubuntu-24.04
+    concurrency: boutique-recette
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Déployer et contrôler la recette
+        env:
+          KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          bash ci/deploy.sh recette
+          printf '%s\n' "$IMAGE" > recette.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recette-${{ github.run_attempt }}
+          path: recette.txt
+          retention-days: 30
