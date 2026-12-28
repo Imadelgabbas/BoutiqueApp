@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuredUrls = builder.Configuration["ASPNETCORE_URLS"]
@@ -201,6 +202,23 @@ app.Use(async (context, next) =>
 });
 app.UseRateLimiter();
 app.UseAuthorization();
+
+app.MapGet("/health/live", () => Results.Ok());
+app.MapGet("/health/ready", async (MongoDbContext mongo, CancellationToken aborted) =>
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(aborted);
+    timeout.CancelAfter(TimeSpan.FromSeconds(3));
+    try
+    {
+        await mongo.Produits.Database.RunCommandAsync<MongoDB.Bson.BsonDocument>(
+            new MongoDB.Bson.BsonDocument("ping", 1), cancellationToken: timeout.Token);
+        return Results.Ok();
+    }
+    catch (Exception ex) when (ex is MongoException or TimeoutException or OperationCanceledException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.MapControllerRoute(
     name: "default",

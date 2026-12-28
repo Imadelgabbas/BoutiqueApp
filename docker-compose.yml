@@ -1,0 +1,46 @@
+name: boutique-original
+services:
+  mongodb:
+    image: mongo:8.0
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Configurer .env}
+      BOUTIQUE_DB_PASSWORD: ${BOUTIQUE_DB_PASSWORD:?Configurer .env}
+    volumes:
+      - mongo_data:/data/db
+      - ./docker/init-mongo.js:/docker-entrypoint-initdb.d/init.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "mongodb", "--eval", "const d=db.getSiblingDB('BoutiqueDevOps'); d.auth('boutique', process.env.BOUTIQUE_DB_PASSWORD); d.getCollectionNames()"]
+      interval: 10s
+      timeout: 8s
+      retries: 10
+      start_period: 30s
+
+  boutiqueapp:
+    build: .
+    ports:
+      - "127.0.0.1:${BOUTIQUE_PORT:-5088}:8080"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      MongoDbSettings__ConnectionString: "mongodb://boutique:${BOUTIQUE_DB_PASSWORD:?Configurer .env}@mongodb:27017/BoutiqueDevOps?authSource=BoutiqueDevOps"
+      MongoDbSettings__DatabaseName: BoutiqueDevOps
+      SmtpSettings__Host: "localhost"
+      SmtpSettings__Port: "1025"
+      SmtpSettings__User: ""
+      SmtpSettings__Password: ""
+      SmtpSettings__FromEmail: "demo@example.invalid"
+    volumes:
+      - hero_images:/app/wwwroot/images/hero
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3; read -r line <&3; [[ $$line == *' 200 '* ]]"]
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  mongo_data:
+  hero_images:
