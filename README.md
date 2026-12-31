@@ -49,3 +49,7 @@ La configuration Compose de démonstration ne transmet pas ces identifiants. Le 
 ## GitHub Actions
 
 Consulter le [guide CI/CD](docs/ci-cd.md) pour les contrôles, la publication sur GHCR, les prérequis Kubernetes et la promotion manuelle. Les déploiements restent désactivés tant que les environnements ne sont pas prêts.
+
+## Laboratoire Azure et K3s
+
+[Reprendre et arrêter la démonstration](docs/laboratoire.md) · [Rapport de validation](docs/rapport-boutiqueapp.pdf) · [Résultats Kubernetes](docs/preuves/cluster.txt)

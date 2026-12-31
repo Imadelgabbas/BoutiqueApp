@@ -1,0 +1,36 @@
+Thu Dec 31 05:24:08 UTC 2026
+NAME              STATUS   ROLES           AGE     VERSION
+boutique-agent    Ready    <none>          9m15s   v1.37.4+k3s1
+boutique-server   Ready    control-plane   10m     v1.37.4+k3s1
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+boutiqueapp   2/2     2            2           8m38s
+mongodb       1/1     1            1           8m38s
+NAME          READY   UP-TO-DATE   AVAILABLE   AGE
+boutiqueapp   3/3     3            2           8m33s
+mongodb       1/1     1            1           8m34s
+NAME          REFERENCE                TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+boutiqueapp   Deployment/boutiqueapp   cpu: 212%/70%   1         3         2          8m35s
+20s   Normal   SuccessfulRescale   horizontalpodautoscaler/boutiqueapp   New size: 2; reason: cpu resource utilization (percentage of request) above target
+5s    Normal   SuccessfulRescale   horizontalpodautoscaler/boutiqueapp   New size: 3; reason: cpu resource utilization (percentage of request) above target
+NAME              CPU(cores)   CPU(%)   MEMORY(bytes)   MEMORY(%)   
+boutique-agent    778m         38%      1293Mi          16%         
+boutique-server   478m         23%      1812Mi          22%         
+NAME                                              READY   STATUS    RESTARTS   AGE
+alertmanager-boutique-alertmanager-0              2/2     Running   0          6m49s
+alloy-6b8d6fbcb9-fgv2d                            1/1     Running   0          5m59s
+boutique-operator-7f85d4586d-th2rc                1/1     Running   0          6m54s
+loki-54dd67fc66-fbxkt                             1/1     Running   0          5m59s
+prometheus-boutique-prometheus-0                  2/2     Running   0          6m49s
+supervision-grafana-55b995f999-2xwwk              3/3     Running   0          6m54s
+supervision-kube-state-metrics-7556bdcc76-nncx9   1/1     Running   0          6m54s
+supervision-prometheus-node-exporter-m7gv9        1/1     Running   0          6m55s
+supervision-prometheus-node-exporter-qtzzt        1/1     Running   0          6m55s
+Grafana BoutiqueApp • Santé et performances 7
+Instances disponibles 2
+CPU en cœurs 2
+Mémoire de l’application 2
+Latence HTTPS p95 1
+Taux de réponses 5xx 1
+Alertes en cours 0
+Journaux BoutiqueApp 1
+Alertes déclenchées (15 min) ['BoutiqueErreursHTTP', 'BoutiqueIndisponible', 'MongoIndisponible']
