@@ -1,0 +1,166 @@
+apiVersion: v1
+kind: Service
+metadata: {name: loki, namespace: monitoring}
+spec:
+  selector: {app: loki}
+  ports: [{port: 3100}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: loki, namespace: monitoring}
+spec:
+  podSelector: {matchLabels: {app: loki}}
+  policyTypes: [Ingress]
+  ingress:
+    - from: [{podSelector: {}}]
+      ports: [{port: 3100}]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: logs, namespace: monitoring}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: loki, namespace: monitoring}
+data:
+  loki.yaml: |
+    auth_enabled: false
+    server:
+      http_listen_port: 3100
+    common:
+      path_prefix: /data
+      replication_factor: 1
+      ring:
+        kvstore:
+          store: inmemory
+      storage:
+        filesystem:
+          chunks_directory: /data/chunks
+          rules_directory: /data/rules
+    schema_config:
+      configs:
+        - from: "2024-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+    limits_config:
+      retention_period: 48h
+    compactor:
+      working_directory: /data/compactor
+      retention_enabled: true
+      delete_request_store: filesystem
+    analytics:
+      reporting_enabled: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loki, namespace: monitoring}
+spec:
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: loki}}
+  template:
+    metadata: {labels: {app: loki}}
+    spec:
+      securityContext: {fsGroup: 10001, runAsUser: 10001, runAsNonRoot: true}
+      automountServiceAccountToken: false
+      containers:
+        - name: loki
+          image: grafana/loki:3.7.11
+          args: ["-config.file=/config/loki.yaml"]
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 600m, memory: 800Mi}
+          readinessProbe:
+            httpGet: {path: /ready, port: 3100}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+            - {name: data, mountPath: /data}
+      volumes:
+        - {name: config, configMap: {name: loki}}
+        - {name: data, persistentVolumeClaim: {claimName: logs}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: alloy, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: boutique-logs}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: boutique-logs, namespace: dev}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: boutique-logs}
+subjects:
+  - {kind: ServiceAccount, name: alloy, namespace: monitoring}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: boutique-logs, namespace: recette}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: boutique-logs}
+subjects:
+  - {kind: ServiceAccount, name: alloy, namespace: monitoring}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: alloy, namespace: monitoring}
+data:
+  config.alloy: |
+    discovery.kubernetes "boutique" {
+      role = "pod"
+      namespaces {
+        names = ["dev", "recette"]
+      }
+    }
+    discovery.relabel "boutique" {
+      targets = discovery.kubernetes.boutique.targets
+      rule {
+        source_labels = ["__meta_kubernetes_namespace"]
+        target_label = "namespace"
+      }
+      rule {
+        source_labels = ["__meta_kubernetes_pod_container_name"]
+        target_label = "container"
+      }
+    }
+    loki.source.kubernetes "boutique" {
+      targets = discovery.relabel.boutique.output
+      forward_to = [loki.write.local.receiver]
+    }
+    loki.write "local" {
+      endpoint {
+        url = "http://loki:3100/loki/api/v1/push"
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: alloy, namespace: monitoring}
+spec:
+  selector: {matchLabels: {app: alloy}}
+  template:
+    metadata: {labels: {app: alloy}}
+    spec:
+      serviceAccountName: alloy
+      containers:
+        - name: alloy
+          image: grafana/alloy:v1.23.0
+          args: ["run","--disable-reporting","--storage.path=/tmp/alloy","/config/config.alloy"]
+          resources:
+            requests: {cpu: 30m, memory: 80Mi}
+            limits: {cpu: 500m, memory: 400Mi}
+          volumeMounts:
+            - {name: config, mountPath: /config}
+      volumes:
+        - {name: config, configMap: {name: alloy}}
+

@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: boutique-deploy}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: boutique-deploy}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["boutiqueapp"]
+    verbs: ["get", "patch", "watch", "list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["services"]
+    resourceNames: ["boutiqueapp"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: boutique-deploy}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: boutique-deploy
+subjects:
+  - kind: ServiceAccount
+    name: boutique-deploy
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: deny-inbound}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress: []
+

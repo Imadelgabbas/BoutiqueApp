@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: monitoring}
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: supervision
+  namespace: kube-system
+spec:
+  chart: kube-prometheus-stack
+  repo: https://prometheus-community.github.io/helm-charts
+  version: "96.14.1"
+  targetNamespace: monitoring
+  failurePolicy: abort
+  timeout: 12m
+  valuesContent: |-
+    fullnameOverride: boutique
+    kubeControllerManager: {enabled: false}
+    kubeScheduler: {enabled: false}
+    kubeEtcd: {enabled: false}
+    kubeProxy: {enabled: false}
+    defaultRules: {create: false}
+    grafana:
+      enabled: true
+      defaultDashboardsEnabled: false
+      persistence:
+        enabled: true
+        size: 1Gi
+      additionalDataSources:
+        - name: Loki
+          uid: loki
+          type: loki
+          url: http://loki:3100
+          access: proxy
+    prometheus:
+      prometheusSpec:
+        retention: 2d
+        retentionSize: 2GB
+        scrapeInterval: 30s
+        evaluationInterval: 15s
+        ruleSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        resources:
+          requests: {memory: 300Mi, cpu: 100m}
+          limits: {memory: 1500Mi, cpu: "1"}
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              accessModes: [ReadWriteOnce]
+              resources: {requests: {storage: 3Gi}}
+    alertmanager:
+      config:
+        route:
+          group_by: ['alertname', 'namespace']
+          group_wait: 5s
+          group_interval: 30s
+          repeat_interval: 4h
+          receiver: "local"
+          routes:
+            - receiver: "local"
+              matchers: ['severity=~"warning|critical"']
+        receivers:
+          - name: "local"
+

@@ -27,6 +27,9 @@ services:
       ASPNETCORE_HTTP_PORTS: "8080"
       MongoDbSettings__ConnectionString: "mongodb://boutique:${BOUTIQUE_DB_PASSWORD:?Configurer .env}@mongodb:27017/BoutiqueDevOps?authSource=BoutiqueDevOps"
       MongoDbSettings__DatabaseName: BoutiqueDevOps
+      CloudinarySettings__CloudName: "${CLOUDINARY_CLOUD_NAME:-}"
+      CloudinarySettings__ApiKey: "${CLOUDINARY_API_KEY:-}"
+      CloudinarySettings__ApiSecret: "${CLOUDINARY_API_SECRET:-}"
       SmtpSettings__Host: "localhost"
       SmtpSettings__Port: "1025"
       SmtpSettings__User: ""
