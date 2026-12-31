@@ -1,0 +1,7 @@
+*.pem
+*.key
+*.retry
+inventory*.json
+known_hosts*
+.env
+

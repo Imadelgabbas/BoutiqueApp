@@ -1,0 +1,13 @@
+node-name: boutique-{{ inventory_hostname }}
+node-ip: "{{ private_ip }}"
+{% if inventory_hostname == 'server' %}
+advertise-address: "{{ server_ip }}"
+flannel-backend: wireguard-native
+secrets-encryption: true
+write-kubeconfig-mode: "0600"
+agent-token-file: /etc/rancher/k3s/join-token
+{% else %}
+server: "https://{{ server_ip }}:6443"
+token-file: /etc/rancher/k3s/join-token
+{% endif %}
+
