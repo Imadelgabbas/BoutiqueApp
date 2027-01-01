@@ -6,6 +6,9 @@ data "azurerm_storage_account" "relay" {
 locals {
   subjects = { probe = "devops/ci-cd", recette = "master" }
   access = {
+    prod_write    = ["production", "production", "Contributor"]
+    prod_read     = ["production", "response", "Reader"]
+    server_prod   = ["server", "production", "Reader"]
     agent_read    = ["agent", "recette", "Reader"]
     agent_write   = ["agent", "agent-ack", "Contributor"]
     recette_ack   = ["recette", "agent-ack", "Reader"]
@@ -19,13 +22,13 @@ locals {
   }
 }
 resource "azurerm_storage_container" "relay" {
-  for_each              = toset(["probe", "recette", "response", "agent-ack"])
+  for_each              = toset(["probe", "recette", "response", "agent-ack", "production"])
   name                  = "boutique-${each.key}"
   storage_account_id    = data.azurerm_storage_account.relay.id
   container_access_type = "private"
 }
 resource "azurerm_user_assigned_identity" "actions" {
-  for_each            = toset(["probe", "recette", "server", "agent"])
+  for_each            = toset(["probe", "recette", "server", "agent", "production"])
   name                = "boutique-actions-${each.key}"
   location            = azurerm_resource_group.boutique.location
   resource_group_name = azurerm_resource_group.boutique.name
@@ -48,4 +51,12 @@ resource "azurerm_role_assignment" "relay" {
 }
 output "relay" {
   value = { tenant = data.azurerm_client_config.current.tenant_id, clients = { for k, v in azurerm_user_assigned_identity.actions : k => v.client_id } }
+}
+
+resource "azurerm_federated_identity_credential" "production" {
+  name      = "github-production"
+  parent_id = azurerm_user_assigned_identity.actions["production"].id
+  issuer    = "https://token.actions.githubusercontent.com"
+  audience  = ["api://AzureADTokenExchange"]
+  subject   = "repo:Imadelgabbas/BoutiqueApp:environment:production"
 }

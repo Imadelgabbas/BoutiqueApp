@@ -34,6 +34,8 @@ jobs:
           gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner .
       - name: Tester la livraison et le retour arrière sans accès Azure
         run: bash ci/test-deploy.sh
+      - name: Simuler la première livraison en production
+        run: bash ci/test-promotion.sh
       - name: Vérifier les contrôles des images privées
         run: python3 ci/test_cache.py
       - name: Compiler, analyser et tester avec couverture

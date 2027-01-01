@@ -11,7 +11,7 @@
 
 ## Activation progressive
 
-Les deux indicateurs de déploiement sont désactivés par défaut. Sans configuration Kubernetes, un push sur master peut donc publier sur GHCR, mais il ne déploie rien. Le workflow Azure App Service historique est retiré de cette branche. Il existe encore sur les branches non fusionnées.
+La livraison de recette sur master dépend de RECETTE_ENABLED. La production exige une approbation GitHub. Sans configuration Kubernetes, un push sur master peut donc publier sur GHCR, mais il ne déploie rien. Le workflow Azure App Service historique est retiré de cette branche. Il existe encore sur les branches non fusionnées.
 
 Avant la première publication, révoquer les anciens secrets exposés et contrôler le contenu de la branche distante. Intégrer le remplacement de l’ancien workflow avant tout push sur master qui risquerait de déclencher Azule. Protéger master, exiger une pull request et le contrôle **checks**. Les paramètres GitHub sont à configurer dans le dépôt distant.
 
@@ -32,23 +32,20 @@ Terraform sépare les demandes, les réponses et le stockage tfstate. Toutes les
 
 Après installation de K3s et du compte boutique-deploy en recette, exécuter `pwsh -File infra/install-relay.ps1` pour réinstaller le relais. La clé privée reste sur le serveur. Contrôler ci/relay.pub lors du remplacement du serveur. Pour tester avec les VM démarrées, inclure `[test-k3s]` dans le dernier message de commit poussé sur devops/ci-cd ou relancer le test GitHub existant. Désallouer les VM après la démonstration.
 
-La recette utilise le sujet OIDC de branche. Le secret KUBE_CONFIG_B64 et la connexion directe ci-dessous concernent uniquement la production qui reste désactivée.
+### Production du laboratoire EMSI
 
-### Prérequis
+Après Terraform et l’installation de K3s, exécuter `pwsh -File infra/production.ps1` depuis la racine avec les deux VM en marche. Ce script initialise une base MongoDB séparée, les secrets et les volumes de production, le service et l’entrée TLS `production.boutique.test`. Le certificat est autosigné et les e-mails sont simulés. Le volume boutique-hero attend le premier pod. Un nouveau déploiement reste à zéro instance tant que la première version n’a pas été approuvée. Relancer la préparation ne remplace pas une version déjà déployée.
 
-- Créer un environnement GitHub `production` avec une restriction de déploiement à master. Prévoir une approbation supplémentaire par reviewer pour la production si un encadrant est disponible.
-- Préparer les namespaces recette et production. Pour la production uniquement, prévoir une API joignable par le runner. Utiliser un runner de déploiement dédié si l’API est privée. Ne pas publier l’API sans contrôle d’accès.
-- Fournir dans chaque environnement le secret `KUBE_CONFIG_B64` contenant un kubeconfig autonome encodé en base64. Utiliser un compte dédié par namespace, sans droits administrateur. L’encodage base64 ne chiffre rien. Limiter les droits au Deployment boutiqueapp (lecture, suivi et modification). Protéger ce compte comme un accès sensible car modifier un pod peut donner accès aux secrets montés.
-- Pour la production, créer le secret de tirage GHCR `ghcr-pull` et le volume persistant `boutique-hero` accessible à l’UID 1654. Pour une mise à jour avec chevauchement des pods, prévoir un stockage partagé compatible.
-- Préparer le Secret Kubernetes `boutique-settings` avec les clés `MongoDbSettings__ConnectionString`, `MongoDbSettings__DatabaseName`, `SmtpSettings__Host`, `SmtpSettings__Port`, `SmtpSettings__FromEmail`, `SmtpSettings__User`, `SmtpSettings__Password` et, si besoin, les paramètres Cloudinary du README. Employer deux bases et deux comptes distincts. Ne pas réutiliser les données personnelles de la base locale.
-- Les manifestes fournissent un Deployment et un Service interne. L’Ingress TLS, les règles réseau, la gestion des clés ASP.NET et des sessions partagées, le HPA et le monitoring relèvent des étapes infrastructure. Préparer ces éléments avant exposition publique.
+Dans GitHub, l’environnement `production` exige la validation du propriétaire Imadelgabbas. Seule la branche `devops/ci-cd` est autorisée et le contournement administrateur est désactivé. L’approbation par le demandeur reste possible pour le projet individuel. Le relais de production dispose de son propre jeton limité, de sa propre clé de signature et d’une identité Azure liée à l’environnement GitHub. Ne pas placer de configuration administrateur du cluster sur GitHub.
 
-### Recette et promotion
+### Livraison et approbation
 
-Dans Settings → Secrets and variables → Actions → Variables, créer la variable de dépôt `RECETTE_ENABLED` avec la valeur `true` seulement après préparation. La prochaine CI sur master attendra que le déploiement soit prêt. Elle conservera le digest dans un artefact `recette-<tentative>` pendant 30 jours. En cas de relance, relancer tous les jobs.
-
-Après validation fonctionnelle, activer `PRODUCTION_ENABLED=true`. Dans Actions → BoutiqueApp production → Run workflow, choisir master et saisir le numéro situé après `/actions/runs/` dans l’URL de la CI de recette réussie. Le workflow manuel vérifie le dépôt, la branche, le type de déclenchement, le résultat et l’artefact. Il déploie la même image sans recompilation. Un push seul ne déclenche jamais la production.
+1. En recette, le pipeline habituel utilise master et la variable de dépôt `RECETTE_ENABLED=true`. Une recette réussie produit un justificatif valable 30 jours. Pour la première démonstration, la recette [53073550139](https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53073550139) est autorisée explicitement par son numéro, son commit et son digest.
+2. Inscrire le numéro dans `ci/production-run.txt` et pousser ce changement sur devops/ci-cd. Le workflow vérifie le justificatif. Un push ne suffit pas pour mettre la version en service.
+3. Avant toute approbation, démarrer les deux VM avec `pwsh -File infra/lab.ps1 -Action Start`. Attendre la disponibilité de la recette et des deux services de transfert. Les deux nœuds doivent disposer de l’image de recette.
+4. Dans Actions → BoutiqueApp production, ouvrir la demande, contrôler la version puis utiliser **Review deployments**, sélectionner **production** et choisir **Approve and deploy** ou refuser. Le relais contrôle que la recette actuelle correspond toujours au digest validé avant de lancer la même image. Une demande envoyée aux VM expire en 150 secondes.
+5. Vérifier le déploiement K3s et le site HTTPS. Pour arrêter le laboratoire, exécuter `pwsh -File infra/lab.ps1 -Action Stop` et vérifier que les deux VM sont désallouées.
 
 ### Retour arrière
 
-Si le déploiement échoue pendant l’attente, le script tente de restaurer la révision précédente et garde le job en échec. Le premier déploiement doit déjà exister. La livraison remplace uniquement l’image du conteneur boutiqueapp. Elle préserve notamment la configuration SMTP de recette. En recette, conserver imagePullPolicy IfNotPresent pour utiliser le digest déjà chargé sur chaque nœud. Le script ne restaure pas une image si une autre livraison est détectée entre-temps. Une erreur métier détectée plus tard peut être corrigée en relançant le workflow manuel avec le numéro d’une ancienne recette valide dont l’artefact et l’image existent encore. Cette opération restaure l’image, pas les données ni les secrets. Les délais de contrôle sont de 100 secondes par tentative. Chronométrer un incident en recette avant de revendiquer un retour arrière en moins de cinq minutes.
+Si le premier déploiement échoue pendant la surveillance, le script tente de remettre la production à zéro instance. Pour les mises à jour suivantes, il tente de restaurer l’image précédente après échec, sans écraser une autre livraison. Il ne restaure pas les données. Pour revenir volontairement à une version antérieure, la revalider en recette puis faire approuver son justificatif.

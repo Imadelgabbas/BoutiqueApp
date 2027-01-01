@@ -1,9 +1,12 @@
 name: BoutiqueApp production
 on:
+  push:
+    branches: [devops/ci-cd]
+    paths: [ci/production-run.txt]
   workflow_dispatch:
     inputs:
       recette_run_id:
-        description: Numéro dans l’URL actions/runs/… de la recette réussie (une ancienne version permet le retour arrière)
+        description: Numéro de la recette à promouvoir
         required: true
         type: string
 
@@ -13,44 +16,66 @@ permissions:
 
 jobs:
   verify:
-    if: github.ref == 'refs/heads/master' && vars.PRODUCTION_ENABLED == 'true'
+    if: github.repository == 'Imadelgabbas/BoutiqueApp' && github.ref == 'refs/heads/devops/ci-cd'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       image: ${{ steps.image.outputs.image }}
+      run: ${{ steps.image.outputs.run }}
     steps:
-      - name: Vérifier la provenance de la recette
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier le justificatif de recette
         id: image
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.recette_run_id }}
+          REQUEST: ${{ inputs.recette_run_id }}
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
-          jq -e '.path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "master" and .conclusion == "success"' <<< "$run"
+          id=${REQUEST:-$(cat ci/production-run.txt)}
+          [[ "$id" =~ ^[0-9]+$ ]]
+          url="repos/$GITHUB_REPOSITORY/actions/runs/$id"
+          run=$(gh api "$url")
+          jq -e '.path == ".github/workflows/ci.yml" and .event == "push" and
+            .head_repository.full_name == "Imadelgabbas/BoutiqueApp" and .conclusion == "success" and
+            (.head_branch == "master" or (.id == 53073550139 and .head_branch == "test/recette-cache"
+             and .head_sha == "54646478b73f4e1cd8aba246fb703665845dda7d"))' <<< "$run"
           attempt=$(jq -r .run_attempt <<< "$run")
-          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n "recette-$attempt" -D receipt
+          gh api "$url/attempts/$attempt/jobs" | jq -e 'any(.jobs[]; .name == "recette" and .conclusion == "success")'
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "recette-$attempt" -D receipt
           image=$(cat receipt/recette.txt)
-          prefix="ghcr.io/${GITHUB_REPOSITORY,,}@sha256:"
-          [[ "$image" == "$prefix"* && "${image#"$prefix"}" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$image" =~ ^ghcr\.io/imadelgabbas/boutiqueapp@sha256:[a-f0-9]{64}$ ]]
+          if [[ "$id" == 53073550139 ]]; then
+            [[ "$image" == ghcr.io/imadelgabbas/boutiqueapp@sha256:2125b245ec20bf02d9a980dd2b8cdcf9cb7a4cf54cb61819a86442105562a544 ]]
+          fi
           echo "image=$image" >> "$GITHUB_OUTPUT"
-          echo "Recette $RUN_ID validée : $image" >> "$GITHUB_STEP_SUMMARY"
+          echo "run=$id" >> "$GITHUB_OUTPUT"
+          echo "Recette $id validée. Vérifier que les deux VM sont démarrées avant approbation. Image $image" >> "$GITHUB_STEP_SUMMARY"
 
   promote:
+    name: Autoriser la production depuis la recette ${{ needs.verify.outputs.run }}
     needs: verify
     runs-on: ubuntu-24.04
     environment: production
     concurrency: boutique-production
     timeout-minutes: 12
     permissions:
+      actions: read
       contents: read
+      id-token: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Confirmer la décision du propriétaire
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and .user.id == 162760093 and any(.environments[]; .name == "production"))'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Déployer l’image approuvée
+      - name: Promouvoir la même image par le relais privé
         env:
-          KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
           IMAGE: ${{ needs.verify.outputs.image }}
-        run: bash ci/deploy.sh production
+        run: python3 -I ci/relay.py production
