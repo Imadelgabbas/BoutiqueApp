@@ -1,0 +1,21 @@
+name: Vérification K3s recette
+on:
+  push:
+    branches: [devops/ci-cd]
+
+permissions: {}
+concurrency: boutique-probe
+jobs:
+  probe:
+    if: github.repository == 'Imadelgabbas/BoutiqueApp' && contains(github.event.head_commit.message, '[test-k3s]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 11
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier le déploiement et la signature du serveur K3s
+        run: python3 -I ci/relay.py probe

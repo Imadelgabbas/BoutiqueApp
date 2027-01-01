@@ -58,6 +58,14 @@ resource "azurerm_linux_virtual_machine" "node" {
     public_key = var.ssh_public_key
   }
 
+  dynamic "identity" {
+    for_each = var.role == "server" ? [1] : []
+    content {
+      type         = "UserAssigned"
+      identity_ids = [var.relay_identity]
+    }
+  }
+
   os_disk {
     caching              = "ReadWrite"
     storage_account_type = "StandardSSD_LRS"
@@ -80,3 +88,4 @@ output "host" {
   }
 }
 
+variable "relay_identity" { type = string }

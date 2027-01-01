@@ -102,22 +102,21 @@ jobs:
   recette:
     needs: publish
     if: vars.RECETTE_ENABLED == 'true'
-    environment: recette
     runs-on: ubuntu-24.04
     concurrency: boutique-recette
     timeout-minutes: 12
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Déployer et contrôler la recette
         env:
-          KUBE_CONFIG_B64: ${{ secrets.KUBE_CONFIG_B64 }}
           IMAGE: ${{ needs.publish.outputs.image }}
         run: |
-          bash ci/deploy.sh recette
+          python3 -I ci/relay.py recette
           printf '%s\n' "$IMAGE" > recette.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

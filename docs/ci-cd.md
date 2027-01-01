@@ -15,10 +15,18 @@ Les deux indicateurs de déploiement sont désactivés par défaut. Sans configu
 
 Avant la première publication, révoquer les anciens secrets exposés et contrôler le contenu de la branche distante. Intégrer le remplacement de l’ancien workflow avant tout push sur master qui risquerait de déclencher Azule. Protéger master, exiger une pull request et le contrôle **checks**. Les paramètres GitHub sont à configurer dans le dépôt distant.
 
-### Prérequis pour chaque environnement
+### Liaison privée de recette
 
-- Créer les environnements GitHub `recette` et `production` avec une restriction de déploiement à master. Prévoir une approbation supplémentaire par reviewer pour la production si un encadrant est disponible.
-- Préparer les namespaces Kubernetes du même nom et une API joignable par le runner. Utiliser un runner de déploiement dédié si l’API est privée. Ne pas publier l’API sans contrôle d’accès.
+Terraform sépare les demandes, les réponses et le stockage tfstate. Toutes les 30 secondes, le serveur vérifie les demandes. Seule la branche master peut proposer une image GHCR du dépôt par digest. Le canal devops/ci-cd permet un contrôle en lecture seule. Les demandes expirent après 150 secondes. GitHub vérifie la signature du serveur et un identifiant aléatoire unique.
+
+Après installation de K3s et du compte boutique-deploy en recette, exécuter `pwsh -File infra/install-relay.ps1` pour réinstaller le relais. La clé privée reste sur le serveur. Contrôler ci/relay.pub lors du remplacement du serveur. Pour tester avec les VM démarrées, inclure `[test-k3s]` dans le dernier message de commit poussé sur devops/ci-cd ou relancer le test GitHub existant. Désallouer les VM après la démonstration.
+
+La recette utilise le sujet OIDC de branche. Le secret KUBE_CONFIG_B64 et la connexion directe ci-dessous concernent uniquement la production qui reste désactivée.
+
+### Prérequis
+
+- Créer un environnement GitHub `production` avec une restriction de déploiement à master. Prévoir une approbation supplémentaire par reviewer pour la production si un encadrant est disponible.
+- Préparer les namespaces recette et production. Pour la production uniquement, prévoir une API joignable par le runner. Utiliser un runner de déploiement dédié si l’API est privée. Ne pas publier l’API sans contrôle d’accès.
 - Fournir dans chaque environnement le secret `KUBE_CONFIG_B64` contenant un kubeconfig autonome encodé en base64. Utiliser un compte dédié par namespace, sans droits administrateur. L’encodage base64 ne chiffre rien. Limiter les droits au Deployment boutiqueapp (lecture, suivi et modification). Protéger ce compte comme un accès sensible car modifier un pod peut donner accès aux secrets montés.
 - Créer dans chaque namespace le secret de tirage GHCR `ghcr-pull` et le volume persistant `boutique-hero` accessible à l’UID 1654. Pour une mise à jour avec chevauchement des pods, prévoir un stockage partagé compatible.
 - Préparer le Secret Kubernetes `boutique-settings` avec les clés `MongoDbSettings__ConnectionString`, `MongoDbSettings__DatabaseName`, `SmtpSettings__Host`, `SmtpSettings__Port`, `SmtpSettings__FromEmail`, `SmtpSettings__User`, `SmtpSettings__Password` et, si besoin, les paramètres Cloudinary du README. Employer deux bases et deux comptes distincts. Ne pas réutiliser les données personnelles de la base locale.
