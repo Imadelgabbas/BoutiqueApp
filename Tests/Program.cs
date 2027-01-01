@@ -31,7 +31,19 @@ var notifications = new RecordingNotifications();
 Commande Fresh(string state = "Expediee") => new() { Id = orderId, UserId = otherId, LivreurId = courierId, Statut = state, Total = 300m, SousTotal = 280m, FraisLivraison = 20m, StatutPaiement = "NonPaye", Items = new() {
     new() { ProduitId = "555555555555555555555555", Quantite = 2 }, new() { ProduitId = "666666666666666666666666", Quantite = 1 } } };
 void Check(string name, bool condition) { if (!condition) throw new Exception("FAIL: " + name); passed++; Console.WriteLine("PASS: " + name); }
+Check("Email confirmation token decodes to 32 bytes", Convert.FromBase64String(TokenGenerator.GenerateEmailConfirmationToken()).Length == 32);
+var previousCulture = System.Globalization.CultureInfo.CurrentCulture;
+try
+{
+    System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("ar-MA");
+    var codes = Enumerable.Range(0, 100).Select(_ => TokenGenerator.GenerateSixDigitCode());
+    Check("Six-digit codes are ASCII under ar-MA", codes.All(code => code.Length == 6 && code.All(c => c >= '0' && c <= '9')));
 
+}
+finally
+{
+    System.Globalization.CultureInfo.CurrentCulture = previousCulture;
+}
 var pricingCart = new Panier
 {
     Items =

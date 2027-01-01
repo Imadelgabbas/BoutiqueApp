@@ -18,7 +18,7 @@ namespace BoutiqueApp.Utilities
         public static string GenerateSixDigitCode()
         {
             var value = RandomNumberGenerator.GetInt32(0, 1000000);
-            return value.ToString("D6");
+            return value.ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
         }
     }
 }
