@@ -50,16 +50,30 @@ spec:
               accessModes: [ReadWriteOnce]
               resources: {requests: {storage: 3Gi}}
     alertmanager:
+      alertmanagerSpec:
+        configMaps: [boutique-smtp-ca]
       config:
         route:
           group_by: ['alertname', 'namespace']
           group_wait: 5s
           group_interval: 30s
           repeat_interval: 4h
-          receiver: "local"
+          receiver: discard
           routes:
-            - receiver: "local"
-              matchers: ['severity=~"warning|critical"']
+            - receiver: courriel
+              matchers:
+                - 'severity=~"warning|critical"'
+                - 'alertname=~"BoutiqueIndisponible|MongoIndisponible|BoutiqueErreursHTTP|BoutiqueTestSMTP.*"'
         receivers:
-          - name: "local"
-
+          - name: discard
+          - name: courriel
+            email_configs:
+              - to: "exploitation@boutique.test"
+                from: "alertes@boutique.test"
+                smarthost: "mailpit.monitoring.svc:1025"
+                require_tls: true
+                tls_config:
+                  ca_file: /etc/alertmanager/configmaps/boutique-smtp-ca/tls.crt
+                send_resolved: true
+                headers:
+                  Subject: '[{{ .Status }}] {{ .CommonLabels.alertname }} / {{ .CommonLabels.namespace }}'

@@ -1,0 +1,7 @@
+[*.cs]
+# Sécurité des requêtes, certificats, chiffrement, dérivation de clés et aléa.
+dotnet_diagnostic.CA2100.severity = warning
+dotnet_diagnostic.CA5359.severity = warning
+dotnet_diagnostic.CA5364.severity = warning
+dotnet_diagnostic.CA5379.severity = warning
+dotnet_diagnostic.CA5394.severity = warning

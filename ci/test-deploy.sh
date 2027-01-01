@@ -16,14 +16,27 @@ echo call >> "$STATE.calls"
 shift 3
 case "$1 $2" in
   'get deployment/boutiqueapp') cat "$STATE" ;;
-  'set image')
-    [[ "$3" == deployment/boutiqueapp && "$4" == boutiqueapp=* ]]
-    echo "${4#boutiqueapp=}" > "$STATE"
+  'patch deployment/boutiqueapp')
+    [[ "$3" == --type=json ]]
+    python3 - "${4#-p=}" "$STATE" <<'PY'
+import json, os, pathlib, sys
+name, check, change = json.loads(sys.argv[1])
+base = "/spec/template/spec/containers/0/"
+assert name == dict(op="test", path=base+"name", value="boutiqueapp")
+assert check["op"]=="test" and change["op"]=="replace"
+assert check["path"] == change["path"] == base+"image"
+state = pathlib.Path(sys.argv[2])
+if os.environ["SCENARIO"]=="race" and check["value"]==os.environ["IMAGE"]:
+    state.write_text("newer")
+if state.read_text().strip()!=check["value"]:
+    sys.exit(1)
+state.write_text(change["value"])
+PY
     echo change >> "$STATE.log" ;;
   'rollout status')
     if [[ "$(cat "$STATE")" == "$IMAGE" ]]; then
       if [[ "$SCENARIO" == concurrent ]]; then echo newer > "$STATE"; exit 1; fi
-      if [[ "$SCENARIO" == broken ]]; then exit 1; fi
+      if [[ "$SCENARIO" == broken || "$SCENARIO" == race ]]; then exit 1; fi
     fi ;;
   *) exit 2 ;;
 esac
@@ -46,4 +59,8 @@ calls=$(wc -l < "$STATE.calls")
 if bash ci/deploy.sh dev; then exit 1; fi
 if IMAGE=example.invalid/boutique:latest bash ci/deploy.sh production; then exit 1; fi
 [[ $(wc -l < "$STATE.log") -eq 4 && $(wc -l < "$STATE.calls") -eq "$calls" ]]
-echo "6 contrôles de livraison réussis"
+export SCENARIO=race
+echo initial > "$STATE"
+if bash ci/deploy.sh production; then exit 1; fi
+[[ "$(cat "$STATE")" == newer && $(wc -l < "$STATE.log") -eq 5 ]]
+echo "7 contrôles de livraison réussis"

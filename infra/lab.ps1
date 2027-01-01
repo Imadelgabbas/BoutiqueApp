@@ -52,6 +52,7 @@ $cidr = (Get-Content infra/azure/admin.auto.tfvars.json -Raw | ConvertFrom-Json)
 if ($cidr -ne ((Invoke-RestMethod https://api.ipify.org -TimeoutSec 15).Trim() + '/32')) {
     throw 'IP différente du CIDR autorisé. Vérifier la règle avant toute modification.'
 }
+$newServer = $false
 $work = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
 try {
     terraform -chdir=infra/azure init -input=false "-backend-config=azure.tfbackend" -lockfile=readonly
@@ -59,14 +60,9 @@ try {
         # Refuser tout remplacement, toute modification et toute suppression.
         $plan = Join-Path $work.FullName 'lab.tfplan'
         terraform -chdir=infra/azure plan -input=false "-out=$plan"
-        $p = terraform -chdir=infra/azure show -json $plan | ConvertFrom-Json
-        $changes = @($p.resource_changes | Where-Object {$_.mode -eq 'managed'})
-        $machines = @($changes | Where-Object type -eq 'azurerm_linux_virtual_machine')
-        if ($changes.Count -ne 11 -or $machines.Count -ne 2 -or
-            ($changes | Where-Object {($_.change.actions -join ',') -notin 'create','no-op'}) -or
-            ($machines | Where-Object {$_.change.after.size -ne 'Standard_B2as_v2' -or $_.change.after.name -notin $names})) {
-            throw 'Plan différent des 11 ressources de la démonstration.'
-        }
+        . "$PSScriptRoot/plan.ps1"
+        $p = terraform -chdir=infra/azure show -json $plan | ConvertFrom-Json -Depth 100 -AsHashtable
+        $newServer = Test-BoutiquePlan $p
         terraform -chdir=infra/azure apply -input=false $plan
     }
     $nodes = terraform -chdir=infra/azure output -json k3s_nodes | ConvertFrom-Json
@@ -97,6 +93,22 @@ try {
     }
     scp -q @opts "$work/lab.tar" "${server}:lab.tar"
     ssh @opts $server "mkdir -p boutique-emsi && tar -xf lab.tar -C boutique-emsi && cd boutique-emsi && sed -i 's/\r$//' k8s/*.sh docker/init-mongo.js && sudo bash k8s/lab.sh $image && sudo bash k8s/monitor.sh"
+    # Un serveur neuf génère ses propres clés. Les autres doivent rester épinglées.
+    $renew = if ($newServer) { @('-NewServer') } else { @() }
+    pwsh -NoProfile -File infra/install-cache.ps1
+    pwsh -NoProfile -File infra/install-relay.ps1 @renew
+    pwsh -NoProfile -File infra/production.ps1 @renew
+    $ids = terraform -chdir=infra/azure output -json relay | ConvertFrom-Json
+    $file = Join-Path (Get-Location) 'ci/relay.py'
+    $source = [IO.File]::ReadAllText($file)
+    if (!$source.Contains(('TENANT = "{0}"' -f $ids.tenant))) { throw 'Tenant Azure inattendu.' }
+    $clients = foreach ($role in 'production','probe','recette') {
+        '"{0}": "{1}"' -f $role,([guid]$ids.clients.$role)
+    }
+    $updated = $source -creplace '(?m)^CLIENTS = \{[^\r\n]*\}', ('CLIENTS = {' + ($clients -join ', ') + '}')
+    if ($updated -cne $source) { [IO.File]::WriteAllText($file,$updated) }
+    Write-Host 'Contrôler et publier les références publiques modifiées avant la prochaine livraison.'
+    git diff --stat -- ci/relay.py ci/relay.pub ci/production.pub
 } finally {
     foreach ($f in 'app.tar','lab.tar','image.id','lab.tfplan') {
         $item = Join-Path $work.FullName $f

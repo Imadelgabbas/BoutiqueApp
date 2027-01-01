@@ -306,6 +306,33 @@ var orphanRemittance = Fresh("Livree"); orphanRemittance.DateRemiseFonds = dashb
 var inconsistentDashboard = BoutiqueApp.ViewModels.AdminDashboardViewModel.Create(new[] { orphanRemittance }, Array.Empty<Produit>(), Array.Empty<User>(), Array.Empty<SupportTicket>(), Array.Empty<ContactMessage>(), admin, dashboardTime);
 Check("Remittance without collection is reported without fabricating money", inconsistentDashboard.InconsistentRemittances == 1 && inconsistentDashboard.Collected == 0m && inconsistentDashboard.Received == 0m);
 Check("Dashboard snapshot has an explicit timestamp", dashboardModel.SnapshotUtc == dashboardTime);
+// Vérifications des droits d'administration et de livraison.
+var ownerAccount = new User { Id = superAdminId, Role = "SuperAdmin" };
+var legacyAccount = new User { Id = otherId, Role = "Client" };
+Check("Legacy client maps to User", RolePermissions.NormalizeRoleForStorage("Client") == "User");
+Check("No anonymous admin access", !RolePermissions.CanAccessAdmin(null));
+foreach (var role in new[] { "Support", "Livreur", "User", "Client" })
+    Check($"Cannot manage clients as {role}", !RolePermissions.CanEditManagedUser(role, courierId, legacyAccount));
+Check("No admin self edit", !RolePermissions.CanEditManagedUser("Admin", adminId, admin));
+Check("No owner self deletion", !RolePermissions.CanDeleteManagedUser("SuperAdmin", superAdminId, ownerAccount, 2));
+Check("No deletion of last owner", !RolePermissions.CanDeleteManagedUser("SuperAdmin", adminId, ownerAccount, 1));
+Check("No disabling last owner", !RolePermissions.CanToggleUserActive("SuperAdmin", adminId, ownerAccount, 1));
+Check("Admin cannot disable owner", !RolePermissions.CanToggleUserActive("Admin", adminId, ownerAccount, 2));
+Check("Missing account cannot be deleted", !RolePermissions.CanDeleteManagedUser("SuperAdmin", superAdminId, null, 2));
+Check("Admin may assign a courier", RolePermissions.CanChangeManagedRole("Admin", adminId, legacyAccount, "Livreur"));
+Check("Admin cannot grant admin access", !RolePermissions.CanChangeManagedRole("Admin", adminId, legacyAccount, "Admin"));
+Check("Owner may grant admin access", RolePermissions.CanChangeManagedRole("SuperAdmin", superAdminId, legacyAccount, "Admin"));
+Check("Cannot demote an owner", !RolePermissions.CanChangeManagedRole("SuperAdmin", adminId, ownerAccount, "User"));
+Check("Legacy role change is a no-op", !RolePermissions.CanChangeManagedRole("Admin", adminId, legacyAccount, "User"));
+Check("Missing delivery denied", !RolePermissions.CanOperateAssignedDelivery("Livreur", courierId, null));
+Check("Missing actor denied", !RolePermissions.CanOperateAssignedDelivery("Livreur", null, Fresh()));
+Check("Other courier denied", !RolePermissions.CanOperateAssignedDelivery("Livreur", otherId, Fresh()));
+
+Check("Missing image list", ImageUrlParser.Parse((IEnumerable<string>?)null).Count == 0);
+Check("Ignore unsupported value", ImageUrlParser.Parse((object)42).Count == 0);
+Check("Catalog image separators", ImageUrlParser.Parse((object)"a, b;;\r\nc").SequenceEqual(new[] { "a", "b", "c" }));
+Check("Preserve image order", ImageUrlParser.Parse((object)new[] { "a;b", "  ", "c" }).SequenceEqual(new[] { "a", "b", "c" }));
+
 Console.WriteLine($"{passed} regression checks passed. In-memory services; no production database used.");
 
 public class MemoryStore(Commande initial) : IDeliveryOrderStore

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 k(){ k3s kubectl "$@"; }
+bash k8s/smtp.sh
 k apply -f k8s/monitoring.yaml
 for i in {1..90}; do
   if k -n monitoring get deployment boutique-operator >/dev/null 2>&1; then break; fi

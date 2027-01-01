@@ -39,16 +39,12 @@ jobs:
           run=$(gh api "$url")
           jq -e '.path == ".github/workflows/ci.yml" and .event == "push" and
             .head_repository.full_name == "Imadelgabbas/BoutiqueApp" and .conclusion == "success" and
-            (.head_branch == "master" or (.id == 53073550139 and .head_branch == "test/recette-cache"
-             and .head_sha == "54646478b73f4e1cd8aba246fb703665845dda7d"))' <<< "$run"
+            .head_branch == "master"' <<< "$run"
           attempt=$(jq -r .run_attempt <<< "$run")
           gh api "$url/attempts/$attempt/jobs" | jq -e 'any(.jobs[]; .name == "recette" and .conclusion == "success")'
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n "recette-$attempt" -D receipt
           image=$(cat receipt/recette.txt)
           [[ "$image" =~ ^ghcr\.io/imadelgabbas/boutiqueapp@sha256:[a-f0-9]{64}$ ]]
-          if [[ "$id" == 53073550139 ]]; then
-            [[ "$image" == ghcr.io/imadelgabbas/boutiqueapp@sha256:2125b245ec20bf02d9a980dd2b8cdcf9cb7a4cf54cb61819a86442105562a544 ]]
-          fi
           echo "image=$image" >> "$GITHUB_OUTPUT"
           echo "run=$id" >> "$GITHUB_OUTPUT"
           echo "Recette $id validée. Vérifier que les deux VM sont démarrées avant approbation. Image $image" >> "$GITHUB_STEP_SUMMARY"

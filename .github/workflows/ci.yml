@@ -59,7 +59,7 @@ jobs:
 
   publish:
     needs: checks
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.repository == 'Imadelgabbas/BoutiqueApp' && github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
@@ -105,7 +105,7 @@ jobs:
 
   recette:
     needs: publish
-    if: vars.RECETTE_ENABLED == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.RECETTE_ENABLED != 'false'
     runs-on: ubuntu-24.04
     concurrency: boutique-recette
     timeout-minutes: 20

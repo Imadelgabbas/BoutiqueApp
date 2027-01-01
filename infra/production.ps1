@@ -1,4 +1,5 @@
 #requires -Version 7.3
+param([switch]$NewServer)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot)
@@ -16,7 +17,7 @@ try {
     $msg = $output -join "`n"
     if ($msg -notmatch '(?s)-----BEGIN PUBLIC KEY-----[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----') { throw 'Clé publique absente' }
     $pub = $Matches[0].Trim()
-    if (Test-Path ci/production.pub) {
+    if (!$NewServer -and (Test-Path ci/production.pub)) {
         if ((Get-Content ci/production.pub -Raw).Replace("`r","").Trim() -cne $pub) { throw 'Changement de clé à vérifier' }
     } else {
         [IO.File]::WriteAllText((Join-Path (Get-Location) 'ci/production.pub'),$pub+"`n")

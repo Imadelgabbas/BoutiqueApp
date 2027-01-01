@@ -1,4 +1,5 @@
 #requires -Version 7.3
+param([switch]$NewServer)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 Set-Location (Split-Path $PSScriptRoot)
@@ -20,8 +21,8 @@ try {
         throw $msg.Substring([Math]::Max(0,$msg.Length-550))
     }
     $pub = $Matches[0].Replace("`r","").Trim()
-    if (Test-Path ci/relay.pub) {
-        if ((Get-Content ci/relay.pub -Raw).Replace("`r","").Trim() -ne $pub) {throw 'Signature différente. Vérifier le serveur.'}
+    if (!$NewServer -and (Test-Path ci/relay.pub)) {
+        if ((Get-Content ci/relay.pub -Raw).Replace("`r","").Trim() -cne $pub) {throw 'Signature différente. Vérifier le serveur.'}
     } else {
         [IO.File]::WriteAllText((Join-Path (Get-Location) 'ci/relay.pub'),$pub+"`n")
     }
