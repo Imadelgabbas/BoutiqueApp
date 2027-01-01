@@ -110,7 +110,22 @@ def receive(role):
         k3s = "/usr/local/bin/k3s"
         subprocess.run([k3s, "ctr", "-n", "k8s.io", "images", "import", "--digests",
                         "--base-name", REPO, "--no-unpack", str(archive)], check=True, timeout=100)
-        info = subprocess.check_output([k3s, "crictl", "inspecti", image], timeout=30)
+        # containerd peut n'importer que le tag. Vérifier sa cible avant de créer l'alias.
+        ctr = [k3s, "ctr", "-n", "k8s.io", "images"]
+        rows = subprocess.check_output(ctr + ["ls"], text=True, timeout=30).splitlines()
+        targets = {cols[0]: cols[2] for row in rows if len(cols := row.split()) >= 3}
+        if image not in targets:
+            source = REPO + ":boutiqueapp"
+            require(targets.get(source) == image.split("@")[1], "Cible du tag incorrecte")
+            subprocess.run(ctr + ["tag", source, image], check=True, timeout=30)
+        for attempt in range(10):
+            status = subprocess.run([k3s, "crictl", "inspecti", image], stdout=subprocess.PIPE,
+                                    timeout=10)
+            if status.returncode == 0:
+                break
+            time.sleep(1)
+        status.check_returncode()
+        info = status.stdout
         require(image in json.loads(info)["status"]["repoDigests"], "Image absente de K3s")
     blob(token, CHANNELS[role], dict(id=nonce, node=role, image=image, sha256=sha.hexdigest()),
          name="cache")
