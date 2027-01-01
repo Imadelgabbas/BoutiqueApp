@@ -32,6 +32,13 @@ jobs:
           fi
           git rev-parse --verify "$BASE^{commit}" >/dev/null
           gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner .
+      - name: Audit ponctuel historique (types uniquement)
+        run: |
+          gitleaks git --log-opts="--all" --redact=100 --no-banner --exit-code=0 --report-format=json --report-path="$RUNNER_TEMP/history-audit.json" . >/dev/null 2>&1
+          jq -e 'type == "array"' "$RUNNER_TEMP/history-audit.json" >/dev/null
+          jq 'group_by(.RuleID) | map({rule: .[0].RuleID, count: length})' "$RUNNER_TEMP/history-audit.json"
+          rm -f "$RUNNER_TEMP/history-audit.json"
+
       - name: Tester la livraison et le retour arrière sans accès Azure
         run: bash ci/test-deploy.sh
       - name: Simuler la première livraison en production
