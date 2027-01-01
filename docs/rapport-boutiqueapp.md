@@ -78,6 +78,8 @@ Les sections précédentes décrivent une étape antérieure du laboratoire. Les
 
 Le commit `5dd7f9e` a réussi les contrôles sur `test/quality-ci` (run #10 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53078750290), puis sur `devops/ci-cd` (run #11 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53079180722). Le run de test rapporte 103 contrôles de régression, 6,4 % de couverture de lignes et 10 avertissements d'analyse. Publication et recette ont été sautées sur ces branches.
 
+Le commit `d5abaef` ajoute des contrôles des règles de mot de passe et de temporisation : 116 contrôles en mémoire ont réussi sur la branche de test (run #13 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53080755549). La couverture des lignes de BoutiqueApp était de 6,48 % et celle des branches de 6,78 % : elle reste faible. Le même commit a réussi sur `devops/ci-cd` (run #14 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53081021041), avec publication et recette sautées. La protection de `master` exige une pull request, le check `checks`, une branche à jour et les conversations résolues ; elle ne démontre pas la révocation des secrets historiques.
+
 ### Déploiement et rollback
 
 Après approbation manuelle du run de production au commit `93cb5d4`, le relais a signalé un succès. Une vérification ponctuelle a montré l'application et MongoDB à 1/1, la même image que la recette et une réponse HTTPS 200 avec le certificat public vérifié. Cela ne constitue pas un test de rollback en production.
