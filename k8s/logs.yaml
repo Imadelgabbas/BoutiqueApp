@@ -72,6 +72,10 @@ spec:
       containers:
         - name: loki
           image: grafana/loki:3.7.11
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
           args: ["-config.file=/config/loki.yaml"]
           resources:
             requests: {cpu: 50m, memory: 128Mi}
@@ -155,6 +159,10 @@ spec:
       containers:
         - name: alloy
           image: grafana/alloy:v1.23.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            seccompProfile: {type: RuntimeDefault}
           args: ["run","--disable-reporting","--storage.path=/tmp/alloy","/config/config.alloy"]
           resources:
             requests: {cpu: 30m, memory: 80Mi}
