@@ -65,7 +65,7 @@ module "node" {
   for_each       = local.nodes
   source         = "./modules/node"
   role           = each.key
-  relay_identity = azurerm_user_assigned_identity.actions["server"].id
+  relay_identity = azurerm_user_assigned_identity.actions[each.key].id
   private_ip     = each.value
   subnet_id      = azurerm_subnet.nodes.id
   group          = azurerm_resource_group.boutique

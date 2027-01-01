@@ -6,6 +6,9 @@ data "azurerm_storage_account" "relay" {
 locals {
   subjects = { probe = "devops/ci-cd", recette = "master" }
   access = {
+    agent_read    = ["agent", "recette", "Reader"]
+    agent_write   = ["agent", "agent-ack", "Contributor"]
+    recette_ack   = ["recette", "agent-ack", "Reader"]
     probe_write   = ["probe", "probe", "Contributor"]
     probe_read    = ["probe", "response", "Reader"]
     recette_write = ["recette", "recette", "Contributor"]
@@ -16,13 +19,13 @@ locals {
   }
 }
 resource "azurerm_storage_container" "relay" {
-  for_each              = toset(["probe", "recette", "response"])
+  for_each              = toset(["probe", "recette", "response", "agent-ack"])
   name                  = "boutique-${each.key}"
   storage_account_id    = data.azurerm_storage_account.relay.id
   container_access_type = "private"
 }
 resource "azurerm_user_assigned_identity" "actions" {
-  for_each            = toset(["probe", "recette", "server"])
+  for_each            = toset(["probe", "recette", "server", "agent"])
   name                = "boutique-actions-${each.key}"
   location            = azurerm_resource_group.boutique.location
   resource_group_name = azurerm_resource_group.boutique.name

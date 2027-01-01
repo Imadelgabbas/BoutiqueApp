@@ -28,8 +28,7 @@ def fetch(url, headers, data=None):
 def login(channel):
     if not channel:
         return fetch("http://169.254.169.254/metadata/identity/oauth2/token?"
-                     "api-version=2018-02-01&resource=https%3A%2F%2Fstorage.azure.com%2F"
-                     "&client_id=d717de89-ccd3-4f14-81f0-52498a091171", {"Metadata": "true"})["access_token"]
+                     "api-version=2018-02-01&resource=https%3A%2F%2Fstorage.azure.com%2F", {"Metadata": "true"})["access_token"]
     assertion = fetch(os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"] +
                       "&audience=api%3A%2F%2FAzureADTokenExchange",
                       {"Authorization": "Bearer " + os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})["value"]
