@@ -91,3 +91,7 @@ En recette, une image inexistante a provoqué l'échec du rollout. `ci/deploy.sh
 Restent notamment à démontrer la recréation complète de l'infrastructure sans intervention manuelle, le rollback en production et son délai, la notification externe par e-mail ou Slack et la disponibilité dans la durée. L'activation de `master` reste à préparer après vérification des protections et révocation des anciens secrets exposés. La faible couverture et les avertissements doivent aussi être améliorés.
 
 Après les essais, les deux VM ont été vérifiées désallouées, comme avant les tests. L'application est hors ligne jusqu'au redémarrage ; les disques et adresses peuvent encore être facturés.
+
+### Borne temporelle de l'essai recette
+
+Les horodatages locaux montrent que l'image initiale et 3 réplicas étaient vérifiés moins de 102 secondes après le lancement de l'essai. Cette borne inclut l'échec injecté et la vérification ; elle ne mesure pas le seul rollback. Cette observation isolée en recette ne prouve pas le délai en production.
