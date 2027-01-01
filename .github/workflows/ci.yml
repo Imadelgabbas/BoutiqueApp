@@ -40,6 +40,8 @@ jobs:
         run: python3 ci/test_cache.py
       - name: Compiler, analyser et tester avec couverture
         run: bash ci/test.sh
+      - name: Analyse statique de sécurité Semgrep
+        run: bash ci/sast.sh
       - name: Vérifier les dépendances et la configuration
         run: |
           trivy fs --scanners vuln,misconfig --severity CRITICAL --exit-code 1 .
