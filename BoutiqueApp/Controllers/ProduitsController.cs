@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using BoutiqueApp.Data;
@@ -36,51 +37,62 @@ namespace BoutiqueApp.Controllers
         }
 
         // GET: Produits
-        public async Task<IActionResult> Index(string? categorie, string? search)
+        public async Task<IActionResult> Index(string? categorie, string? search, string? pointure = null, string? sousCategorie = null)
         {
             try
             {
-                List<Produit> produits;
+                var (mainCategories, subcategories) = await LoadCatalogNavigationAsync();
+                categorie = categorie?.Trim();
+                List<Produit>? categoryProducts = null;
 
+                if (!string.IsNullOrEmpty(categorie))
+                {
+                    var mainCategory = mainCategories.Find(item =>
+                        string.Equals(item.Nom, categorie, StringComparison.OrdinalIgnoreCase));
+                    categorie = mainCategory?.Nom
+                        ?? subcategories.Values.SelectMany(items => items).FirstOrDefault(item =>
+                            string.Equals(item.Nom, categorie, StringComparison.OrdinalIgnoreCase))?.Nom
+                        ?? categorie;
+                    ViewBag.Categorie = categorie;
+
+                    categoryProducts = await _produitService.GetByCategorieAsync(categorie);
+                    if (mainCategory is null && categoryProducts.Count == 0)
+                    {
+                        categoryProducts = await _produitService.GetBySousCategorieAsync(categorie);
+                    }
+
+                    var selectedSubcategory = sousCategorie?.Trim();
+                    if (!string.IsNullOrEmpty(selectedSubcategory))
+                    {
+                        categoryProducts = categoryProducts.Where(product => string.Equals(
+                            product.SousCategorie?.Trim(), selectedSubcategory, StringComparison.OrdinalIgnoreCase)).ToList();
+                        ViewBag.SousCategorie = selectedSubcategory;
+                    }
+                }
+
+                List<Produit> produits;
                 if (!string.IsNullOrEmpty(search))
                 {
                     produits = await _produitService.SearchAsync(search);
                     ViewBag.Search = search;
-                }
-                else if (!string.IsNullOrEmpty(categorie))
-                {
-                    // Check if filtering by main category or subcategory
-                    produits = await _produitService.GetByCategorieAsync(categorie);
-                    
-                    // If no products found, try filtering by subcategory
-                    if (!produits.Any())
+                    if (categoryProducts is not null)
                     {
-                        produits = await _produitService.GetBySousCategorieAsync(categorie);
+                        var categoryProductIds = categoryProducts.Select(product => product.Id).ToHashSet();
+                        produits = produits.Where(product => categoryProductIds.Contains(product.Id)).ToList();
                     }
-                    
-                    ViewBag.Categorie = categorie;
                 }
                 else
                 {
-                    produits = await _produitService.GetAllAsync();
+                    produits = categoryProducts ?? await _produitService.GetAllAsync();
                 }
 
-                produits = produits.Where(p => p.Actif).ToList();
-                
-                // Load categories for filter
-                var mainCategories = await _categorieService.GetMainCategoriesAsync();
-                ViewBag.MainCategories = mainCategories;
-                
-                // Load subcategories for each main category
-                var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
-                foreach (var mainCat in mainCategories)
+                produits = produits.Where(product => product.Actif).ToList();
+                if (categoryProducts is not null)
                 {
-                    var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
-                    categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
+                    produits = ApplyShoeSizeFilter(produits, pointure);
                 }
-                ViewBag.CategorySubcategories = categorySubcategoriesMap;
+
                 await PopulateWishlistStateAsync();
-                
                 return View(produits);
             }
             catch (Exception ex)
@@ -93,7 +105,7 @@ namespace BoutiqueApp.Controllers
                     MaskConnectionString(_mongoSettings.ConnectionString),
                     _mongoSettings.DatabaseName);
 
-                TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez rÃ©essayer plus tard.";
+                TempData["Error"] = "Le catalogue est temporairement indisponible. Veuillez réessayer plus tard.";
                 ViewBag.Categorie = categorie;
                 ViewBag.Search = search;
                 ViewBag.MainCategories = new List<Categorie>();
@@ -102,6 +114,61 @@ namespace BoutiqueApp.Controllers
 
                 return View(new List<Produit>());
             }
+        }
+
+        private async Task<(List<Categorie> Main, Dictionary<string, List<Categorie>> Subcategories)> LoadCatalogNavigationAsync()
+        {
+            var mainCategories = await _categorieService.GetMainCategoriesAsync();
+            var subcategories = new Dictionary<string, List<Categorie>>();
+            foreach (var category in mainCategories)
+            {
+                var categoryId = category.Id ?? string.Empty;
+                subcategories[categoryId] = await _categorieService.GetSubCategoriesAsync(categoryId);
+            }
+
+            ViewBag.MainCategories = mainCategories;
+            ViewBag.CategorySubcategories = subcategories;
+            return (mainCategories, subcategories);
+        }
+
+        private List<Produit> ApplyShoeSizeFilter(List<Produit> products, string? pointure)
+        {
+            var productsWithShoeSizes = products.Select(product => new
+            {
+                Product = product,
+                Sizes = product.GetEffectiveVariants()
+                    .Where(variant => variant.Quantite > 0)
+                    .Select(variant => ParseShoeSize(variant.Taille))
+                    .OfType<decimal>()
+                    .ToHashSet()
+            }).ToList();
+
+            ViewBag.ShoeSizes = productsWithShoeSizes.SelectMany(item => item.Sizes)
+                .Distinct()
+                .Order()
+                .ToArray();
+
+            var selectedLabel = pointure?.Trim();
+            if (string.IsNullOrEmpty(selectedLabel))
+            {
+                return products;
+            }
+
+            var size = ParseShoeSize(selectedLabel);
+            ViewBag.Pointure = size?.ToString("G29", CultureInfo.InvariantCulture) ?? selectedLabel;
+            return productsWithShoeSizes
+                .Where(item => size.HasValue && item.Sizes.Contains(size.Value))
+                .Select(item => item.Product)
+                .ToList();
+        }
+
+        private static decimal? ParseShoeSize(string value)
+        {
+            return decimal.TryParse(
+                value.Replace(',', '.'),
+                NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture,
+                out var size) && size > 0 ? size : null;
         }
 
         // GET: Produits/Details/5
@@ -122,18 +189,7 @@ namespace BoutiqueApp.Controllers
             {
                 var produits = await _produitService.GetPromotionsAsync();
                 
-                // Load categories for filter
-                var mainCategories = await _categorieService.GetMainCategoriesAsync();
-                ViewBag.MainCategories = mainCategories;
-                
-                // Load subcategories for each main category
-                var categorySubcategoriesMap = new Dictionary<string, List<Categorie>>();
-                foreach (var mainCat in mainCategories)
-                {
-                    var subs = await _categorieService.GetSubCategoriesAsync(mainCat.Id ?? "");
-                    categorySubcategoriesMap[mainCat.Id ?? ""] = subs;
-                }
-                ViewBag.CategorySubcategories = categorySubcategoriesMap;
+                await LoadCatalogNavigationAsync();
                 await PopulateWishlistStateAsync();
                 
                 return View("Index", produits);
@@ -146,7 +202,7 @@ namespace BoutiqueApp.Controllers
                     MaskConnectionString(_mongoSettings.ConnectionString),
                     _mongoSettings.DatabaseName);
 
-                TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez rÃ©essayer plus tard.";
+                TempData["Error"] = "Les promotions sont temporairement indisponibles. Veuillez réessayer plus tard.";
                 ViewBag.MainCategories = new List<Categorie>();
                 ViewBag.CategorySubcategories = new Dictionary<string, List<Categorie>>();
 
@@ -322,13 +378,13 @@ namespace BoutiqueApp.Controllers
                     UserId = HttpContext.Session.GetString("UserId"),
                     UserName = HttpContext.Session.GetString("UserEmail"),
                     Action = "Suppression produit",
-                    Description = $"Produit supprimÃ©: {produit.Nom}",
+                    Description = $"Produit supprimé: {produit.Nom}",
                     Entite = "Produit",
                     EntiteId = id
                 });
             }
 
-            TempData["Success"] = "Produit supprimÃ© avec succÃ¨s!";
+            TempData["Success"] = "Produit supprimé avec succès !";
             return RedirectToAction("Manage");
         }
 

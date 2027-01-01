@@ -1,0 +1,32 @@
+@model BoutiqueApp.Models.Commande
+@using BoutiqueApp.Utilities
+@{ var admin = RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole")); }
+<section class="mc-ui-card mc-delivery-tracking my-3">
+    <h3 class="h5">Paiement à la livraison</h3>
+    <p>@(admin ? DeliveryWorkflow.PaymentLabel(Model) : DeliveryWorkflow.IsCollectionClosedWithoutPayment(Model) ? "Aucun encaissement requis." : DeliveryWorkflow.HasRecordedPayment(Model) ? "Paiement enregistré" : "Votre commande sera réglée à la réception.")</p>
+    @if(admin)
+    {
+        <a asp-controller="Paiement" asp-action="PendingSurPlace">Suivre les encaissements et les remises de fonds</a>
+        @if((Model.RetourStockRequis || Model.RetourStockEnCours) && !Model.RetourStockConfirme && (Model.Statut is "Annulee" or "EchecLivraison"))
+        {
+            <form asp-controller="Paiement" asp-action="ConfirmReturn" method="post" class="mt-3">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <label><input type="checkbox" name="articlesRecus" value="true" required /> Tous les articles sont revenus et peuvent être remis en vente.</label>
+                <button type="submit" class="btn btn-outline-primary mt-2">@(Model.RetourStockEnCours ? "Reprendre la remise en stock" : "Confirmer le retour physique")</button>
+            </form>
+        }
+        @if(Model.RetourStockConfirme){<p>Retour physique confirmé. Le stock a été remis à disposition.</p>}
+        <h4 class="h6 mt-3">Historique du suivi</h4><ul class="mc-delivery-history" tabindex="0" aria-label="Historique du suivi de la commande">
+        @foreach(var e in Model.HistoriqueLivraison.OrderByDescending(e => e.DateUtc))
+        {
+            var label = e.Action switch { "collect" => "Encaissement", "remit" => "Fonds reçus", "deliver" => "Livraison confirmée", "start" => "Départ en livraison", "fail" => "Échec de livraison", "cancel" => "Annulation", "return" => "Retour physique confirmé", "returned" => "Remise en stock terminée", "prepare" => "Préparation", _ => e.Action };
+            var actorRole = string.IsNullOrWhiteSpace(e.ActorRole) ? "rôle non enregistré" : e.ActorRole;
+            <li>
+                @e.DateUtc.ToString("dd/MM/yyyy HH:mm") UTC — @label — @e.ActorName (@actorRole)
+                @if (e.IsExceptional) { <strong>— Opération exceptionnelle</strong> }
+                @if (!string.IsNullOrWhiteSpace(e.Note)) { <span>— @e.Note</span> }
+            </li>
+        }
+        </ul>
+    }
+</section>

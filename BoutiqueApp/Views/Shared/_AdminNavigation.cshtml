@@ -1,0 +1,34 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant();
+    var action = ViewContext.RouteData.Values["action"]?.ToString()?.ToLowerInvariant();
+    var queue = Context.Request.Query["queue"].ToString();
+    var deliveryQueue = controller == "admin" && action == "index" && (queue is "assign" or "incidents" or "returns");
+    var groups = new[]
+    {
+        new { Label = "Opérations", Links = new (string Url, string Label, string Icon, bool Active)[] {
+            ("/Admin", "Vue d’ensemble", "bi-grid-1x2", controller == "admin" && action == "index" && !deliveryQueue),
+            ("/Commandes/All", "Commandes", "bi-box-seam", controller == "commandes"),
+            ("/Admin?queue=assign#admin-orders", "Livraisons", "bi-truck", deliveryQueue),
+            ("/Paiement/All", "Encaissements et fonds", "bi-wallet2", controller == "paiement") } },
+        new { Label = "Catalogue", Links = new (string Url, string Label, string Icon, bool Active)[] {
+            ("/Produits/Manage", "Produits", "bi-tags", controller == "produits" || controller == "admin" && (action is "addproduct" or "editproduct" or "deleteproduct" or "listproducts")),
+            ("/Categories", "Catégories", "bi-collection", controller == "categories") } },
+        new { Label = "Relation client", Links = new (string Url, string Label, string Icon, bool Active)[] {
+            ("/SupportTicket", "Support", "bi-life-preserver", controller == "supportticket"),
+            ("/Admin/ContactMessages", "Messages", "bi-envelope", controller == "admin" && action == "contactmessages") } },
+        new { Label = "Administration", Links = new (string Url, string Label, string Icon, bool Active)[] {
+            ("/Users", "Utilisateurs", "bi-people", controller == "users"),
+            ("/Admin/DeliverySettings", "Frais de livraison", "bi-sliders", controller == "admin" && action == "deliverysettings"),
+            ("/Hero", "Vitrine", "bi-window", controller == "hero"),
+            ("/Log", "Journal d’activité", "bi-clock-history", controller == "log") } }
+    };
+}
+<nav class="mc-admin-navigation" aria-label="Navigation de gestion">
+    @foreach (var group in groups)
+    {
+        <div class="mc-admin-nav-group"><p>@group.Label</p>
+            @foreach (var link in group.Links)
+            { <a href="@link.Url" aria-current="@(link.Active ? "page" : null)"><i class="bi @link.Icon" aria-hidden="true"></i><span>@link.Label</span></a> }
+        </div>
+    }
+</nav>

@@ -138,13 +138,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = userId,
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "CrÃ©ation ticket support",
-                Description = $"Ticket crÃ©Ã©: {ticket.Sujet}",
+                Action = "Création ticket support",
+                Description = $"Ticket créé: {ticket.Sujet}",
                 Entite = "SupportTicket",
                 EntiteId = ticket.Id
             });
 
-            TempData["Success"] = "Ticket crÃ©Ã© avec succÃ¨s!";
+            TempData["Success"] = "Ticket créé avec succès !";
             return RedirectToAction("Index");
         }
 
@@ -187,13 +187,13 @@ namespace BoutiqueApp.Controllers
             {
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
-                Action = "RÃ©ponse ticket support",
-                Description = $"RÃ©ponse au ticket: {ticket.Sujet}",
+                Action = "Réponse ticket support",
+                Description = $"Réponse au ticket: {ticket.Sujet}",
                 Entite = "SupportTicket",
                 EntiteId = id
             });
 
-            TempData["Success"] = "RÃ©ponse envoyÃ©e!";
+            TempData["Success"] = "Réponse envoyée !";
             return RedirectToAction("Index");
         }
 
@@ -214,12 +214,12 @@ namespace BoutiqueApp.Controllers
                 UserId = HttpContext.Session.GetString("UserId"),
                 UserName = HttpContext.Session.GetString("UserEmail"),
                 Action = "Fermeture ticket support",
-                Description = $"Ticket fermÃ©: {id}",
+                Description = $"Ticket fermé: {id}",
                 Entite = "SupportTicket",
                 EntiteId = id
             });
 
-            TempData["Success"] = "Ticket fermÃ©!";
+            TempData["Success"] = "Ticket fermé !";
             return RedirectToAction("Index");
         }
     }

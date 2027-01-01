@@ -1,0 +1,74 @@
+@model List<BoutiqueApp.Models.Commande>
+@using BoutiqueApp.Utilities
+@{
+    ViewData["Title"] = "Paiement à la livraison";
+    bool admin = ViewBag.IsAdmin == true;
+    var collected = Model.Where(c => c.DateEncaissement != null).ToList();
+    var focus = admin ? Context.Request.Query["focus"].ToString() : "";
+    var displayed = Model.Where(c => focus switch {
+        "funds" => c.DateEncaissement != null && c.DateRemiseFonds == null,
+        "collect" => c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c),
+        "legacy" => DeliveryWorkflow.HasRecordedPayment(c) && c.DateEncaissement == null,
+        _ => true
+    }).ToList();
+    var requestedReturn = Context.Request.Query["returnUrl"].ToString();
+    var backToDashboard = admin && Url.IsLocalUrl(requestedReturn)
+        && string.Equals(requestedReturn.Split('?', '#')[0].TrimEnd('/'), "/Admin", StringComparison.OrdinalIgnoreCase);
+    var fundsContext = Context.Request.Path + Context.Request.QueryString.ToString();
+    var focusLabel = focus switch { "funds" => "Fonds à réceptionner", "collect" => "Livrées sans paiement enregistré", "legacy" => "Anciens paiements à rapprocher", _ => "Toutes les commandes" };
+}
+<style>
+    .cod-page { color: var(--mc-ui-ink); }
+    .cod-page .card { background: var(--mc-ui-surface); color: var(--mc-ui-ink); border-color: var(--mc-ui-line); }
+    .cod-page .table { --bs-table-bg: var(--mc-ui-surface); --bs-table-color: var(--mc-ui-ink); --bs-table-border-color: var(--mc-ui-line); }
+    .cod-page a { color: var(--mc-ui-ink); }
+</style>
+<div class="container py-4 cod-page">
+    @if (backToDashboard) { <a class="mc-admin-text-link" href="@requestedReturn">← Retour au dashboard</a> }
+    <h1>Paiement à la livraison</h1>
+    <p>Le client règle sa commande à la réception. La livraison et l’encaissement sont confirmés séparément.</p>
+    @if (TempData["Success"] is string success) { <div class="alert alert-success">@success</div> }
+    @if (TempData["Error"] is string error) { <div class="alert alert-danger">@error</div> }
+    @if (admin)
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="card card-body"><span>Encaissé chez les clients</span><strong>@collected.Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+            <div class="col-md-4"><div class="card card-body"><span>Fonds à remettre</span><strong>@collected.Where(c => c.DateRemiseFonds == null).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+            <div class="col-md-4"><div class="card card-body"><span>Reçu par l’administrateur</span><strong>@collected.Where(c => c.DateRemiseFonds != null).Sum(c => c.MontantEncaisse).ToString("N2") DH</strong></div></div>
+        </div>
+        <p>Les anciens paiements sans détail d’encaissement restent à rapprocher et sont exclus de ces trois totaux.</p>
+    }
+    @if (admin) { <p class="mc-admin-filter-note">@focusLabel · @displayed.Count commande(s)
+        @if (focus is "funds" or "collect" or "legacy") { <a href="/Paiement/All?returnUrl=@Uri.EscapeDataString(backToDashboard ? requestedReturn : "/Admin")">Afficher tout</a> }
+    </p> }
+    <div class="table-responsive mc-funds-table-wrap"><table class="table align-middle mc-funds-table">
+        <thead><tr><th>Commande</th><th>Montant</th><th>Livraison</th><th>Paiement</th>@if(admin){<th>Collecté par</th><th>Action</th>}</tr></thead>
+        <tbody>
+        @foreach (var c in displayed)
+        {
+            <tr id="fund-order-@c.Id">
+                <td data-label="Commande"><a asp-controller="Commandes" asp-action="Details" asp-route-id="@c.Id" asp-route-returnUrl="@(admin ? fundsContext : null)">@c.NumeroCommande</a></td>
+                <td data-label="Montant">@c.Total.ToString("N2") DH</td><td data-label="Livraison">@c.Statut</td>
+                <td data-label="Paiement">@(admin ? DeliveryWorkflow.PaymentLabel(c) : DeliveryWorkflow.HasRecordedPayment(c) ? "Paiement enregistré" : "À régler à la livraison")</td>
+                @if(admin)
+                {
+                    <td data-label="Collecté par">@(string.IsNullOrWhiteSpace(c.EncaisseParNom) ? "Non renseigné" : c.EncaisseParNom)</td><td data-label="Action">
+                    @if(c.Statut == "Livree" && !DeliveryWorkflow.HasRecordedPayment(c))
+                    {
+                        <form asp-action="Collect" method="post"><input type="hidden" name="id" value="@c.Id" />
+                            <input class="form-control form-control-sm mb-2" name="motif" maxlength="1000" required placeholder="Motif de l’encaissement exceptionnel" />
+                            <button class="btn btn-outline-primary" type="submit">Enregistrer l’encaissement exceptionnel</button></form>
+                    }
+                    @if(c.DateEncaissement != null && c.DateRemiseFonds == null)
+                    {
+                        <form asp-action="Remit" method="post"><input type="hidden" name="id" value="@c.Id" />
+                            <button class="btn btn-success" type="submit">J’ai reçu les @c.MontantEncaisse.ToString("N2") DH</button></form>
+                    }
+                    </td>
+                }
+            </tr>
+        }
+        @if(displayed.Count == 0){<tr><td colspan="6">Aucune commande à afficher.</td></tr>}
+        </tbody>
+    </table></div>
+</div>

@@ -1,0 +1,148 @@
+name: BoutiqueApp CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Installer les outils de contrôle
+        run: bash ci/tools.sh
+      - name: Chercher les secrets dans les fichiers et les nouveaux commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          gitleaks dir --redact --no-banner .
+          if [[ "$BASE" =~ ^0+$ ]]; then
+            BASE=$(git merge-base HEAD origin/master)
+          fi
+          git rev-parse --verify "$BASE^{commit}" >/dev/null
+          gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner .
+      - name: Tester la livraison et le retour arrière sans accès Azure
+        run: bash ci/test-deploy.sh
+      - name: Simuler la première livraison en production
+        run: bash ci/test-promotion.sh
+      - name: Vérifier les contrôles des images privées
+        run: python3 ci/test_cache.py
+      - name: Compiler, analyser et tester avec couverture
+        run: bash ci/test.sh
+      - name: Vérifier les dépendances et la configuration
+        run: |
+          trivy fs --scanners vuln,misconfig --severity CRITICAL --exit-code 1 .
+          kubectl set image --local -f k8s/deployment.yaml boutiqueapp=example.invalid/check:ci -o yaml >/dev/null
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rapports
+          path: reports/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Tester le site et MongoDB dans un réseau isolé
+        run: bash ci/smoke.sh
+      - name: Analyser l’image et ses paquets .NET
+        run: trivy image --scanners vuln,secret --severity CRITICAL --exit-code 1 boutique-ci:tested
+
+  publish:
+    needs: checks
+    if: github.repository == 'Imadelgabbas/BoutiqueApp' && github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      packages: write
+      contents: read
+    outputs:
+      image: ${{ steps.version.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - run: bash ci/tools.sh
+      - name: Construire et tester le candidat sans artefact Docker public
+        run: bash ci/smoke.sh
+      - name: Contrôler le candidat
+        run: trivy image --scanners vuln,secret --severity CRITICAL --exit-code 1 boutique-ci:tested
+      - name: Créer et publier la version OCI privée
+        id: version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$repo:sha-$GITHUB_SHA"
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          dir="$RUNNER_TEMP/oci"
+          skopeo copy docker-daemon:boutique-ci:tested "oci:$dir:boutiqueapp"
+          digest=$(jq -er '.manifests[0].digest' "$dir/index.json")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          auth="$RUNNER_TEMP/registry.json"
+          trap 'rm -f "$auth"' EXIT
+          echo "$GH_TOKEN" | skopeo login --authfile "$auth" ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          skopeo copy --authfile "$auth" --preserve-digests --digestfile "$RUNNER_TEMP/digest" "oci:$dir:boutiqueapp" "docker://$tag"
+          test "$(cat "$RUNNER_TEMP/digest")" = "$digest"
+          echo "image=$repo@$digest" >> "$GITHUB_OUTPUT"
+          echo "Version recette $repo@$digest" >> "$GITHUB_STEP_SUMMARY"
+
+  recette:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.RECETTE_ENABLED != 'false'
+    runs-on: ubuntu-24.04
+    concurrency: boutique-recette
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Relire le digest privé dans GHCR et attendre les deux nœuds
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends skopeo
+          fi
+          auth="$RUNNER_TEMP/registry.json"
+          trap 'rm -f "$auth"' EXIT
+          echo "$GH_TOKEN" | skopeo login --authfile "$auth" ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          dir="$RUNNER_TEMP/verified"
+          skopeo copy --authfile "$auth" --preserve-digests "docker://$IMAGE" "oci:$dir:boutiqueapp"
+          test "$(jq -er '.manifests[0].digest' "$dir/index.json")" = "${IMAGE##*@}"
+          tar -C "$dir" -cf "$RUNNER_TEMP/image.tar" index.json oci-layout blobs
+          python3 ci/cache.py stage "$RUNNER_TEMP/image.tar"
+      - name: Déployer et contrôler la recette
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}
+        run: |
+          python3 -I ci/relay.py recette
+          printf '%s\n' "$IMAGE" > recette.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: recette-${{ github.run_attempt }}
+          path: recette.txt
+          retention-days: 30

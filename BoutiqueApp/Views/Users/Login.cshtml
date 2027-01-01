@@ -4,18 +4,18 @@
 
 <style>
     .auth-page {
-        --auth-bg: #0c0a09;
-        --auth-bg-soft: #171211;
-        --auth-bg-panel: rgba(20, 16, 15, 0.82);
-        --auth-bg-panel-strong: rgba(16, 13, 12, 0.94);
-        --auth-cognac: #c17767;
-        --auth-tan: #eab676;
-        --auth-cream: #fefae0;
-        --auth-border: rgba(234, 182, 118, 0.15);
-        --auth-border-strong: rgba(234, 182, 118, 0.24);
-        --auth-text-soft: rgba(254, 250, 224, 0.66);
-        --auth-shadow: 0 28px 60px rgba(0, 0, 0, 0.28);
-        --auth-shadow-soft: 0 18px 36px rgba(0, 0, 0, 0.18);
+        --auth-bg: var(--mc-ui-page);
+        --auth-bg-soft: var(--mc-ui-surface-soft);
+        --auth-bg-panel: var(--mc-ui-surface);
+        --auth-bg-panel-strong: var(--mc-ui-surface);
+        --auth-cognac: var(--mc-ui-caramel);
+        --auth-tan: var(--mc-ui-caramel);
+        --auth-cream: var(--mc-ui-ink);
+        --auth-border: var(--mc-ui-line);
+        --auth-border-strong: var(--mc-ui-line);
+        --auth-text-soft: var(--mc-ui-muted);
+        --auth-shadow: var(--mc-ui-shadow-sm);
+        --auth-shadow-soft: var(--mc-ui-shadow-sm);
         position: relative;
         overflow: hidden;
         color: var(--auth-cream);
@@ -37,7 +37,7 @@
         left: clamp(-5rem, -2vw, -1rem);
         width: 16rem;
         height: 16rem;
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.22), transparent 72%);
+        background: none;
     }
 
     .auth-page::after {
@@ -45,7 +45,7 @@
         bottom: 0;
         width: 18rem;
         height: 18rem;
-        background: radial-gradient(circle, rgba(234, 182, 118, 0.14), transparent 72%);
+        background: none;
     }
 
     .auth-shell {
@@ -66,7 +66,7 @@
         position: relative;
         overflow: hidden;
         border: 1px solid var(--auth-border);
-        border-radius: 30px;
+        border-radius: var(--mc-ui-radius);
         box-shadow: var(--auth-shadow);
     }
 
@@ -76,10 +76,7 @@
         justify-content: space-between;
         min-height: 100%;
         padding: clamp(1.5rem, 3vw, 2.2rem);
-        background:
-            linear-gradient(145deg, rgba(193, 119, 103, 0.16), transparent 42%),
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
-            linear-gradient(180deg, rgba(22, 17, 16, 0.96) 0%, rgba(10, 8, 8, 0.98) 100%);
+        background: var(--mc-ui-surface);
     }
 
     .auth-story::after,
@@ -91,9 +88,7 @@
     }
 
     .auth-story::after {
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 26%),
-            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.14), transparent 26%);
+        background: none;
     }
 
     .auth-brand-badge {
@@ -102,9 +97,9 @@
         gap: 0.65rem;
         width: fit-content;
         padding: 0.52rem 0.84rem;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: rgba(254, 250, 224, 0.06);
+        background: var(--mc-ui-surface);
         color: var(--auth-tan);
         font-size: 0.74rem;
         font-weight: 800;
@@ -135,7 +130,7 @@
     .auth-story-text {
         max-width: 30rem;
         margin: 0.9rem 0 0;
-        color: rgba(254, 250, 224, 0.76);
+        color: var(--mc-ui-ink);
         font-size: 0.98rem;
         line-height: 1.72;
     }
@@ -151,9 +146,9 @@
         align-items: flex-start;
         gap: 0.72rem;
         padding: 0.82rem 0.9rem;
-        border: 1px solid rgba(234, 182, 118, 0.1);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(254, 250, 224, 0.04);
+        background: var(--mc-ui-surface);
     }
 
     .auth-story-point i {
@@ -163,7 +158,7 @@
         width: 2rem;
         height: 2rem;
         border-radius: 14px;
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.24), rgba(193, 119, 103, 0.2));
+        background: var(--mc-ui-surface);
         color: var(--auth-tan);
         flex: 0 0 auto;
     }
@@ -187,22 +182,19 @@
         z-index: 1;
         margin-top: 1.4rem;
         padding-top: 1rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.1);
-        color: rgba(254, 250, 224, 0.58);
+        border-top: 1px solid var(--mc-ui-line);
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
         letter-spacing: 0.05em;
     }
 
     .auth-card {
-        background:
-            linear-gradient(180deg, rgba(22, 17, 16, 0.92) 0%, rgba(10, 8, 8, 0.97) 100%);
-        backdrop-filter: blur(18px);
+        background: var(--mc-ui-surface);
+        backdrop-filter: none;
     }
 
     .auth-card::before {
-        background:
-            radial-gradient(circle at top left, rgba(193, 119, 103, 0.12), transparent 30%),
-            linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%);
+        background: none;
     }
 
     .auth-card-inner {
@@ -225,10 +217,10 @@
         width: 2.35rem;
         height: 2.35rem;
         border-radius: 14px;
-        border: 1px solid rgba(234, 182, 118, 0.18);
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.24), rgba(234, 182, 118, 0.18));
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--auth-tan);
-        box-shadow: 0 12px 22px rgba(0, 0, 0, 0.18);
+        box-shadow: var(--mc-ui-shadow-sm);
         flex: 0 0 auto;
     }
 
@@ -250,8 +242,8 @@
         gap: 0.5rem;
         padding: 0.42rem 0.72rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(254, 250, 224, 0.04);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--auth-tan);
         font-size: 0.74rem;
         font-weight: 800;
@@ -280,7 +272,7 @@
         padding: 0.96rem 1rem;
         border: 1px solid transparent;
         border-radius: 18px;
-        background: rgba(254, 250, 224, 0.04);
+        background: var(--mc-ui-surface);
         box-shadow: var(--auth-shadow-soft);
     }
 
@@ -290,15 +282,15 @@
     }
 
     .auth-alert-success {
-        border-color: rgba(111, 179, 141, 0.26);
-        background: linear-gradient(135deg, rgba(39, 69, 54, 0.62), rgba(18, 14, 13, 0.92));
-        color: #d8f1df;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-success);
     }
 
     .auth-alert-danger {
-        border-color: rgba(193, 119, 103, 0.3);
-        background: linear-gradient(135deg, rgba(87, 35, 31, 0.6), rgba(18, 14, 13, 0.92));
-        color: #f6d8d1;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-danger);
     }
 
     .auth-form {
@@ -333,7 +325,7 @@
         align-items: center;
         justify-content: center;
         width: 1.1rem;
-        color: rgba(234, 182, 118, 0.78);
+        color: var(--mc-ui-ink);
         pointer-events: none;
     }
 
@@ -342,7 +334,7 @@
         padding: 0.86rem 1rem 0.86rem 2.8rem;
         border: 1px solid var(--auth-border);
         border-radius: 18px;
-        background: rgba(254, 250, 224, 0.04);
+        background: var(--mc-ui-surface);
         color: var(--auth-cream);
         font-size: 0.95rem;
         box-shadow: none;
@@ -350,21 +342,21 @@
     }
 
     .auth-input::placeholder {
-        color: rgba(254, 250, 224, 0.32);
+        color: var(--mc-ui-muted);
     }
 
     .auth-input:focus {
         border-color: var(--auth-border-strong);
-        background: rgba(254, 250, 224, 0.06);
+        background: var(--mc-ui-surface-soft);
         color: var(--auth-cream);
-        box-shadow: 0 0 0 0.18rem rgba(234, 182, 118, 0.14);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .auth-input:-webkit-autofill,
     .auth-input:-webkit-autofill:hover,
     .auth-input:-webkit-autofill:focus {
         -webkit-text-fill-color: var(--auth-cream);
-        box-shadow: 0 0 0 1000px rgba(24, 19, 18, 0.96) inset;
+        box-shadow: var(--mc-ui-focus);
         transition: background-color 9999s ease-out 0s;
     }
 
@@ -391,33 +383,29 @@
         width: 100%;
         min-height: 3.25rem;
         margin-top: 0.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.2);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        color: #201613;
+        background: var(--mc-ui-action);
+        color: var(--mc-ui-on-action);
         font-size: 0.84rem;
         font-weight: 800;
         letter-spacing: 0.14em;
         text-transform: uppercase;
-        box-shadow:
-            inset 0 1px 0 rgba(254, 250, 224, 0.28),
-            0 18px 34px rgba(193, 119, 103, 0.24);
+        box-shadow: var(--mc-ui-shadow-sm);
         transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
     }
 
     .auth-submit:hover,
     .auth-submit:focus {
-        color: #201613;
-        transform: translateY(-1px);
+        color: var(--mc-ui-on-action);
+        transform: none;
         filter: saturate(1.02);
-        box-shadow:
-            inset 0 1px 0 rgba(254, 250, 224, 0.34),
-            0 22px 36px rgba(193, 119, 103, 0.28);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .auth-footer {
         margin-top: 1rem;
-        color: rgba(254, 250, 224, 0.58);
+        color: var(--mc-ui-ink);
         text-align: center;
         font-size: 0.92rem;
     }
@@ -568,7 +556,7 @@
                         Connexion
                     </span>
                     <h1>Bienvenue</h1>
-                    <p class="auth-card-subtitle">Accedez a votre compte Maison Cuir avec une interface premium, plus lisible et mieux alignee sur le reste du site.</p>
+                    <p class="auth-card-subtitle">Retrouvez vos commandes, vos favoris et le suivi de vos livraisons.</p>
 
                     @if (TempData["Success"] != null)
                     {
@@ -614,9 +602,12 @@
 
                         <div class="auth-field">
                             <label class="auth-label">Mot de passe</label>
-                            <div class="auth-input-wrap">
+                            <div class="auth-input-wrap mc-password-field">
                                 <span class="auth-input-icon"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password" class="form-control auth-input" autocomplete="current-password" placeholder="Votre mot de passe" required />
+                                <input id="LoginPassword" type="password" name="password" class="form-control auth-input mc-password-input" autocomplete="current-password" placeholder="Votre mot de passe" required />
+                                <button type="button" class="mc-password-toggle" data-password-visibility-toggle aria-controls="LoginPassword" aria-label="Afficher le mot de passe" aria-pressed="false">
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
+                                </button>
                             </div>
                         </div>
 

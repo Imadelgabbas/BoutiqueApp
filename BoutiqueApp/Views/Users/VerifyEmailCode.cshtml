@@ -16,13 +16,10 @@
 
 <style>
     .verify-email-page {
-        min-height: 100vh;
+        min-height: 0;
         padding: 2.25rem 1rem 3rem;
-        background:
-            radial-gradient(circle at top, rgba(139, 69, 19, 0.14), transparent 28%),
-            radial-gradient(circle at 85% 15%, rgba(92, 45, 14, 0.18), transparent 25%),
-            linear-gradient(180deg, #1a1a1a 0%, #151312 100%);
-        color: #1a1a1a;
+        background: var(--mc-ui-page);
+        color: var(--mc-ui-ink);
     }
 
     .verify-email-shell {
@@ -35,8 +32,8 @@
         margin: 0 auto;
         padding: 40px;
         border-radius: 16px;
-        background: #faf8f5;
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .verify-email-header {
@@ -54,15 +51,15 @@
         align-items: center;
         justify-content: center;
         border-radius: 50%;
-        background: linear-gradient(135deg, #8B4513, #5c2d0e);
-        color: #ffffff;
-        box-shadow: 0 14px 28px rgba(92, 45, 14, 0.24);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
         font-size: 1.55rem;
     }
 
     .verify-email-header h1 {
         margin: 0;
-        color: #1a1a1a;
+        color: var(--mc-ui-ink);
         font-size: 24px;
         font-weight: 700;
         line-height: 1.15;
@@ -71,7 +68,7 @@
 
     .verify-email-header p {
         margin: 0;
-        color: #6c645d;
+        color: var(--mc-ui-ink);
         font-size: 14px;
         line-height: 1.65;
         max-width: 380px;
@@ -94,23 +91,23 @@
     }
 
     .verify-inline-banner-success {
-        background: rgba(39, 174, 96, 0.1);
-        border-left: 3px solid #27ae60;
-        color: #246b40;
+        background: var(--mc-ui-success-soft);
+        border-left: 3px solid var(--mc-ui-line);
+        color: var(--mc-ui-success);
     }
 
     .verify-inline-banner-error {
-        background: rgba(192, 57, 43, 0.08);
-        border-left: 3px solid #c0392b;
-        color: #8f2c23;
+        background: var(--mc-ui-danger-soft);
+        border-left: 3px solid var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     .verify-info-card {
         margin-bottom: 1.15rem;
         padding: 14px 18px;
         border-radius: 10px;
-        background: rgba(139, 69, 19, 0.06);
-        border: 1px solid rgba(139, 69, 19, 0.15);
+        background: var(--mc-ui-info-soft);
+        border: 1px solid var(--mc-ui-line);
     }
 
     .verify-info-row {
@@ -127,12 +124,12 @@
     }
 
     .verify-info-label {
-        color: #8B4513;
+        color: var(--mc-ui-info);
         font-weight: 700;
     }
 
     .verify-info-value {
-        color: #1a1a1a;
+        color: var(--mc-ui-info);
     }
 
     .verify-info-value.is-mono {
@@ -140,7 +137,7 @@
     }
 
     .verify-info-value.is-expiring {
-        color: #c0392b;
+        color: var(--mc-ui-info);
         font-weight: 700;
     }
 
@@ -155,7 +152,7 @@
     }
 
     .verify-label {
-        color: #8B4513;
+        color: var(--mc-ui-ink);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 1px;
@@ -164,10 +161,10 @@
 
     .verify-input {
         width: 100%;
-        border: 1px solid #d4c5b0;
+        border: 1px solid var(--mc-ui-line);
         border-radius: 8px;
-        background: #ffffff;
-        color: #1a1a1a;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         padding: 12px 16px;
         font-size: 15px;
         line-height: 1.4;
@@ -175,20 +172,20 @@
     }
 
     .verify-input::placeholder {
-        color: #9c948b;
+        color: var(--mc-ui-muted);
     }
 
     .verify-input:focus {
         outline: none;
-        border-color: #8B4513;
-        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
         transform: translateY(-1px);
     }
 
     .verify-input.is-readonly,
     .verify-input[readonly] {
-        background: #f3ede6;
-        color: #665d55;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .verify-code-wrap {
@@ -208,7 +205,7 @@
     }
 
     .verify-code-help {
-        color: #8d847b;
+        color: var(--mc-ui-muted);
         font-size: 12px;
         line-height: 1.5;
         text-align: center;
@@ -216,7 +213,7 @@
 
     .verify-validation,
     .verify-field-validation {
-        color: #c0392b;
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
         line-height: 1.45;
     }
@@ -230,25 +227,25 @@
         margin-top: 0.25rem;
         border: 0;
         border-radius: 999px;
-        background: linear-gradient(135deg, #8B4513, #5c2d0e);
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        color: var(--mc-ui-on-action);
         padding: 14px;
         font-size: 16px;
         font-weight: 600;
         transition: opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-        box-shadow: 0 14px 28px rgba(92, 45, 14, 0.18);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .verify-submit:hover,
     .verify-submit:focus {
         opacity: 0.92;
-        transform: translateY(-1px);
-        color: #ffffff;
+        transform: none;
+        color: var(--mc-ui-on-action);
     }
 
     .verify-submit:focus {
         outline: none;
-        box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.16), 0 14px 28px rgba(92, 45, 14, 0.18);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .verify-resend {
@@ -260,7 +257,7 @@
     }
 
     .verify-resend-copy {
-        color: #6c645d;
+        color: var(--mc-ui-ink);
         font-size: 0.92rem;
     }
 
@@ -272,7 +269,7 @@
         border: 0;
         padding: 0;
         background: transparent;
-        color: #8B4513;
+        color: var(--mc-ui-on-action);
         font-size: 0.95rem;
         font-weight: 600;
         line-height: 1.5;
@@ -281,7 +278,7 @@
 
     .verify-resend-button:hover,
     .verify-resend-button:focus {
-        color: #5c2d0e;
+        color: var(--mc-ui-on-action);
         text-decoration: underline;
     }
 
@@ -293,7 +290,7 @@
 
     .verify-resend-status {
         min-height: 1.2rem;
-        color: #8d847b;
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         line-height: 1.4;
     }
@@ -304,14 +301,14 @@
     }
 
     .verify-bottom-link a {
-        color: #7a7067;
+        color: var(--mc-ui-ink);
         font-size: 0.92rem;
         text-decoration: none;
         transition: color 0.2s ease;
     }
 
     .verify-bottom-link a:hover {
-        color: #8B4513;
+        color: var(--mc-ui-ink);
         text-decoration: underline;
     }
 

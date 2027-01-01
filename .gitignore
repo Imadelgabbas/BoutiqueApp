@@ -367,3 +367,15 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+.env
+.env.*
+!.env.example
+
+# Configuration et fichiers propres au poste
+/AGENTS.md
+/.dotnet-home/
+/build-verify/
+/BoutiqueApp.zip
+/BoutiqueApp/build_output.txt
+**/appsettings.Local.json

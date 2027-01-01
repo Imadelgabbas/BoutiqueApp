@@ -1,0 +1,43 @@
+---
+- name: Tester les modèles sur un inventaire fictif sans SSH
+  hosts: k3s
+  connection: local
+  gather_facts: false
+  order: reverse_sorted
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    server_ip: "{{ hostvars['server'].private_ip }}"
+    config: "{{ lookup('ansible.builtin.template', 'config.yaml.j2') | from_yaml }}"
+    service: "{{ lookup('ansible.builtin.template', 'k3s.service.j2') }}"
+  tasks:
+    - name: Contrôler les paramètres de chaque machine
+      ansible.builtin.assert:
+        that:
+          - config['node-ip'] == private_ip
+          - config['node-name'] == 'boutique-' ~ inventory_hostname
+          - "('ExecStart=/usr/local/bin/k3s ' ~ inventory_hostname) in service"
+          - ansible_host not in service
+          - ansible_host not in (config | string)
+
+    - name: Vérifier le réseau chiffré et la protection des secrets
+      ansible.builtin.assert:
+        that:
+          - config['flannel-backend'] == 'wireguard-native'
+          - config['secrets-encryption']
+          - config['agent-token-file'] == '/etc/rancher/k3s/join-token'
+      when: inventory_hostname == 'server'
+
+    - name: Simuler le passage du jeton entre deux lots
+      ansible.builtin.set_fact:
+        test_token: "fictif"
+      when: inventory_hostname == 'server'
+
+    - name: Vérifier la jonction privée après le serveur
+      ansible.builtin.assert:
+        that:
+          - hostvars['server'].test_token == 'fictif'
+          - config.server == 'https://10.30.1.10:6443'
+          - config['token-file'] == '/etc/rancher/k3s/join-token'
+      when: inventory_hostname == 'agent'
+

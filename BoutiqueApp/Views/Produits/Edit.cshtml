@@ -66,13 +66,13 @@
 
 <style>
     .product-form-page {
-        --pf-primary: #6b4a2f;
-        --pf-secondary: #8b6b4c;
-        --pf-bg: #f5f1ea;
-        --pf-accent: #c8a27a;
-        --pf-border: #e0d6c8;
-        --pf-soft: #e8dfd3;
-        --pf-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --pf-primary: var(--mc-ui-ink);
+        --pf-secondary: var(--mc-ui-ink-soft);
+        --pf-bg: var(--mc-ui-page);
+        --pf-accent: var(--mc-ui-caramel);
+        --pf-border: var(--mc-ui-line);
+        --pf-soft: var(--mc-ui-accent-soft);
+        --pf-shadow: var(--mc-ui-shadow-sm);
         background: var(--pf-bg);
         color: var(--pf-primary);
     }
@@ -86,7 +86,7 @@
         padding: 0.8rem 1rem;
         border: 1px solid var(--pf-border);
         border-radius: 16px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
         box-shadow: var(--pf-shadow);
     }
 
@@ -110,16 +110,16 @@
     .product-form-card,
     .product-preview-card {
         border: 1px solid var(--pf-border);
-        border-radius: 22px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--pf-shadow);
         overflow: hidden;
     }
 
     .product-form-card-header {
         padding: 1rem 1.1rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #fffaf3;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-card-header h4 {
@@ -140,10 +140,10 @@
     .product-form-alert {
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(214, 106, 106, 0.24);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 14px;
-        background: rgba(214, 106, 106, 0.1);
-        color: #9f4f4f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: var(--pf-shadow);
     }
 
@@ -161,8 +161,8 @@
     .product-form-textarea {
         border: 1px solid var(--pf-border);
         border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         min-height: 2.9rem;
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
@@ -177,21 +177,21 @@
     .product-form-select:focus,
     .product-form-textarea:focus {
         border-color: var(--pf-accent);
-        background: #ffffff;
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.16);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-input.is-invalid,
     .product-form-select.is-invalid,
     .product-form-textarea.is-invalid {
-        border-color: #d66a6a;
-        box-shadow: 0 0 0 0.18rem rgba(214, 106, 106, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-help {
         display: block;
         margin-top: 0.45rem;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.84rem;
         line-height: 1.55;
     }
@@ -201,9 +201,9 @@
         margin-top: 0.45rem;
         padding: 0.72rem 0.85rem;
         border-radius: 12px;
-        border: 1px solid rgba(214, 106, 106, 0.26);
-        background: rgba(214, 106, 106, 0.1);
-        color: #a24d4d;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
         font-size: 0.82rem;
         font-weight: 700;
         line-height: 1.45;
@@ -218,20 +218,20 @@
     }
 
     .product-form-stock-state.is-danger {
-        color: #b75757;
+        color: var(--mc-ui-danger);
     }
 
     .product-form-stock-state.is-warning {
-        color: #9a6a2d;
+        color: var(--mc-ui-warning);
     }
 
     .product-form-stock-state.is-success {
-        color: #5a7f57;
+        color: var(--mc-ui-success);
     }
 
     .product-form-input[readonly] {
-        background: linear-gradient(180deg, #f8f2ea 0%, #efe4d6 100%);
-        color: #6b4a2f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         cursor: default;
         font-weight: 700;
     }
@@ -240,8 +240,8 @@
         padding: 1rem;
         border: 1px solid var(--pf-border);
         border-radius: 18px;
-        background: linear-gradient(180deg, #fffdf9 0%, #f7f1e8 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-size-head {
@@ -263,7 +263,7 @@
 
     .product-form-size-subtitle {
         margin-top: 0.3rem;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.84rem;
         line-height: 1.55;
     }
@@ -271,16 +271,16 @@
     .product-form-stock-summary {
         min-width: 220px;
         padding: 0.9rem 1rem;
-        border: 1px solid rgba(139, 107, 76, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 16px;
-        background: rgba(255, 255, 255, 0.72);
-        box-shadow: 0 10px 24px rgba(107, 74, 47, 0.08);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-stock-summary-label {
         display: block;
         margin-bottom: 0.2rem;
-        color: #8b6b4c;
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -289,7 +289,7 @@
 
     .product-form-stock-summary-value {
         display: block;
-        color: #4f4339;
+        color: var(--mc-ui-ink);
         font-size: 1.25rem;
         font-weight: 800;
         line-height: 1.15;
@@ -310,21 +310,21 @@
     }
 
     .product-form-stock-badge.is-danger {
-        border-color: rgba(183, 87, 87, 0.2);
-        background: rgba(183, 87, 87, 0.12);
-        color: #b75757;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .product-form-stock-badge.is-warning {
-        border-color: rgba(154, 106, 45, 0.22);
-        background: rgba(234, 182, 118, 0.18);
-        color: #9a6a2d;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .product-form-stock-badge.is-success {
-        border-color: rgba(90, 127, 87, 0.18);
-        background: rgba(90, 127, 87, 0.12);
-        color: #5a7f57;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     .product-form-size-grid {
@@ -338,24 +338,22 @@
         flex-direction: column;
         gap: 1rem;
         padding: 1rem;
-        border: 1px solid rgba(139, 107, 76, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background:
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.18), transparent 36%),
-            linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(250, 245, 238, 0.98) 100%);
-        box-shadow: 0 14px 30px rgba(107, 74, 47, 0.08);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
     }
 
     .product-form-color-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(193, 119, 103, 0.28);
-        box-shadow: 0 18px 36px rgba(107, 74, 47, 0.12);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-color-card.is-invalid {
-        border-color: rgba(214, 106, 106, 0.38);
-        box-shadow: 0 16px 32px rgba(214, 106, 106, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-color-card-head {
@@ -375,8 +373,8 @@
         margin-bottom: 0.42rem;
         padding: 0.32rem 0.62rem;
         border-radius: 999px;
-        background: rgba(234, 182, 118, 0.18);
-        color: #8b6b4c;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.68rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -384,7 +382,7 @@
     }
 
     .product-form-color-card-title {
-        color: #4f4339;
+        color: var(--mc-ui-ink);
         font-size: 1rem;
         font-weight: 800;
         line-height: 1.25;
@@ -392,7 +390,7 @@
 
     .product-form-color-card-subtitle {
         margin-top: 0.28rem;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.82rem;
         line-height: 1.5;
     }
@@ -425,7 +423,7 @@
     }
 
     .product-form-size-field-label {
-        color: #8b6b4c;
+        color: var(--mc-ui-ink);
         font-size: 0.7rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -439,19 +437,19 @@
         min-width: 2.85rem;
         min-height: 2.9rem;
         padding: 0.72rem;
-        border: 1px solid rgba(183, 87, 87, 0.2);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 14px;
-        background: #fff7f5;
-        color: #b75757;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
     }
 
     .product-form-size-remove:hover,
     .product-form-size-remove:focus {
-        transform: translateY(-1px);
-        border-color: rgba(183, 87, 87, 0.32);
-        background: #fff0ec;
-        box-shadow: 0 10px 20px rgba(183, 87, 87, 0.12);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-color-remove {
@@ -484,10 +482,10 @@
         gap: 0.45rem;
         min-height: 2.75rem;
         padding: 0.72rem 1rem;
-        border: 1px solid rgba(107, 74, 47, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: #ffffff;
-        color: #6b4a2f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
         font-weight: 800;
         letter-spacing: 0.05em;
@@ -496,25 +494,25 @@
 
     .product-form-size-add:hover,
     .product-form-size-add:focus {
-        transform: translateY(-1px);
-        border-color: rgba(107, 74, 47, 0.28);
-        box-shadow: 0 12px 24px rgba(107, 74, 47, 0.12);
-        color: #5a3d28;
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-size-add.product-form-size-add-inline {
         min-height: 2.55rem;
         padding: 0.65rem 0.95rem;
         border-style: dashed;
-        background: rgba(255, 255, 255, 0.78);
+        background: var(--mc-ui-surface);
     }
 
     .product-form-size-add.product-form-color-add {
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16), rgba(193, 119, 103, 0.12));
+        background: var(--mc-ui-surface);
     }
 
     .product-form-size-note {
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.8rem;
         line-height: 1.5;
     }
@@ -523,8 +521,8 @@
         padding: 1rem;
         border: 1px solid var(--pf-border);
         border-radius: 18px;
-        background: linear-gradient(180deg, #fffdf9 0%, #f7f1e8 100%);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-media-upload {
@@ -545,15 +543,15 @@
         top: 50%;
         left: 0;
         right: 0;
-        border-top: 1px solid rgba(139, 107, 76, 0.18);
+        border-top: 1px solid var(--mc-ui-line);
     }
 
     .product-form-media-divider span {
         position: relative;
         display: inline-block;
         padding: 0 0.7rem;
-        background: #f7f1e8;
-        color: #8b6b4c;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.74rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -580,10 +578,10 @@
         gap: 0.75rem;
         align-items: center;
         padding: 0.9rem;
-        border: 1px solid rgba(139, 107, 76, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.7);
-        box-shadow: 0 10px 22px rgba(107, 74, 47, 0.07);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-upload-preview {
@@ -594,8 +592,8 @@
         justify-content: center;
         overflow: hidden;
         border-radius: 16px;
-        background: linear-gradient(180deg, #f6efe5 0%, #ece0d2 100%);
-        border: 1px solid rgba(139, 107, 76, 0.14);
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
     }
 
     .product-form-upload-preview img {
@@ -612,7 +610,7 @@
     }
 
     .product-form-upload-name {
-        color: #4f4339;
+        color: var(--mc-ui-ink);
         font-size: 0.88rem;
         font-weight: 800;
         line-height: 1.35;
@@ -620,17 +618,17 @@
     }
 
     .product-form-upload-note {
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.78rem;
         line-height: 1.45;
     }
 
     .product-form-media-empty {
         padding: 0.9rem 1rem;
-        border: 1px dashed rgba(139, 107, 76, 0.2);
+        border: 1px dashed var(--mc-ui-line);
         border-radius: 16px;
-        background: rgba(255, 255, 255, 0.56);
-        color: #7a6a5f;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
         line-height: 1.5;
     }
@@ -642,7 +640,7 @@
         padding: 0.72rem 0.9rem;
         border: 1px solid var(--pf-border);
         border-radius: 14px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
     }
 
     .product-form-toggle .form-check {
@@ -656,14 +654,14 @@
         width: 2.7rem;
         height: 1.45rem;
         margin: 0;
-        border-color: rgba(107, 74, 47, 0.28);
-        background-color: #e8dfd3;
+        border-color: var(--mc-ui-line);
+        background-color: var(--mc-ui-surface);
         box-shadow: none;
     }
 
     .product-form-toggle .form-check-input:focus {
         border-color: var(--pf-accent);
-        box-shadow: 0 0 0 0.2rem rgba(200, 162, 122, 0.14);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-toggle .form-check-input:checked {
@@ -672,7 +670,7 @@
     }
 
     .product-form-toggle .form-check-label {
-        color: #5a4c41;
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
@@ -706,23 +704,23 @@
     }
 
     .product-form-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .product-form-btn:hover,
     .product-form-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--pf-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .product-form-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--pf-border);
         color: var(--pf-primary);
     }
@@ -731,7 +729,7 @@
     .product-form-btn-secondary:focus {
         color: var(--pf-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--pf-shadow);
     }
 
@@ -751,8 +749,8 @@
         justify-content: center;
         min-height: 260px;
         padding: 1.35rem;
-        background: linear-gradient(180deg, #f8f4ee 0%, #efe5d9 100%);
-        border-bottom: 1px solid rgba(224, 214, 200, 0.9);
+        background: var(--mc-ui-surface);
+        border-bottom: 1px solid var(--mc-ui-line);
     }
 
     .product-preview-image {
@@ -771,13 +769,13 @@
         justify-content: center;
         padding: 0.42rem 0.7rem;
         border-radius: 999px;
-        background: rgba(200, 162, 122, 0.95);
-        color: #fffaf3;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        box-shadow: 0 10px 20px rgba(107, 74, 47, 0.14);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-preview-body {
@@ -795,7 +793,7 @@
 
     .product-preview-title {
         margin: 0;
-        color: #3f342c;
+        color: var(--mc-ui-ink);
         font-size: 1.02rem;
         font-weight: 800;
         line-height: 1.45;
@@ -812,7 +810,7 @@
 
     .product-preview-category {
         margin-top: 0.48rem;
-        color: #7d6a5d;
+        color: var(--mc-ui-ink);
         font-size: 0.85rem;
     }
 
@@ -825,13 +823,13 @@
     }
 
     .product-preview-price {
-        color: #3f342c;
+        color: var(--mc-ui-ink);
         font-size: 1.18rem;
         font-weight: 800;
     }
 
     .product-preview-price-old {
-        color: #9a8574;
+        color: var(--mc-ui-ink);
         font-size: 0.9rem;
         text-decoration: line-through;
     }
@@ -842,8 +840,8 @@
         margin-top: 0.95rem;
         padding: 0.38rem 0.75rem;
         border-radius: 999px;
-        background: rgba(111, 163, 111, 0.12);
-        color: #557a55;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.78rem;
         font-weight: 800;
         letter-spacing: 0.04em;
@@ -851,18 +849,18 @@
     }
 
     .product-preview-status.is-warning {
-        background: rgba(200, 162, 122, 0.18);
-        color: #8c653e;
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .product-preview-status.is-danger {
-        background: rgba(214, 106, 106, 0.14);
-        color: #a65454;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .product-preview-note {
         margin: 0.95rem 0 0;
-        color: #7a6a5f;
+        color: var(--mc-ui-muted);
         font-size: 0.84rem;
         line-height: 1.6;
     }
@@ -945,29 +943,24 @@
 
 <style>
     .product-form-page {
-        --pf-primary: #f8ead8;
-        --pf-secondary: #eab676;
-        --pf-bg: #0c0a09;
-        --pf-accent: #c17767;
-        --pf-border: rgba(234, 182, 118, 0.16);
-        --pf-soft: rgba(255, 255, 255, 0.04);
-        --pf-shadow: 0 22px 46px rgba(0, 0, 0, 0.32);
+        --pf-primary: var(--mc-ui-ink);
+        --pf-secondary: var(--mc-ui-ink-soft);
+        --pf-bg: var(--mc-ui-page);
+        --pf-accent: var(--mc-ui-caramel);
+        --pf-border: var(--mc-ui-line);
+        --pf-soft: var(--mc-ui-accent-soft);
+        --pf-shadow: var(--mc-ui-shadow-sm);
         position: relative;
         overflow: hidden;
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 34%),
-            radial-gradient(circle at 88% 8%, rgba(234, 182, 118, 0.12), transparent 22%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 55%, #090706 100%);
-        color: #fefae0;
+        background: var(--mc-ui-page);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-page::before {
         content: "";
         position: absolute;
         inset: 0;
-        background:
-            linear-gradient(120deg, rgba(255, 255, 255, 0.02), transparent 24%),
-            linear-gradient(300deg, rgba(255, 255, 255, 0.018), transparent 20%);
+        background: none;
         pointer-events: none;
     }
 
@@ -984,15 +977,11 @@
         align-items: stretch;
         margin-bottom: 1.15rem;
         padding: 1.55rem;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 30px;
-        background:
-            linear-gradient(140deg, rgba(27, 21, 18, 0.94), rgba(17, 13, 11, 0.88)),
-            rgba(12, 10, 9, 0.88);
-        box-shadow:
-            0 28px 62px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.045);
-        backdrop-filter: blur(24px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .product-form-hero-main {
@@ -1008,16 +997,12 @@
         width: 80px;
         height: 80px;
         flex-shrink: 0;
-        border-radius: 24px;
-        border: 1px solid rgba(234, 182, 118, 0.22);
-        background:
-            radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), transparent 48%),
-            linear-gradient(145deg, rgba(193, 119, 103, 0.98), rgba(234, 182, 118, 0.84));
-        color: #fff9f0;
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 2rem;
-        box-shadow:
-            0 18px 34px rgba(193, 119, 103, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-hero-kicker {
@@ -1025,7 +1010,7 @@
         align-items: center;
         gap: 0.48rem;
         margin-bottom: 0.72rem;
-        color: rgba(234, 182, 118, 0.84);
+        color: var(--mc-ui-ink);
         font-size: 0.76rem;
         font-weight: 800;
         letter-spacing: 0.22em;
@@ -1042,7 +1027,7 @@
 
     .product-form-hero-title {
         margin: 0;
-        color: #fdf2e0;
+        color: var(--mc-ui-ink);
         font-family: "Playfair Display", Georgia, serif;
         font-size: clamp(2.15rem, 3.8vw, 3.35rem);
         line-height: 1.02;
@@ -1052,75 +1037,19 @@
     .product-form-hero-description {
         max-width: 62ch;
         margin: 0.95rem 0 0;
-        color: rgba(255, 245, 235, 0.78);
+        color: var(--mc-ui-ink);
         font-size: 0.98rem;
         line-height: 1.78;
-    }
-
-    .product-form-hero-aside {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 1.2rem 1.25rem;
-        border-radius: 22px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.035);
-    }
-
-    .product-form-hero-note {
-        color: rgba(234, 182, 118, 0.8);
-        font-size: 0.78rem;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-    }
-
-    .product-form-hero-aside strong {
-        display: block;
-        margin-top: 0.55rem;
-        color: #fff4e6;
-        font-size: 1.08rem;
-        line-height: 1.55;
-        font-weight: 700;
-    }
-
-    .product-form-hero-aside p {
-        margin: 0;
-        color: rgba(255, 245, 235, 0.72);
-        font-size: 0.92rem;
-        line-height: 1.65;
-    }
-
-    .product-form-hero-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.6rem;
-    }
-
-    .product-form-hero-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.42rem;
-        padding: 0.5rem 0.8rem;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f6dfbc;
-        font-size: 0.78rem;
-        font-weight: 700;
     }
 
     .product-form-breadcrumb {
         margin-bottom: 1.2rem;
         padding: 0.85rem 1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(18, 14, 12, 0.78);
-        box-shadow:
-            0 16px 34px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(20px);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .product-form-breadcrumb .breadcrumb {
@@ -1131,28 +1060,28 @@
     .product-form-breadcrumb .breadcrumb-item {
         display: inline-flex;
         align-items: center;
-        color: rgba(255, 245, 235, 0.68);
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         font-weight: 700;
     }
 
     .product-form-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
         padding-right: 0.55rem;
-        color: rgba(234, 182, 118, 0.5);
+        color: var(--mc-ui-ink);
         content: "\203a";
     }
 
     .product-form-breadcrumb a {
-        color: #f3dcc0;
+        color: var(--mc-ui-ink);
         transition: color 0.2s ease;
     }
 
     .product-form-breadcrumb a:hover {
-        color: #fff4e6;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-breadcrumb .breadcrumb-item.active {
-        color: #f8ead8;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-layout {
@@ -1161,23 +1090,17 @@
 
     .product-form-card,
     .product-preview-card {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(16, 12, 10, 0.88)),
-            rgba(12, 10, 9, 0.9);
-        box-shadow:
-            0 28px 60px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(20px);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .product-form-card-header {
         padding: 1.15rem 1.3rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.32), rgba(234, 182, 118, 0.16)),
-            rgba(255, 255, 255, 0.025);
-        color: #fff5e8;
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-card-header h4 {
@@ -1190,7 +1113,7 @@
 
     .product-form-card-header i {
         margin-right: 0;
-        color: #eab676;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-card-body {
@@ -1204,19 +1127,19 @@
 
     .product-form-card-body .text-danger.small,
     .product-form-card-body .text-danger {
-        color: #ffb3a7 !important;
+        color: var(--mc-ui-danger) !important;
     }
 
     .product-form-alert {
-        border-color: rgba(214, 106, 106, 0.22);
-        background: rgba(125, 35, 26, 0.22);
-        color: #ffe0da;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: none;
     }
 
     .product-form-label,
     .product-form-size-field-label {
-        color: #f8ead8;
+        color: var(--mc-ui-ink);
         letter-spacing: 0.12em;
     }
 
@@ -1224,32 +1147,26 @@
     .product-form-select,
     .product-form-textarea,
     .product-form-toggle {
-        border: 1px solid rgba(234, 182, 118, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02)),
-            rgba(24, 18, 15, 0.8);
-        color: #fff7ef;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         min-height: 3rem;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-input::placeholder,
     .product-form-textarea::placeholder {
-        color: rgba(255, 245, 235, 0.44);
+        color: var(--mc-ui-muted);
     }
 
     .product-form-input:focus,
     .product-form-select:focus,
     .product-form-textarea:focus {
-        border-color: rgba(234, 182, 118, 0.5);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)),
-            rgba(27, 21, 18, 0.92);
-        box-shadow:
-            0 0 0 0.22rem rgba(193, 119, 103, 0.12),
-            0 16px 34px rgba(0, 0, 0, 0.16);
-        color: #fffaf4;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-focus);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-select {
@@ -1263,15 +1180,13 @@
     }
 
     .product-form-select option {
-        background: #1b1512;
-        color: #fff7ef;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-input[readonly] {
-        background:
-            linear-gradient(135deg, rgba(234, 182, 118, 0.12), rgba(193, 119, 103, 0.08)),
-            rgba(24, 18, 15, 0.78);
-        color: #fff0db;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-help,
@@ -1280,82 +1195,78 @@
     .product-form-upload-note,
     .product-form-color-card-subtitle,
     .product-form-toggle-note {
-        color: rgba(255, 245, 235, 0.66);
+        color: var(--mc-ui-muted);
     }
 
     .product-form-inline-warning {
-        border-color: rgba(214, 106, 106, 0.22);
-        background: rgba(125, 35, 26, 0.2);
-        color: #ffd2c8;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .product-form-stock-state.is-danger {
-        color: #ffb4a6;
+        color: var(--mc-ui-danger);
     }
 
     .product-form-stock-state.is-warning {
-        color: #f2c98c;
+        color: var(--mc-ui-warning);
     }
 
     .product-form-stock-state.is-success {
-        color: #f8dfb9;
+        color: var(--mc-ui-success);
     }
 
     .product-form-size-panel,
     .product-form-media-panel {
         padding: 1.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        border-radius: 22px;
-        background:
-            linear-gradient(145deg, rgba(24, 18, 15, 0.88), rgba(17, 13, 11, 0.82)),
-            rgba(12, 10, 9, 0.82);
-        box-shadow:
-            0 18px 42px rgba(0, 0, 0, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-size-title {
-        color: #fff1df;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-stock-summary {
         min-width: 240px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.03);
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.2);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-stock-summary-label {
-        color: rgba(234, 182, 118, 0.82);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-stock-summary-value {
-        color: #fff4e6;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-stock-badge {
-        border-color: rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f3d7b0;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-stock-badge.is-danger {
-        border-color: rgba(214, 106, 106, 0.22);
-        background: rgba(214, 106, 106, 0.14);
-        color: #ffb4a6;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .product-form-stock-badge.is-warning {
-        border-color: rgba(234, 182, 118, 0.22);
-        background: rgba(234, 182, 118, 0.14);
-        color: #f2c98c;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .product-form-stock-badge.is-success {
-        border-color: rgba(195, 150, 108, 0.22);
-        background: rgba(195, 150, 108, 0.12);
-        color: #f8dfb9;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     .product-form-color-card,
@@ -1365,63 +1276,61 @@
     }
 
     .product-form-color-card {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 22px;
-        background:
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.14), transparent 34%),
-            linear-gradient(145deg, rgba(31, 24, 20, 0.94), rgba(18, 14, 12, 0.88));
-        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.24);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-color-card:hover {
-        border-color: rgba(234, 182, 118, 0.22);
-        box-shadow: 0 24px 42px rgba(0, 0, 0, 0.3);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-color-card-eyebrow {
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(234, 182, 118, 0.1);
-        color: #f1d2aa;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-color-card-title {
-        color: #fff3e1;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-size-remove {
-        border-color: rgba(183, 87, 87, 0.24);
+        border-color: var(--mc-ui-line);
         border-radius: 16px;
-        background: rgba(95, 32, 27, 0.16);
-        color: #ffb8aa;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-size-remove:hover,
     .product-form-size-remove:focus {
-        background: rgba(120, 34, 28, 0.22);
-        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.18);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-size-add {
-        border-color: rgba(234, 182, 118, 0.16);
-        background: rgba(255, 255, 255, 0.04);
-        color: #f6e3c6;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.14);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-size-add:hover,
     .product-form-size-add:focus {
-        border-color: rgba(234, 182, 118, 0.24);
-        color: #fff3e1;
-        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.2);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-size-add.product-form-size-add-inline {
         border-style: solid;
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--mc-ui-surface);
     }
 
     .product-form-size-add.product-form-color-add {
-        background: linear-gradient(135deg, rgba(193, 119, 103, 0.18), rgba(234, 182, 118, 0.12));
+        background: var(--mc-ui-surface);
     }
 
     .product-form-media-upload {
@@ -1432,12 +1341,10 @@
 
     .product-form-upload-dropzone {
         padding: 1rem;
-        border: 1px dashed rgba(234, 182, 118, 0.24);
-        border-radius: 22px;
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.08), transparent 48%),
-            rgba(255, 255, 255, 0.025);
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        border: 1px dashed var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-upload-dropzone-copy {
@@ -1455,70 +1362,70 @@
         height: 54px;
         flex-shrink: 0;
         border-radius: 18px;
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        background: rgba(234, 182, 118, 0.09);
-        color: #eab676;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 1.3rem;
     }
 
     .product-form-upload-dropzone-text {
         margin: 0.42rem 0 0;
-        color: rgba(255, 245, 235, 0.72);
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         line-height: 1.6;
     }
 
     .product-form-upload-row {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.04);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-upload-preview {
         border-radius: 18px;
-        background: linear-gradient(180deg, rgba(36, 28, 23, 0.88) 0%, rgba(20, 15, 12, 0.98) 100%);
-        border-color: rgba(234, 182, 118, 0.14);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
     }
 
     .product-form-upload-name {
-        color: #fff0dd;
+        color: var(--mc-ui-ink);
     }
 
     .product-form-image-row {
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.04);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.18);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-media-divider::before {
-        border-top-color: rgba(234, 182, 118, 0.16);
+        border-top-color: var(--mc-ui-line);
     }
 
     .product-form-media-divider span {
-        background: rgba(17, 13, 11, 0.96);
-        color: rgba(234, 182, 118, 0.8);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-media-empty {
-        border-color: rgba(234, 182, 118, 0.2);
-        background: rgba(255, 255, 255, 0.03);
-        color: rgba(255, 245, 235, 0.68);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-form-toggle .form-check-input {
-        border-color: rgba(234, 182, 118, 0.22);
-        background-color: rgba(255, 255, 255, 0.18);
+        border-color: var(--mc-ui-line);
+        background-color: var(--mc-ui-surface);
     }
 
     .product-form-toggle .form-check-input:checked {
-        background-color: #c17767;
-        border-color: #c17767;
+        background-color: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
     }
 
     .product-form-toggle .form-check-label {
-        color: #fff3e1;
+        color: var(--mc-ui-ink);
     }
 
     .product-preview-sticky {
@@ -1533,20 +1440,16 @@
     }
 
     .product-preview-card:hover {
-        transform: translateY(-4px);
-        border-color: rgba(234, 182, 118, 0.2);
-        box-shadow:
-            0 34px 64px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-preview-media {
         min-height: 285px;
         padding: 1.55rem;
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.16), transparent 42%),
-            linear-gradient(180deg, rgba(34, 26, 22, 0.96) 0%, rgba(18, 14, 12, 1) 100%);
-        border-bottom-color: rgba(234, 182, 118, 0.12);
+        background: var(--mc-ui-surface);
+        border-bottom-color: var(--mc-ui-line);
     }
 
     .product-preview-image {
@@ -1561,9 +1464,9 @@
     }
 
     .product-preview-badge {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        color: #fff9f2;
-        box-shadow: 0 14px 28px rgba(193, 119, 103, 0.22);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-preview-body {
@@ -1571,11 +1474,11 @@
     }
 
     .product-preview-eyebrow {
-        color: rgba(234, 182, 118, 0.82);
+        color: var(--mc-ui-ink);
     }
 
     .product-preview-title {
-        color: #fff1df;
+        color: var(--mc-ui-ink);
         font-family: "Playfair Display", Georgia, serif;
         font-size: 1.32rem;
         line-height: 1.3;
@@ -1591,7 +1494,7 @@
 
     .product-preview-brand {
         margin-top: 0;
-        color: rgba(255, 245, 235, 0.84);
+        color: var(--mc-ui-ink);
         font-size: 0.77rem;
         letter-spacing: 0.18em;
     }
@@ -1602,9 +1505,9 @@
         margin-top: 0;
         padding: 0.42rem 0.78rem;
         border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.09);
-        color: #f2d6ad;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.8rem;
     }
 
@@ -1613,35 +1516,35 @@
     }
 
     .product-preview-price {
-        color: #fff7ef;
+        color: var(--mc-ui-ink);
         font-size: 1.3rem;
     }
 
     .product-preview-price-old {
-        color: rgba(255, 245, 235, 0.46);
+        color: var(--mc-ui-ink);
     }
 
     .product-preview-status {
         margin-top: 0.95rem;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f2d6ad;
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .product-preview-status.is-warning {
-        border-color: rgba(234, 182, 118, 0.18);
-        background: rgba(234, 182, 118, 0.12);
-        color: #f4c98c;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .product-preview-status.is-danger {
-        border-color: rgba(214, 106, 106, 0.18);
-        background: rgba(214, 106, 106, 0.12);
-        color: #ffb2a6;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .product-preview-note {
-        color: rgba(255, 245, 235, 0.7);
+        color: var(--mc-ui-muted);
     }
 
     .product-form-sticky-bar {
@@ -1653,15 +1556,11 @@
         gap: 1rem 1.4rem;
         margin-top: 1.8rem;
         padding: 1rem 1.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        border-radius: 24px;
-        background:
-            linear-gradient(145deg, rgba(25, 19, 16, 0.94), rgba(15, 11, 10, 0.9)),
-            rgba(12, 10, 9, 0.9);
-        box-shadow:
-            0 22px 48px rgba(0, 0, 0, 0.34),
-            inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(18px);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
         z-index: 15;
     }
 
@@ -1672,7 +1571,7 @@
     .product-form-sticky-eyebrow {
         display: block;
         margin-bottom: 0.3rem;
-        color: rgba(234, 182, 118, 0.78);
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.18em;
@@ -1681,7 +1580,7 @@
 
     .product-form-sticky-copy strong {
         display: block;
-        color: #fff0de;
+        color: var(--mc-ui-ink);
         font-size: 0.96rem;
         line-height: 1.55;
     }
@@ -1711,36 +1610,32 @@
     }
 
     .product-form-btn {
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 45%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.2);
-        color: #fffaf2;
-        box-shadow:
-            0 18px 34px rgba(193, 119, 103, 0.24),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-btn:hover,
     .product-form-btn:focus {
-        background: linear-gradient(135deg, #c67865 0%, #dc956c 48%, #edbc7e 100%);
-        border-color: rgba(234, 182, 118, 0.26);
-        color: #fffefb;
-        box-shadow:
-            0 22px 38px rgba(193, 119, 103, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .product-form-btn-secondary {
-        border-color: rgba(234, 182, 118, 0.16);
-        background: rgba(255, 255, 255, 0.04);
-        color: #f8ead8;
-        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.18);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .product-form-btn-secondary:hover,
     .product-form-btn-secondary:focus {
-        border-color: rgba(234, 182, 118, 0.24);
-        background: rgba(255, 255, 255, 0.06);
-        color: #fff4e7;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        color: var(--mc-ui-ink);
     }
 
     @@keyframes productFadeUp {
@@ -1806,7 +1701,7 @@
         .product-form-hero-icon {
             width: 72px;
             height: 72px;
-            border-radius: 22px;
+            border-radius: var(--mc-ui-radius);
             font-size: 1.8rem;
         }
 
@@ -1850,18 +1745,7 @@
                 </div>
             </div>
 
-            <aside class="product-form-hero-aside">
-                <div>
-                    <span class="product-form-hero-note">Edition premium</span>
-                    <strong>Conservez toutes les fonctionnalites existantes avec un flux de mise a jour plus clair.</strong>
-                </div>
-                <div class="product-form-hero-tags">
-                    <span class="product-form-hero-tag"><i class="bi bi-palette2"></i> Variantes</span>
-                    <span class="product-form-hero-tag"><i class="bi bi-cloud-arrow-up"></i> Cloudinary</span>
-                    <span class="product-form-hero-tag"><i class="bi bi-eye"></i> Apercu live</span>
-                </div>
-                <p>Les prix, stocks, promotions et visuels restent synchronises pendant toute la modification.</p>
-            </aside>
+
         </section>
 
         <nav class="product-form-breadcrumb" aria-label="breadcrumb">
@@ -2004,13 +1888,13 @@
                                 <div class="product-form-media-panel">
                                     <div class="product-form-size-head">
                                         <div>
-                                            <div class="product-form-size-title">Upload Cloudinary + tri par couleur</div>
-                                            <div class="product-form-size-subtitle">Envoyez plusieurs images vers Cloudinary, puis associez-les si besoin a une couleur et a un ordre d'affichage.</div>
+                                            <div class="product-form-size-title">Images et couleurs</div>
+                                            <div class="product-form-size-subtitle">Ajoutez des images, associez-les à une couleur et choisissez leur ordre d’affichage.</div>
                                         </div>
                                         <div class="product-form-stock-summary">
                                             <span class="product-form-stock-summary-label">Visuels</span>
                                             <strong class="product-form-stock-summary-value"><span id="productImageCountValue">0</span> image(s)</strong>
-                                            <span class="product-form-stock-badge is-success">Cloudinary + URLs manuelles</span>
+                                            <span class="product-form-stock-badge is-success">Fichiers et liens d’images</span>
                                         </div>
                                     </div>
 
@@ -2021,10 +1905,9 @@
                                                     <i class="bi bi-cloud-arrow-up"></i>
                                                 </span>
                                                 <div>
-                                                    <label class="product-form-size-field-label" for="imageFilesInput">Upload Cloudinary</label>
+                                                    <label class="product-form-size-field-label" for="imageFilesInput">Ajouter des images</label>
                                                     <p class="product-form-upload-dropzone-text">
-                                                        Ajoutez plusieurs visuels dans une zone premium type drag &amp; drop,
-                                                        puis laissez l'envoi final vers Cloudinary se faire a l'enregistrement.
+                                                        Déposez vos images ici ou choisissez des fichiers. Elles seront envoyées à l’enregistrement.
                                                     </p>
                                                 </div>
                                             </div>
@@ -2052,7 +1935,7 @@
                                 <input type="hidden" name="manualImagesData" id="manualImagesData" value="" />
                                 <input type="hidden" name="uploadedImagesData" id="uploadedImagesData" value="" />
                                 <div id="productImageBindingContainer" hidden></div>
-                                <small class="product-form-help">MongoDB ne stockera que les URLs finales des images, y compris celles envoy&eacute;es vers Cloudinary.</small>
+                                <small class="product-form-help">Vous pouvez ajouter des fichiers ou saisir directement des liens d’images.</small>
                             </div>
 
                             <div class="product-form-sticky-bar">
@@ -2943,7 +2826,7 @@
                 if (uploadedImageList.length === 0) {
                     const emptyState = document.createElement('div');
                     emptyState.className = 'product-form-media-empty';
-                    emptyState.textContent = 'Aucun fichier en attente. Utilisez le champ d\'upload pour preparer des images Cloudinary.';
+                    emptyState.textContent = 'Aucun fichier en attente. Choisissez les images à ajouter au produit.';
                     uploadedImageContainer.appendChild(emptyState);
                     return;
                 }
@@ -2973,7 +2856,7 @@
 
                     const fileNote = document.createElement('div');
                     fileNote.className = 'product-form-upload-note';
-                    fileNote.textContent = 'Upload Cloudinary au moment de l\'enregistrement.';
+                    fileNote.textContent = 'Les images seront envoyées lors de l’enregistrement.';
 
                     meta.appendChild(fileName);
                     meta.appendChild(fileNote);

@@ -28,32 +28,29 @@
 
 <style>
     .st-page {
-        --st-cream: #fefae0;
-        --st-ivory: rgba(18, 15, 13, 0.92);
-        --st-beige: rgba(248, 234, 216, 0.08);
-        --st-sand: rgba(234, 182, 118, 0.14);
-        --st-gold: #eab676;
-        --st-brown: #c17767;
-        --st-brown-deep: #f8ead8;
-        --st-brown-soft: rgba(255, 245, 235, 0.68);
-        --st-line: rgba(234, 182, 118, 0.14);
-        --st-shadow: 0 24px 48px rgba(0, 0, 0, 0.3);
-        --st-soft-shadow: 0 16px 32px rgba(0, 0, 0, 0.22);
-        --st-success-bg: rgba(73, 150, 102, 0.16);
-        --st-success-text: #8bd4a0;
-        --st-danger-bg: rgba(193, 119, 103, 0.16);
-        --st-danger-text: #f2a393;
-        --st-warm-bg: rgba(234, 182, 118, 0.16);
-        --st-warm-text: #f0c387;
-        --st-muted-bg: rgba(248, 234, 216, 0.1);
-        --st-muted-text: rgba(255, 245, 235, 0.72);
-        --st-soft-bg: rgba(255, 245, 235, 0.08);
-        --st-soft-text: rgba(255, 245, 235, 0.62);
-        min-height: 100vh;
-        background:
-            radial-gradient(circle at 14% 12%, rgba(193, 119, 103, 0.12) 0%, transparent 26%),
-            radial-gradient(circle at 86% 84%, rgba(234, 182, 118, 0.08) 0%, transparent 24%),
-            linear-gradient(135deg, #0c0a09 0%, #14100f 50%, #1a1411 100%);
+        --st-cream: var(--mc-ui-ink);
+        --st-ivory: var(--mc-ui-surface);
+        --st-beige: var(--mc-ui-accent-soft);
+        --st-sand: var(--mc-ui-accent-soft);
+        --st-gold: var(--mc-ui-caramel);
+        --st-brown: var(--mc-ui-caramel);
+        --st-brown-deep: var(--mc-ui-ink);
+        --st-brown-soft: var(--mc-ui-muted);
+        --st-line: var(--mc-ui-line);
+        --st-shadow: var(--mc-ui-shadow-sm);
+        --st-soft-shadow: var(--mc-ui-shadow-sm);
+        --st-success-bg: var(--mc-ui-success-soft);
+        --st-success-text: var(--mc-ui-success);
+        --st-danger-bg: var(--mc-ui-danger-soft);
+        --st-danger-text: var(--mc-ui-danger);
+        --st-warm-bg: var(--mc-ui-warning-soft);
+        --st-warm-text: var(--mc-ui-warning);
+        --st-muted-bg: var(--mc-ui-page);
+        --st-muted-text: var(--mc-ui-muted);
+        --st-soft-bg: var(--mc-ui-surface-soft);
+        --st-soft-text: var(--mc-ui-ink);
+        min-height: 0;
+        background: var(--mc-ui-page);
         color: var(--st-brown-deep);
     }
 
@@ -66,14 +63,11 @@
         overflow: hidden;
         margin-bottom: 1.2rem;
         padding: 1.5rem 1.55rem 1.35rem;
-        border-radius: 30px;
-        border: 1px solid rgba(193, 119, 103, 0.18);
-        background:
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.16), transparent 28%),
-            radial-gradient(circle at bottom left, rgba(193, 119, 103, 0.12), transparent 24%),
-            linear-gradient(145deg, rgba(16, 13, 11, 0.96) 0%, rgba(23, 18, 15, 0.97) 52%, rgba(12, 10, 9, 0.98) 100%);
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         box-shadow: var(--st-shadow);
-        backdrop-filter: blur(18px);
+        backdrop-filter: none;
     }
 
     .st-hero::before,
@@ -89,7 +83,7 @@
         right: -34px;
         width: 164px;
         height: 164px;
-        background: radial-gradient(circle, rgba(234, 182, 118, 0.2) 0%, rgba(234, 182, 118, 0) 72%);
+        background: none;
     }
 
     .st-hero::after {
@@ -97,7 +91,7 @@
         left: 20px;
         width: 136px;
         height: 136px;
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.16) 0%, rgba(193, 119, 103, 0) 72%);
+        background: none;
     }
 
     .st-hero-content {
@@ -126,7 +120,7 @@
         content: "";
         width: 2.8rem;
         height: 1px;
-        background: linear-gradient(90deg, var(--st-gold), rgba(234, 182, 118, 0.08));
+        background: none;
     }
 
     .st-hero-copy h1 {
@@ -137,13 +131,13 @@
         font-family: 'Playfair Display', 'Georgia', serif;
         font-weight: 700;
         letter-spacing: -0.02em;
-        text-shadow: 0 0 24px rgba(234, 182, 118, 0.08);
+        text-shadow: none;
     }
 
     .st-hero-copy p {
         max-width: 38rem;
         margin: 0.6rem 0 0;
-        color: rgba(255, 245, 235, 0.74);
+        color: var(--mc-ui-ink);
         font-size: 0.96rem;
         line-height: 1.65;
     }
@@ -175,52 +169,52 @@
     }
 
     .st-btn {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #1a120f;
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn:hover,
     .st-btn:focus {
-        color: #1a120f;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 20px 32px rgba(0, 0, 0, 0.24);
-        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-action);
     }
 
     .st-btn-admin {
-        background: rgba(21, 17, 15, 0.82);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f8ead8;
-        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn-admin:hover,
     .st-btn-admin:focus {
-        color: #fefae0;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 18px 28px rgba(0, 0, 0, 0.2);
-        background: rgba(32, 25, 22, 0.94);
-        border-color: rgba(193, 119, 103, 0.24);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .st-btn-secondary {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #1a120f;
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.2);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn-secondary:hover,
     .st-btn-secondary:focus {
-        color: #1a120f;
+        color: var(--mc-ui-ink);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 20px 32px rgba(0, 0, 0, 0.24);
-        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-surface);
     }
 
     .st-alert {
@@ -230,10 +224,10 @@
         gap: 1rem;
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
-        border-radius: 20px;
-        border: 1px solid rgba(124, 214, 159, 0.14);
-        background: linear-gradient(135deg, rgba(21, 36, 28, 0.96) 0%, rgba(18, 29, 24, 0.96) 100%);
-        color: #dff6e7;
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         box-shadow: var(--st-soft-shadow);
     }
 
@@ -258,18 +252,18 @@
     .st-stat-card {
         height: 100%;
         padding: 1.08rem 1.08rem 1rem;
-        border-radius: 24px;
-        border: 1px solid rgba(234, 182, 118, 0.14);
-        background: rgba(20, 17, 15, 0.78);
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         box-shadow: var(--st-soft-shadow);
-        backdrop-filter: blur(14px);
+        backdrop-filter: none;
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
     }
 
     .st-stat-card:hover {
-        transform: translateY(-3px);
-        border-color: rgba(193, 119, 103, 0.22);
-        box-shadow: 0 20px 34px rgba(0, 0, 0, 0.24);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-stat-top {
@@ -280,7 +274,7 @@
     }
 
     .st-stat-label {
-        color: rgba(255, 245, 235, 0.62);
+        color: var(--mc-ui-ink);
         font-size: 0.73rem;
         font-weight: 800;
         letter-spacing: 0.16em;
@@ -303,9 +297,9 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(193, 119, 103, 0.12) 100%);
+        background: var(--mc-ui-surface);
         color: var(--st-gold);
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-stat-icon i {
@@ -313,19 +307,19 @@
     }
 
     .st-card {
-        border-radius: 28px;
-        border: 1px solid rgba(193, 119, 103, 0.16);
-        background: linear-gradient(145deg, rgba(18, 15, 13, 0.92) 0%, rgba(24, 19, 17, 0.92) 100%);
+        border-radius: var(--mc-ui-radius);
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         box-shadow: var(--st-shadow);
         overflow: hidden;
-        backdrop-filter: blur(18px);
+        backdrop-filter: none;
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
     }
 
     .st-card:hover {
-        transform: translateY(-2px);
-        border-color: rgba(234, 182, 118, 0.22);
-        box-shadow: 0 28px 48px rgba(0, 0, 0, 0.34);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-card-header {
@@ -335,9 +329,9 @@
         justify-content: space-between;
         gap: 0.8rem;
         padding: 1rem 1.08rem;
-        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(42, 30, 24, 0.96) 100%);
-        color: #fff8ee;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.08);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        border-bottom: 1px solid var(--mc-ui-line);
     }
 
     .st-card-title {
@@ -352,7 +346,7 @@
     }
 
     .st-card-subtitle {
-        color: rgba(255, 245, 235, 0.68);
+        color: var(--mc-ui-muted);
         font-size: 0.8rem;
         font-weight: 600;
     }
@@ -371,10 +365,10 @@
 
     .st-table thead th {
         padding: 0.82rem 0.95rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.15);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.15);
-        background: linear-gradient(135deg, rgba(24, 19, 17, 0.96) 0%, rgba(38, 29, 25, 0.96) 100%);
-        color: #f8ead8;
+        border-top: 1px solid var(--mc-ui-line);
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.75rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -383,13 +377,13 @@
     }
 
     .st-table thead th:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.15);
+        border-left: 1px solid var(--mc-ui-line);
         border-top-left-radius: 16px;
         border-bottom-left-radius: 16px;
     }
 
     .st-table thead th:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.15);
+        border-right: 1px solid var(--mc-ui-line);
         border-top-right-radius: 16px;
         border-bottom-right-radius: 16px;
     }
@@ -397,11 +391,11 @@
     .st-table tbody td {
         padding: 0.84rem 0.95rem;
         vertical-align: middle;
-        border-top: 1px solid rgba(234, 182, 118, 0.14);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.14);
-        color: rgba(255, 245, 235, 0.84);
+        border-top: 1px solid var(--mc-ui-line);
+        border-bottom: 1px solid var(--mc-ui-line);
+        color: var(--mc-ui-ink);
         font-size: 0.9rem;
-        background: rgba(20, 15, 12, 0.75);
+        background: var(--mc-ui-surface);
     }
 
     .st-table tbody tr {
@@ -409,30 +403,30 @@
     }
 
     .st-table tbody td:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.14);
+        border-left: 1px solid var(--mc-ui-line);
         border-top-left-radius: 18px;
         border-bottom-left-radius: 18px;
     }
 
     .st-table tbody td:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.14);
+        border-right: 1px solid var(--mc-ui-line);
         border-top-right-radius: 18px;
         border-bottom-right-radius: 18px;
     }
 
     .st-table tbody tr:hover td {
-        background: rgba(31, 24, 20, 0.92);
+        background: var(--mc-ui-surface-soft);
     }
 
     .st-table tbody tr:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 18px 30px rgba(0, 0, 0, 0.16);
+        transform: none;
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-subline {
         display: block;
         margin-top: 0.18rem;
-        color: rgba(255, 245, 235, 0.62);
+        color: var(--mc-ui-muted);
         font-size: 0.8rem;
     }
 
@@ -491,50 +485,50 @@
         min-height: 2.2rem;
         padding: 0.42rem 0.62rem;
         border-radius: 999px;
-        background: rgba(21, 17, 15, 0.82);
-        border-color: rgba(234, 182, 118, 0.14);
-        color: #f8ead8;
-        box-shadow: 0 14px 24px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn-icon:hover,
     .st-btn-icon:focus {
-        color: #fefae0;
+        color: var(--mc-ui-ink);
         text-decoration: none;
-        transform: translateY(-1px);
-        box-shadow: 0 18px 28px rgba(0, 0, 0, 0.2);
-        background: rgba(32, 25, 22, 0.94);
-        border-color: rgba(193, 119, 103, 0.24);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
+        background: var(--mc-ui-surface-soft);
+        border-color: var(--mc-ui-line);
     }
 
     .st-btn-icon-primary {
-        background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #1a120f;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .st-btn-icon-primary:hover,
     .st-btn-icon-primary:focus {
-        color: #1a120f;
-        background: linear-gradient(135deg, #d08a77 0%, #f0c387 100%);
+        color: var(--mc-ui-ink);
+        background: var(--mc-ui-surface);
     }
 
     .st-btn-icon-secondary {
-        background: rgba(21, 17, 15, 0.82);
-        border-color: rgba(234, 182, 118, 0.14);
-        color: #f8ead8;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .st-btn-icon-danger {
-        background: rgba(55, 24, 22, 0.78);
-        border-color: rgba(242, 163, 147, 0.16);
-        color: #f2a393;
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
     }
 
     .st-empty {
         padding: 2rem 1.25rem;
         text-align: center;
-        background: linear-gradient(180deg, rgba(18, 15, 13, 0.94) 0%, rgba(24, 19, 17, 0.94) 100%);
+        background: var(--mc-ui-surface);
     }
 
     .st-empty-icon {
@@ -544,10 +538,10 @@
         width: 84px;
         height: 84px;
         margin-bottom: 1rem;
-        border-radius: 24px;
-        background: linear-gradient(135deg, rgba(234, 182, 118, 0.18) 0%, rgba(193, 119, 103, 0.12) 100%);
-        color: #eab676;
-        box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.08), 0 16px 28px rgba(0, 0, 0, 0.18);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-empty-icon i {
@@ -556,7 +550,7 @@
 
     .st-empty h2 {
         margin: 0;
-        color: #f8ead8;
+        color: var(--mc-ui-ink);
         font-family: 'Playfair Display', 'Georgia', serif;
         font-weight: 700;
         font-size: 1.35rem;
@@ -565,7 +559,7 @@
     .st-empty p {
         max-width: 32rem;
         margin: 0.7rem auto 1.15rem;
-        color: rgba(255, 245, 235, 0.74);
+        color: var(--mc-ui-ink);
         line-height: 1.7;
     }
 
@@ -590,7 +584,7 @@
 
     @@media (max-width: 575px) {
         .st-hero {
-            border-radius: 22px;
+            border-radius: var(--mc-ui-radius);
             padding: 1rem 0.9rem 0.95rem;
         }
 
@@ -605,7 +599,7 @@
 
         .st-card,
         .st-hero {
-            border-radius: 22px;
+            border-radius: var(--mc-ui-radius);
         }
 
         .st-card-header {

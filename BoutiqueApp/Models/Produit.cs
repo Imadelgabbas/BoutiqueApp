@@ -45,6 +45,9 @@ namespace BoutiqueApp.Models
         [BsonElement("productImages")]
         public List<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
 
+        [BsonElement("stockOperations")]
+        public List<string> StockOperations { get; set; } = new();
+
         [BsonElement("stock")]
         public int Stock { get; set; }
 

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using BoutiqueApp.Models;
+using BoutiqueApp.Services;
 using BoutiqueApp.Services.Interfaces;
 
 namespace BoutiqueApp.Controllers
@@ -33,7 +34,12 @@ namespace BoutiqueApp.Controllers
             }
 
             var panier = await _panierService.GetOrCreateAsync(userId);
-            return View(panier);
+            var settings = await _settingsService.GetSettingsAsync() ?? new Settings();
+            return View(new PanierViewModel
+            {
+                Panier = panier,
+                Pricing = CartPricingCalculator.Calculate(panier, settings)
+            });
         }
 
         // POST: Panier/Add
@@ -48,7 +54,7 @@ namespace BoutiqueApp.Controllers
             }
 
             var produit = await _produitService.GetByIdAsync(produitId);
-            if (produit == null)
+            if (produit == null || !produit.Actif)
             {
                 return NotFound();
             }
@@ -157,7 +163,7 @@ namespace BoutiqueApp.Controllers
             if (quantite > 0)
             {
                 var produit = await _produitService.GetByIdAsync(produitId);
-                if (produit == null)
+                if (produit == null || !produit.Actif)
                 {
                     TempData["Error"] = "Ce produit n'est plus disponible.";
                     return RedirectToAction("Index");
@@ -237,11 +243,9 @@ namespace BoutiqueApp.Controllers
             var user = await _userService.GetByIdAsync(userId);
             var model = existingModel ?? new CheckoutViewModel();
 
+            var pricing = CartPricingCalculator.Calculate(panier, settings);
             model.Panier = panier;
-            model.FraisLivraison = panier.Total >= settings.MontantMinLivraisonGratuite
-                ? 0m
-                : settings.FraisLivraisonDefault;
-            model.MontantMinLivraisonGratuite = settings.MontantMinLivraisonGratuite;
+            model.Pricing = pricing;
 
             if (string.IsNullOrWhiteSpace(model.Telephone) && !string.IsNullOrWhiteSpace(user?.Telephone))
             {

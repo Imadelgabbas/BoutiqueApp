@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
+using MongoDB.Driver;
 
 var builder = WebApplication.CreateBuilder(args);
 var configuredUrls = builder.Configuration["ASPNETCORE_URLS"]
@@ -39,6 +40,8 @@ builder.Services.AddSingleton<MongoDbContext>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IProduitService, ProduitService>();
 builder.Services.AddScoped<ICommandeService, CommandeService>();
+builder.Services.AddScoped<IDeliveryOrderStore, DeliveryOrderStore>();
+builder.Services.AddScoped<ICashDeliveryService, CashDeliveryService>();
 builder.Services.AddScoped<IPaiementService, PaiementService>();
 builder.Services.AddScoped<ILogService, LogService>();
 builder.Services.AddScoped<ISupportTicketService, SupportTicketService>();
@@ -48,6 +51,7 @@ builder.Services.AddScoped<ISettingsService, SettingsService>();
 builder.Services.AddScoped<ICategorieService, CategorieService>();
 builder.Services.AddScoped<IImageUploadService, ImageUploadService>();
 builder.Services.AddScoped<IHeroSettingsService, HeroSettingsService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<ContactMessageService>();
 builder.Services.AddScoped<EmailSender>();
 
@@ -161,12 +165,12 @@ app.UseSession();
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
-    if (context.User.Identity?.IsAuthenticated == true
-        && string.IsNullOrWhiteSpace(context.Session.GetString("UserId")))
+    if (context.User.Identity?.IsAuthenticated == true)
     {
         var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrWhiteSpace(userId))
         {
+            context.Session.Clear();
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         }
         else
@@ -189,10 +193,32 @@ app.Use(async (context, next) =>
         }
     }
 
+    else
+    {
+        context.Session.Remove("UserId");
+        context.Session.Remove("UserRole");
+    }
     await next();
 });
 app.UseRateLimiter();
 app.UseAuthorization();
+
+app.MapGet("/health/live", () => Results.Ok());
+app.MapGet("/health/ready", async (MongoDbContext mongo, CancellationToken aborted) =>
+{
+    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(aborted);
+    timeout.CancelAfter(TimeSpan.FromSeconds(3));
+    try
+    {
+        await mongo.Produits.Database.RunCommandAsync<MongoDB.Bson.BsonDocument>(
+            new MongoDB.Bson.BsonDocument("ping", 1), cancellationToken: timeout.Token);
+        return Results.Ok();
+    }
+    catch (Exception ex) when (ex is MongoException or TimeoutException or OperationCanceledException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.MapControllerRoute(
     name: "default",

@@ -11,13 +11,13 @@
 
 <style>
     .user-edit-page {
-        --ue-primary: #6b4a2f;
-        --ue-secondary: #8b6b4c;
-        --ue-bg: #f5f1ea;
-        --ue-accent: #c8a27a;
-        --ue-border: #e0d6c8;
-        --ue-soft: #e8dfd3;
-        --ue-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --ue-primary: var(--mc-ui-ink);
+        --ue-secondary: var(--mc-ui-ink-soft);
+        --ue-bg: var(--mc-ui-page);
+        --ue-accent: var(--mc-ui-caramel);
+        --ue-border: var(--mc-ui-line);
+        --ue-soft: var(--mc-ui-accent-soft);
+        --ue-shadow: var(--mc-ui-shadow-sm);
         background: var(--ue-bg);
         color: var(--ue-primary);
     }
@@ -31,7 +31,7 @@
         padding: 0.8rem 1rem;
         border: 1px solid var(--ue-border);
         border-radius: 16px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
         box-shadow: var(--ue-shadow);
     }
 
@@ -50,16 +50,16 @@
 
     .user-edit-card {
         border: 1px solid var(--ue-border);
-        border-radius: 22px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--ue-shadow);
         overflow: hidden;
     }
 
     .user-edit-card-header {
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .user-edit-card-header h4 {
@@ -90,8 +90,8 @@
     .user-edit-select {
         border: 1px solid var(--ue-border);
         border-radius: 14px;
-        background: #fffdf9;
-        color: #4f4339;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         min-height: 2.85rem;
         box-shadow: none;
         transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
@@ -100,8 +100,8 @@
     .user-edit-input:focus,
     .user-edit-select:focus {
         border-color: var(--ue-secondary);
-        background: #ffffff;
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .user-edit-switch-wrap {
@@ -111,21 +111,21 @@
         padding: 0.72rem 0.9rem;
         border: 1px solid var(--ue-border);
         border-radius: 14px;
-        background: #fffdf9;
+        background: var(--mc-ui-surface);
     }
 
     .user-edit-switch {
         width: 2.8rem;
         height: 1.4rem;
         margin-right: 0.65rem;
-        border-color: rgba(107, 74, 47, 0.25);
-        background-color: #e8dfd3;
+        border-color: var(--mc-ui-line);
+        background-color: var(--mc-ui-surface);
         box-shadow: none;
     }
 
     .user-edit-switch:focus {
         border-color: var(--ue-secondary);
-        box-shadow: 0 0 0 0.2rem rgba(139, 107, 76, 0.12);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .user-edit-switch:checked {
@@ -134,7 +134,7 @@
     }
 
     .user-edit-switch-label {
-        color: #5a4c41;
+        color: var(--mc-ui-ink);
         font-weight: 600;
         margin-bottom: 0;
     }
@@ -149,7 +149,7 @@
         padding: 0.95rem 1rem;
         border: 1px solid var(--ue-border);
         border-radius: 16px;
-        background: #fffaf4;
+        background: var(--mc-ui-surface);
     }
 
     .user-edit-summary-label {
@@ -169,7 +169,7 @@
 
     .user-edit-summary-note {
         margin-top: 0.45rem;
-        color: #6f6156;
+        color: var(--mc-ui-muted);
         line-height: 1.55;
         font-size: 0.88rem;
     }
@@ -186,28 +186,28 @@
     }
 
     .user-edit-badge-role-user {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         color: var(--ue-primary);
     }
 
     .user-edit-badge-role-admin {
-        background: #f3e7d7;
+        background: var(--mc-ui-surface);
         color: var(--ue-primary);
     }
 
     .user-edit-badge-role-superadmin {
-        background: #f1e1cb;
-        color: #7a5939;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .user-edit-badge-status-active {
-        background: #e6f4ea;
-        color: #2e7d32;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .user-edit-badge-status-inactive {
-        background: #f8d7da;
-        color: #842029;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
     }
 
     .user-edit-actions {
@@ -236,23 +236,23 @@
     }
 
     .user-edit-btn {
-        background: #6b4a2f;
-        border-color: #6b4a2f;
-        color: #ffffff;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
     }
 
     .user-edit-btn:hover,
     .user-edit-btn:focus {
-        color: #ffffff;
+        color: var(--mc-ui-on-action);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--ue-shadow);
-        background: #5a3d28;
-        border-color: #5a3d28;
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
     }
 
     .user-edit-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--ue-border);
         color: var(--ue-primary);
     }
@@ -261,7 +261,7 @@
     .user-edit-btn-secondary:focus {
         color: var(--ue-primary);
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--ue-shadow);
     }
 

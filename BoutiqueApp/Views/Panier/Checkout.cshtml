@@ -1,5 +1,4 @@
 @model BoutiqueApp.Models.CheckoutViewModel
-
 @{
     ViewData["Title"] = "Validation commande";
     var checkoutModel = Model ?? new BoutiqueApp.Models.CheckoutViewModel();
@@ -37,6 +36,14 @@
         </ol>
     </section>
 
+    <div class="client-payment-note">
+        <i class="bi bi-cash-coin"></i>
+        <div>
+            <strong>Paiement à la livraison</strong>
+            <span>Vous réglerez le montant total au Livreur après réception de votre commande.</span>
+        </div>
+    </div>
+
     <div class="checkout-layout">
         <section class="checkout-main">
             <div class="checkout-card">
@@ -57,7 +64,7 @@
 
                     <div class="checkout-form-grid">
                         <div class="checkout-field checkout-field-full">
-                            <label asp-for="AdresseLivraison" class="checkout-label"></label>
+                            <label asp-for="AdresseLivraison" class="checkout-label"></label><span class="checkout-required" aria-hidden="true">*</span>
                             <input asp-for="AdresseLivraison"
                                    class="checkout-input"
                                    autocomplete="street-address"
@@ -66,7 +73,7 @@
                         </div>
 
                         <div class="checkout-field">
-                            <label asp-for="VilleLivraison" class="checkout-label"></label>
+                            <label asp-for="VilleLivraison" class="checkout-label"></label><span class="checkout-required" aria-hidden="true">*</span>
                             <input asp-for="VilleLivraison"
                                    class="checkout-input"
                                    autocomplete="address-level2"
@@ -84,7 +91,7 @@
                         </div>
 
                         <div class="checkout-field checkout-field-full">
-                            <label asp-for="Telephone" class="checkout-label"></label>
+                            <label asp-for="Telephone" class="checkout-label"></label><span class="checkout-required" aria-hidden="true">*</span>
                             <input asp-for="Telephone"
                                    type="tel"
                                    class="checkout-input"

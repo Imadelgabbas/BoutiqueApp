@@ -1,1098 +1,301 @@
+@model BoutiqueApp.ViewModels.AdminDashboardViewModel
+@using BoutiqueApp.Utilities
 @{
-    ViewData["Title"] = "Dashboard Admin";
+    ViewData["Title"] = "Vue d’ensemble";
+    var requestedQueue = Context.Request.Query["queue"].ToString();
+    var queue = requestedQueue == "recent" || Model.Queues.Any(q => q.Key == requestedQueue) ? requestedQueue : "all";
+    var search = Context.Request.Query["q"].ToString().Trim();
+    var selectedOrders = Model.SelectOrders(queue).Where(row => string.IsNullOrEmpty(search)
+        || (row.Order.NumeroCommande ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)
+        || (row.Order.NomClient ?? "").Contains(search, StringComparison.OrdinalIgnoreCase)).ToList();
+    const int pageSize = 8;
+    var pages = Math.Max(1, (int)Math.Ceiling(selectedOrders.Count / (double)pageSize));
+    var currentPage = int.TryParse(Context.Request.Query["page"], out var parsedPage) ? Math.Clamp(parsedPage, 1, pages) : 1;
+    string ListUrl(string key, int page = 1, string? query = null) => "/Admin?queue=" + Uri.EscapeDataString(key)
+        + "&page=" + page + (string.IsNullOrEmpty(query) ? "" : "&q=" + Uri.EscapeDataString(query)) + "#admin-orders";
 
-    var totalCommandes = ViewBag.TotalCommandes is int tc ? tc : 0;
-    var commandesEnAttente = ViewBag.CommandesEnAttente is int cea ? cea : 0;
-    var totalProduits = ViewBag.TotalProduits is int tp ? tp : 0;
-    var produitsActifs = ViewBag.ProduitsActifs is int pa ? pa : 0;
-    var totalClients = ViewBag.TotalClients is int tcl ? tcl : 0;
-    var revenusReels = ViewBag.RevenusReels is decimal rr ? rr : 0m;
-    var paiementsEnAttente = ViewBag.PaiementsEnAttente is int pea ? pea : 0;
-    var ticketsOuverts = ViewBag.TicketsOuverts is int to ? to : 0;
-    var messagesNonLus = ViewBag.MessagesNonLus is int mnl ? mnl : 0;
-    var produitsEpuises = ViewBag.ProduitsEpuises is int pe ? pe : 0;
-    var alertesStock = ViewBag.AlertesStock is int ast ? ast : 0;
-    var produitsInactifs = Math.Max(totalProduits - produitsActifs, 0);
-
-    var dernieresCommandes = ViewBag.DernieresCommandes as List<BoutiqueApp.Models.Commande> ?? new List<BoutiqueApp.Models.Commande>();
-    var derniersTickets = ViewBag.DerniersTickets as List<BoutiqueApp.Models.SupportTicket> ?? new List<BoutiqueApp.Models.SupportTicket>();
-    var derniersMessages = ViewBag.DerniersMessages as List<BoutiqueApp.Models.ContactMessage> ?? new List<BoutiqueApp.Models.ContactMessage>();
-    var produitsStockFaible = ViewBag.ProduitsStockFaible as List<BoutiqueApp.Models.Produit> ?? new List<BoutiqueApp.Models.Produit>();
-
-    var commandesLivrees = dernieresCommandes.Count(c => c.Statut == "Livree");
-    var commandesEnCours = dernieresCommandes.Count(c => c.Statut == "Approuvee" || c.Statut == "EnPreparation" || c.Statut == "Expediee");
-    var notificationCount = commandesEnAttente + paiementsEnAttente + ticketsOuverts + messagesNonLus + alertesStock;
-    var adminUserName = Context.Session.GetString("UserName")?.Trim();
-    var adminFirstName = string.IsNullOrWhiteSpace(adminUserName)
-        ? "admin"
-        : (adminUserName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "admin");
-
-    string GetOrderStatusLabel(string status) => status switch
+    var contextUrl = ListUrl(queue, currentPage, search);
+    var returnQuery = "?returnUrl=" + Uri.EscapeDataString(contextUrl);
+    var selectedLabel = queue == "recent" ? "Commandes récentes" : queue == "all" ? "Commandes prioritaires" : Model.Queues.First(q => q.Key == queue).Label;
+    var stockAlertCount = Model.OutOfStockCount + Model.LowStockCount;
+    var metrics = new[]
     {
-        "EnAttente" => "En attente",
-        "Approuvee" => "Confirmée",
-        "Payee" => "Confirmée",
-        "EnPreparation" => "Confirmée",
-        "Expediee" => "Livraison en cours",
-        "Livree" => "Livrée",
-        "Refusee" => "Refusée",
-        "Annulee" => "Annulée",
-        _ => status
+        (Label: "Commandes", Value: Model.Orders.Count, Note: "Historique complet", Icon: "bi-bag-check", Tone: "ink", Url: ListUrl("recent")),
+        (Label: "À traiter", Value: Model.PriorityOrders.Count, Note: "Commandes prioritaires", Icon: "bi-list-check", Tone: "sand", Url: ListUrl("all")),
+        (Label: "Produits actifs", Value: Model.ActiveProducts, Note: "Dans le catalogue", Icon: "bi-tags", Tone: "green", Url: "/Produits/Manage"),
+        (Label: "Alertes stock", Value: stockAlertCount, Note: $"{Model.OutOfStockCount} en rupture", Icon: "bi-box-seam", Tone: stockAlertCount > 0 ? "rose" : "ink", Url: "#admin-stock")
     };
 
-    string GetOrderStatusClass(string status) => status switch
+    string Status(string state) => state switch
     {
-        "EnAttente" => "status-warm",
-        "Approuvee" or "Payee" or "EnPreparation" or "Expediee" => "status-info",
-        "Livree" => "status-success",
-        "Refusee" or "Annulee" => "status-danger",
-        _ => "status-muted"
+        "EnAttente" => "À valider", "Approuvee" or "Confirmee" or "Confirmée" => "Confirmée",
+        "EnPreparation" => "En préparation", "Expediee" or "LivraisonEnCours" => "En livraison",
+        "Livree" => "Livrée", "EchecLivraison" => "Échec de livraison", "Annulee" => "Annulée",
+        "Refusee" => "Refusée", "Payee" => "Payée", _ => "État à vérifier : " + state
     };
-
-    var primaryActions = new[]
+    string Tone(string state) => state switch
     {
-        new { Href = "/Commandes/Pending", Icon = "bi-hourglass-split", Title = "Commandes en attente", Meta = $"{commandesEnAttente} à valider", Tone = "is-warm" },
-        new { Href = "/Commandes/All", Icon = "bi-box-seam", Title = "Toutes les commandes", Meta = "Suivi, statuts et livraison", Tone = "is-neutral" },
-        new { Href = "/Produits/Manage", Icon = "bi-tags", Title = "Catalogue produits", Meta = $"{produitsActifs} actifs / {produitsInactifs} inactif(s)", Tone = "is-neutral" },
-        new { Href = "/Users", Icon = "bi-people", Title = "Clients", Meta = $"{totalClients} comptes", Tone = "is-neutral" }
+        "EchecLivraison" => "danger", "Livree" or "Payee" => "success", "EnAttente" => "warm", _ => "neutral"
     };
-
-    var secondaryActions = new[]
+    string Reason(string kind) => kind switch
     {
-        new { Href = "/Paiement/PendingSurPlace", Icon = "bi-cash-coin", Title = "Paiements", Meta = $"{paiementsEnAttente} à confirmer", Tone = "is-gold" },
-        new { Href = "/SupportTicket", Icon = "bi-chat-dots", Title = "Support", Meta = $"{ticketsOuverts} ouverts", Tone = "is-warm" },
-        new { Href = "/Admin/ContactMessages", Icon = "bi-envelope", Title = "Messages contact", Meta = $"{messagesNonLus} non lus", Tone = "is-warm" },
-        new { Href = "/Admin/DeliverySettings", Icon = "bi-sliders", Title = "Livraison", Meta = "Frais et seuils", Tone = "is-neutral" },
-        new { Href = "/Categories", Icon = "bi-folder2", Title = "Categories", Meta = "Structure catalogue", Tone = "is-neutral" },
-        new { Href = "/Hero", Icon = "bi-image", Title = "Hero / Accueil", Meta = "Visuels boutique", Tone = "is-neutral" }
+        "returns" => "Retour physique à vérifier", "incidents" => "Incident à examiner", "pending" => "Validation attendue",
+        "funds" => "Fonds non encore remis", "collect" => "Paiement non enregistré", "assign" => "Aucun livreur affecté", _ => ""
     };
 }
 
-<style>
-    .az-admin {
-        --az-bg: #0c0a09;
-        --az-panel: rgba(23, 18, 15, 0.92);
-        --az-panel-2: rgba(32, 24, 19, 0.9);
-        --az-border: rgba(234, 182, 118, 0.16);
-        --az-border-strong: rgba(234, 182, 118, 0.26);
-        --az-text: #fff4e6;
-        --az-muted: rgba(255, 245, 235, 0.68);
-        --az-soft: rgba(255, 255, 255, 0.045);
-        --az-gold: #eab676;
-        --az-beige: #f8ead8;
-        --az-brown: #c17767;
-        --az-success: #87c38f;
-        --az-danger: #e88f86;
-        min-height: calc(100vh - 78px);
-        padding: 1.15rem 0 2.4rem;
-        background:
-            radial-gradient(circle at 12% 8%, rgba(193, 119, 103, 0.16), transparent 25%),
-            radial-gradient(circle at 88% 12%, rgba(234, 182, 118, 0.13), transparent 24%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 58%, #080605 100%);
-        color: var(--az-text);
-    }
-
-    .az-admin-shell {
-        width: min(100% - 1.2rem, 1480px);
-        margin: 0 auto;
-        display: grid;
-        gap: 0.8rem;
-    }
-
-    .az-admin-hero,
-    .az-admin-card,
-    .az-admin-stat,
-    .az-admin-action {
-        border: 1px solid var(--az-border);
-        background:
-            linear-gradient(145deg, rgba(30, 23, 19, 0.95), rgba(15, 11, 10, 0.92)),
-            var(--az-panel);
-        box-shadow: 0 24px 56px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        backdrop-filter: blur(18px);
-    }
-
-    .az-admin-hero {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 0.9rem;
-        align-items: center;
-        padding: clamp(0.9rem, 1.45vw, 1.2rem);
-        border-radius: 20px;
-    }
-
-    .az-admin-kicker {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        color: var(--az-gold);
-        font-size: 0.74rem;
-        font-weight: 800;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-    }
-
-    .az-admin-kicker::before {
-        content: "";
-        width: 28px;
-        height: 1px;
-        background: currentColor;
-    }
-
-    .az-admin-title {
-        margin: 0.32rem 0 0;
-        color: #fff8ef;
-        font-family: "Playfair Display", Georgia, serif;
-        font-size: clamp(1.35rem, 2vw, 1.85rem);
-        font-weight: 800;
-        line-height: 1.08;
-    }
-
-    .az-admin-subtitle {
-        max-width: 58ch;
-        margin: 0.35rem 0 0;
-        color: var(--az-muted);
-        font-size: 0.9rem;
-        line-height: 1.45;
-    }
-
-    .az-admin-subtitle strong {
-        color: #fff1df;
-        font-weight: 900;
-    }
-
-    .az-admin-hero-side {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 0.55rem;
-    }
-
-    .az-admin-signal {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.55rem;
-        min-height: 2.25rem;
-        padding: 0.5rem 0.8rem;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.18);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f8ead8;
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .az-admin-hero-actions {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        gap: 0.5rem;
-    }
-
-    .az-admin-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.45rem;
-        min-height: 2.35rem;
-        padding: 0.58rem 0.85rem;
-        border-radius: 999px;
-        border: 1px solid rgba(248, 234, 216, 0.34);
-        background: transparent;
-        color: var(--az-beige);
-        font-size: 0.76rem;
-        font-weight: 800;
-        text-decoration: none;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
-        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .az-admin-btn:hover,
-    .az-admin-btn:focus {
-        transform: translateY(-2px);
-        border-color: rgba(248, 234, 216, 0.52);
-        background: rgba(248, 234, 216, 0.08);
-        color: #fff8ef;
-        text-decoration: none;
-    }
-
-    .az-admin-btn.is-primary {
-        border-color: rgba(248, 234, 216, 0.58);
-        background: linear-gradient(135deg, #f8ead8 0%, #f2d1a4 48%, #eab676 100%);
-        color: #1b120d;
-        box-shadow:
-            0 18px 34px rgba(234, 182, 118, 0.2),
-            inset 0 1px 0 rgba(255, 255, 255, 0.28);
-    }
-
-    .az-admin-btn.is-primary i {
-        color: #3b271e;
-    }
-
-    .az-admin-btn.is-primary:hover,
-    .az-admin-btn.is-primary:focus {
-        color: #1b120d;
-        background: linear-gradient(135deg, #fff4e6 0%, #f3d8b2 48%, #efc284 100%);
-        box-shadow:
-            0 22px 40px rgba(234, 182, 118, 0.24),
-            inset 0 1px 0 rgba(255, 255, 255, 0.32);
-    }
-
-    .az-admin-stats {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.58rem;
-    }
-
-    .az-admin-stat {
-        min-height: 70px;
-        padding: 0.56rem 0.68rem;
-        border-radius: 15px;
-        display: grid;
-        align-content: center;
-        gap: 0.32rem;
-    }
-
-    .az-admin-stat-top {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.55rem;
-    }
-
-    .az-admin-stat-label {
-        color: rgba(234, 182, 118, 0.84);
-        font-size: 0.64rem;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-    }
-
-    .az-admin-stat-value {
-        margin: 0.16rem 0 0;
-        color: #fff8ef;
-        font-size: clamp(1.02rem, 1.28vw, 1.28rem);
-        font-weight: 900;
-        line-height: 1;
-        overflow-wrap: anywhere;
-    }
-
-    .az-admin-stat-value.is-catalog {
-        font-size: clamp(0.86rem, 1vw, 1rem);
-        line-height: 1.12;
-    }
-
-    .az-admin-stat-icon {
-        width: 1.9rem;
-        height: 1.9rem;
-        border-radius: 10px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(234, 182, 118, 0.1);
-        color: var(--az-gold);
-    }
-
-    .az-admin-stat-note {
-        color: var(--az-muted);
-        font-size: 0.68rem;
-        font-weight: 700;
-        line-height: 1.25;
-    }
-
-    .az-admin-main-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1.8fr) minmax(300px, 0.55fr);
-        gap: 0.85rem;
-        align-items: start;
-    }
-
-    .az-admin-left,
-    .az-admin-side {
-        display: grid;
-        gap: 0.85rem;
-        min-width: 0;
-    }
-
-    .az-admin-card {
-        border-radius: 20px;
-        overflow: hidden;
-    }
-
-    .az-admin-card-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.8rem;
-        padding: 0.82rem 0.95rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.025);
-    }
-
-    .az-admin-card-title {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        color: #fff1df;
-        font-size: 0.8rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-    }
-
-    .az-admin-card-caption {
-        margin-top: 0.18rem;
-        color: var(--az-muted);
-        font-size: 0.78rem;
-    }
-
-    .az-admin-card-link {
-        color: #f2d6ad;
-        font-size: 0.76rem;
-        font-weight: 800;
-        white-space: nowrap;
-        text-decoration: none;
-    }
-
-    .az-admin-card-link:hover {
-        color: #fff4e0;
-        text-decoration: underline;
-        text-underline-offset: 0.2rem;
-    }
-
-    .az-admin-actions-grid {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.65rem;
-        padding: 0.82rem;
-    }
-
-    .az-admin-actions-grid.is-primary {
-        padding-bottom: 0.68rem;
-    }
-
-    .az-admin-secondary-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.65rem;
-        padding: 0.75rem 0 0;
-    }
-
-    .az-admin-action {
-        min-height: 94px;
-        padding: 0.72rem;
-        border-radius: 16px;
-        color: var(--az-beige);
-        text-decoration: none;
-        display: grid;
-        align-content: space-between;
-        gap: 0.6rem;
-        transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
-    }
-
-    .az-admin-action.is-featured {
-        min-height: 104px;
-        border-color: rgba(234, 182, 118, 0.22);
-        background:
-            linear-gradient(145deg, rgba(48, 36, 29, 0.94), rgba(18, 13, 11, 0.94)),
-            var(--az-panel);
-    }
-
-    .az-admin-secondary-grid .az-admin-action {
-        min-height: 92px;
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.032);
-    }
-
-    .az-admin-more-actions {
-        margin: 0 0.82rem 0.82rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        border-radius: 18px;
-        background: rgba(255, 255, 255, 0.025);
-    }
-
-    .az-admin-more-actions summary {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.8rem;
-        padding: 0.72rem 0.85rem;
-        color: #f2d6ad;
-        cursor: pointer;
-        font-size: 0.8rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        list-style: none;
-    }
-
-    .az-admin-more-actions summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .az-admin-more-actions summary::after {
-        content: "+";
-        width: 1.7rem;
-        height: 1.7rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.18);
-        background: rgba(234, 182, 118, 0.08);
-        color: #f8ead8;
-    }
-
-    .az-admin-more-actions[open] summary::after {
-        content: "-";
-    }
-
-    .az-admin-more-body {
-        padding: 0 0.85rem 0.85rem;
-    }
-
-    .az-admin-action:hover,
-    .az-admin-action:focus {
-        transform: translateY(-3px);
-        border-color: var(--az-border-strong);
-        background: linear-gradient(145deg, rgba(42, 31, 25, 0.96), rgba(20, 15, 12, 0.94));
-        color: #fff8ef;
-        text-decoration: none;
-    }
-
-    .az-admin-action-icon {
-        width: 2.08rem;
-        height: 2.08rem;
-        border-radius: 12px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        background: rgba(234, 182, 118, 0.1);
-        color: var(--az-gold);
-    }
-
-    .az-admin-action strong {
-        display: block;
-        color: #fff1df;
-        font-size: 0.84rem;
-        line-height: 1.25;
-    }
-
-    .az-admin-action small {
-        display: block;
-        margin-top: 0.2rem;
-        color: var(--az-muted);
-        font-size: 0.72rem;
-        font-weight: 700;
-    }
-
-    .az-admin-table-wrap {
-        padding: 0.55rem 0.85rem 0.9rem;
-    }
-
-    .az-admin-table {
-        width: 100%;
-        min-width: 820px;
-        margin: 0;
-        border-collapse: separate;
-        border-spacing: 0 0.52rem;
-    }
-
-    .az-admin-table th {
-        padding: 0.55rem 0.75rem;
-        border: 0;
-        color: rgba(234, 182, 118, 0.84);
-        font-size: 0.72rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-
-    .az-admin-table td {
-        padding: 0.68rem 0.75rem;
-        border-top: 1px solid rgba(234, 182, 118, 0.13);
-        border-bottom: 1px solid rgba(234, 182, 118, 0.13);
-        background: rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.84);
-        vertical-align: middle;
-    }
-
-    .az-admin-table td:first-child {
-        border-left: 1px solid rgba(234, 182, 118, 0.13);
-        border-top-left-radius: 16px;
-        border-bottom-left-radius: 16px;
-    }
-
-    .az-admin-table td:last-child {
-        border-right: 1px solid rgba(234, 182, 118, 0.13);
-        border-top-right-radius: 16px;
-        border-bottom-right-radius: 16px;
-    }
-
-    .az-admin-order-code {
-        color: #f0d3a4;
-        font-weight: 900;
-        text-decoration: none;
-    }
-
-    .az-admin-order-code:hover {
-        color: #fff0d4;
-        text-decoration: underline;
-        text-underline-offset: 0.2rem;
-    }
-
-    .az-admin-muted {
-        color: var(--az-muted);
-        font-size: 0.82rem;
-    }
-
-    .az-admin-total {
-        color: #fff8ef;
-        font-weight: 900;
-        white-space: nowrap;
-    }
-
-    .status-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 1.65rem;
-        padding: 0.28rem 0.62rem;
-        border-radius: 999px;
-        border: 1px solid transparent;
-        font-size: 0.68rem;
-        font-weight: 800;
-        white-space: nowrap;
-    }
-
-    .status-warm {
-        background: rgba(243, 156, 18, 0.14);
-        border-color: rgba(243, 156, 18, 0.2);
-        color: #f2bd68;
-    }
-
-    .status-info,
-    .status-brand {
-        background: rgba(234, 182, 118, 0.1);
-        border-color: rgba(234, 182, 118, 0.18);
-        color: #f0d3a4;
-    }
-
-    .status-success {
-        background: rgba(73, 150, 102, 0.16);
-        border-color: rgba(73, 150, 102, 0.22);
-        color: var(--az-success);
-    }
-
-    .status-danger {
-        background: rgba(193, 119, 103, 0.16);
-        border-color: rgba(193, 119, 103, 0.24);
-        color: var(--az-danger);
-    }
-
-    .status-muted {
-        background: rgba(255, 255, 255, 0.05);
-        border-color: rgba(255, 255, 255, 0.08);
-        color: var(--az-muted);
-    }
-
-    .az-admin-mini-actions {
-        display: flex;
-        flex-wrap: nowrap;
-        justify-content: flex-end;
-        gap: 0.36rem;
-    }
-
-    .az-admin-mini-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.35rem;
-        min-height: 1.95rem;
-        padding: 0.42rem 0.6rem;
-        border-radius: 999px;
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        background: rgba(255, 255, 255, 0.045);
-        color: var(--az-beige);
-        font-size: 0.7rem;
-        font-weight: 800;
-        text-decoration: none;
-    }
-
-    .az-admin-mini-btn:hover {
-        color: #fff8ef;
-        background: rgba(234, 182, 118, 0.1);
-        text-decoration: none;
-    }
-
-    .az-admin-feed {
-        display: grid;
-        gap: 0.5rem;
-        padding: 0.75rem;
-    }
-
-    .az-admin-feed-item {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 0.65rem;
-        padding: 0.65rem;
-        border-radius: 14px;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: rgba(255, 255, 255, 0.035);
-        color: var(--az-beige);
-        text-decoration: none;
-    }
-
-    .az-admin-feed-item:hover {
-        color: #fff8ef;
-        border-color: rgba(234, 182, 118, 0.22);
-        background: rgba(255, 255, 255, 0.055);
-        text-decoration: none;
-    }
-
-    .az-admin-feed-title {
-        display: block;
-        color: #fff1df;
-        font-size: 0.82rem;
-        font-weight: 800;
-        line-height: 1.35;
-    }
-
-    .az-admin-empty {
-        padding: 0.95rem;
-        color: var(--az-muted);
-        text-align: center;
-    }
-
-    .az-admin-alert-list {
-        display: grid;
-        gap: 0.45rem;
-        padding: 0.75rem;
-    }
-
-    .az-admin-alert-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.8rem;
-        padding: 0.62rem;
-        border-radius: 14px;
-        background: rgba(255, 255, 255, 0.035);
-        color: var(--az-muted);
-    }
-
-    .az-admin-tabs {
-        display: flex;
-        gap: 0.35rem;
-        padding: 0.65rem 0.75rem 0;
-        overflow-x: auto;
-    }
-
-    .az-admin-tab {
-        flex: 1 1 0;
-        min-height: 2.1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        border-radius: 999px;
-        background: rgba(255, 255, 255, 0.035);
-        color: rgba(255, 245, 235, 0.72);
-        font-size: 0.68rem;
-        font-weight: 900;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-    }
-
-    .az-admin-tab.is-active {
-        border-color: rgba(234, 182, 118, 0.32);
-        background: rgba(234, 182, 118, 0.12);
-        color: #fff1df;
-    }
-
-    .az-admin-tab-panel {
-        display: none;
-    }
-
-    .az-admin-tab-panel.is-active {
-        display: block;
-        max-height: 342px;
-        overflow-y: auto;
-    }
-
-    .az-admin-panel-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        margin: 0 0.75rem 0.75rem;
-        color: #f2d6ad;
-        font-size: 0.78rem;
-        font-weight: 900;
-        text-decoration: none;
-    }
-
-    .az-admin-panel-link:hover {
-        color: #fff4e6;
-        text-decoration: underline;
-        text-underline-offset: 0.2rem;
-    }
-
-    @@media (max-width: 1199.98px) {
-        .az-admin-actions-grid,
-        .az-admin-secondary-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+<div class="mc-admin-dashboard" data-admin-dashboard>
+    <header class="mc-dashboard-hero">
+        <div>
+            <h1>Vue d’ensemble</h1>
+            <p><i class="bi bi-clock" aria-hidden="true"></i> Actualisé à <time datetime="@Model.SnapshotUtc.ToString("O")">@Model.SnapshotUtc.ToString("HH:mm") UTC</time></p>
+        </div>
+        <div class="mc-dashboard-actions">
+            <a class="mc-dashboard-action is-outline" href="/Commandes/All"><i class="bi bi-bag-check" aria-hidden="true"></i> Gérer les commandes</a>
+            <a class="mc-dashboard-action" href="/Produits/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i> Ajouter un produit</a>
+        </div>
+    </header>
+
+    <section class="mc-dashboard-metrics" aria-label="Indicateurs de la boutique">
+        @foreach (var metric in metrics)
+        {
+            <a class="mc-dashboard-metric" href="@metric.Url">
+                <span class="mc-dashboard-metric-top">
+                    <span class="mc-dashboard-icon is-@metric.Tone"><i class="bi @metric.Icon" aria-hidden="true"></i></span>
+                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </span>
+                <span class="mc-dashboard-metric-label">@metric.Label</span>
+                <strong>@metric.Value</strong>
+                <small>@metric.Note</small>
+            </a>
         }
+    </section>
 
-        .az-admin-main-grid {
-            grid-template-columns: 1fr;
-        }
-    }
-
-    @@media (max-width: 991.98px) {
-        .az-admin-stats {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-
-    @@media (max-width: 767.98px) {
-        .az-admin {
-            padding-top: 1rem;
-        }
-
-        .az-admin-hero {
-            grid-template-columns: 1fr;
-            border-radius: 18px;
-        }
-
-        .az-admin-hero-side {
-            justify-content: flex-start;
-            flex-wrap: wrap;
-        }
-
-        .az-admin-hero-actions {
-            justify-content: flex-start;
-        }
-
-        .az-admin-actions-grid,
-        .az-admin-secondary-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .az-admin-card-header {
-            flex-direction: column;
-            align-items: flex-start;
-        }
-
-        .az-admin-table-wrap {
-            padding-left: 0.7rem;
-            padding-right: 0.7rem;
-        }
-
-        .az-admin-mini-actions {
-            flex-wrap: wrap;
-        }
-    }
-
-    @@media (max-width: 575.98px) {
-        .az-admin-stats {
-            grid-template-columns: 1fr;
-        }
-
-        .az-admin-hero-actions,
-        .az-admin-btn {
-            width: 100%;
-        }
-    }
-</style>
-
-<div class="az-admin">
-    <div class="az-admin-shell">
-        <section class="az-admin-hero">
-            <div>
-                <span class="az-admin-kicker">Back-office quotidien</span>
-                <h1 class="az-admin-title">Bonjour @adminFirstName</h1>
-                <p class="az-admin-subtitle">
-                    <strong>@notificationCount action(s)</strong> nécessitent votre attention aujourd'hui.
-                    Commandes, clients et catalogue restent accessibles sans bruit visuel.
-                </p>
+    <div class="mc-dashboard-workspace">
+        <section class="mc-admin-panel mc-dashboard-orders" id="admin-orders" aria-labelledby="admin-orders-title">
+            <div class="mc-admin-section-heading">
+                <div>
+                    <h2 id="admin-orders-title">@selectedLabel <span class="mc-admin-count">@selectedOrders.Count</span></h2>
+                    <p>@(queue == "recent" ? "Les plus récentes en premier" : "Retours et incidents en priorité")</p>
+                </div>
+                <a class="mc-admin-text-link" href="/Commandes/All">Toutes les commandes <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             </div>
 
-            <aside class="az-admin-hero-side">
-                <div class="az-admin-hero-actions">
-                    <a class="az-admin-btn is-primary" href="/Commandes/Pending">
-                        <i class="bi bi-check2-circle"></i>
-                        Valider commandes
-                    </a>
-                    <a class="az-admin-btn is-outline" href="/">
-                        <i class="bi bi-arrow-left"></i>
-                        Retour à la boutique
-                    </a>
+            <div class="mc-admin-list-toolbar">
+                <nav class="mc-admin-segments" aria-label="Vue des commandes">
+                    <a href="@ListUrl("all")" aria-current="@(queue == "all" ? "page" : null)">À traiter</a>
+                    <a href="@ListUrl("recent")" aria-current="@(queue == "recent" ? "page" : null)">Récentes</a>
+                </nav>
+                <form method="get" action="/Admin#admin-orders" class="mc-admin-search" role="search">
+                    <input type="hidden" name="queue" value="@queue" />
+                    <label class="visually-hidden" for="admin-order-search">Rechercher une commande ou un client</label>
+                    <input id="admin-order-search" type="search" name="q" value="@search" placeholder="Commande ou client" />
+                    <button type="submit" aria-label="Rechercher"><i class="bi bi-search" aria-hidden="true"></i></button>
+                </form>
+            </div>
+
+            @if (!string.IsNullOrEmpty(search))
+            {
+                <p class="mc-admin-filter-note">Résultats pour « @search » · <a href="@ListUrl(queue)">Effacer la recherche</a></p>
+            }
+            @if (selectedOrders.Count == 0)
+            {
+                <div class="mc-admin-empty mc-dashboard-orders-empty">
+                    <span class="mc-dashboard-icon is-sand"><i class="bi bi-inbox" aria-hidden="true"></i></span>
+                    <p><strong>@(string.IsNullOrEmpty(search) ? "Aucune commande dans cette liste" : "Aucun résultat pour cette recherche")</strong></p>
+                    @if (!string.IsNullOrEmpty(search))
+                    {
+                        <a class="mc-admin-text-link" href="@ListUrl(queue)">Réinitialiser la recherche</a>
+                    }
+                    else if (queue != "recent")
+                    {
+                        <a class="mc-admin-text-link" href="@ListUrl("recent")">Voir les commandes récentes <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                    }
                 </div>
-            </aside>
+            }
+            else
+            {
+                <div class="mc-admin-orders-wrap">
+                    <table class="mc-admin-orders">
+                        <caption class="visually-hidden">@selectedLabel</caption>
+                        <thead>
+                            <tr><th scope="col">Commande / client</th><th scope="col">Situation</th><th scope="col">Livreur</th><th scope="col">Montant</th><th scope="col">Action</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in selectedOrders.Skip((currentPage - 1) * pageSize).Take(pageSize))
+                            {
+                                var order = row.Order;
+                                var detailsUrl = "/Commandes/Details/" + order.Id + returnQuery;
+                                var actionUrl = row.Kind is "funds" or "collect"
+                                    ? "/Paiement/All?focus=" + row.Kind + "&returnUrl=" + Uri.EscapeDataString(contextUrl) + "#fund-order-" + order.Id
+                                    : detailsUrl + (row.Kind is "returns" or "incidents" ? "#order-tracking" : row.Kind is "assign" or "pending" ? "#order-admin-actions" : "");
+                                <tr>
+                                    <td class="mc-admin-order-identity">
+                                        <a href="@detailsUrl" data-admin-context-link>@(string.IsNullOrWhiteSpace(order.NumeroCommande) ? "Commande sans numéro" : order.NumeroCommande)</a>
+                                        <strong>@(string.IsNullOrWhiteSpace(order.NomClient) ? "Client non renseigné" : order.NomClient)</strong>
+                                        <small>@order.DateCommande.ToString("dd/MM/yyyy · HH:mm")</small>
+                                    </td>
+                                    <td class="mc-admin-order-state">
+                                        <span class="mc-admin-badge is-@Tone(order.Statut)">@Status(order.Statut)</span>
+                                        @if (!string.IsNullOrEmpty(Reason(row.Kind))) { <small>@Reason(row.Kind)</small> }
+                                        <small>@DeliveryWorkflow.PaymentLabel(order)</small>
+                                    </td>
+                                    <td data-label="Livreur">@(string.IsNullOrWhiteSpace(order.LivreurNom) ? string.IsNullOrWhiteSpace(order.LivreurId) ? "Non affecté" : "Nom indisponible" : order.LivreurNom)</td>
+                                    <td data-label="Total" class="mc-admin-money">@order.Total.ToString("N2") DH</td>
+                                    <td class="mc-admin-order-action">
+                                        <a class="mc-admin-button @(row.Kind == "recent" ? "is-secondary" : "")" href="@actionUrl" data-admin-context-link>@row.Action <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <nav class="mc-admin-pagination" aria-label="Pagination des commandes">
+                    <span>Page @currentPage / @pages · @selectedOrders.Count commande(s)</span>
+                    <div>
+                        @if (currentPage > 1) { <a href="@ListUrl(queue, currentPage - 1, search)" rel="prev">Précédente</a> }
+                        @if (currentPage < pages) { <a href="@ListUrl(queue, currentPage + 1, search)" rel="next">Suivante</a> }
+                    </div>
+                </nav>
+            }
+            @if (queue == "assign" && Model.ActiveCouriers == 0)
+            {
+                <p class="mc-admin-notice">Aucun livreur actif disponible. <a href="/Users">Consulter les utilisateurs</a>.</p>
+            }
         </section>
 
-        <section class="az-admin-stats" aria-label="Statistiques admin">
-            <article class="az-admin-stat">
-                <div class="az-admin-stat-top">
-                    <div>
-                        <div class="az-admin-stat-label">Commandes</div>
-                        <p class="az-admin-stat-value">@totalCommandes</p>
-                    </div>
-                    <span class="az-admin-stat-icon"><i class="bi bi-box-seam"></i></span>
-                </div>
-                <span class="az-admin-stat-note">@commandesEnAttente en attente de validation</span>
-            </article>
-
-            <article class="az-admin-stat">
-                <div class="az-admin-stat-top">
-                    <div>
-                        <div class="az-admin-stat-label">Montant des commandes</div>
-                        <p class="az-admin-stat-value">@revenusReels.ToString("N2") DH</p>
-                    </div>
-                    <span class="az-admin-stat-icon"><i class="bi bi-cash-coin"></i></span>
-                </div>
-                <span class="az-admin-stat-note">@paiementsEnAttente paiement(s) à confirmer</span>
-            </article>
-
-            <article class="az-admin-stat">
-                <div class="az-admin-stat-top">
-                    <div>
-                        <div class="az-admin-stat-label">Catalogue</div>
-                        <p class="az-admin-stat-value is-catalog">@produitsActifs actifs / @produitsInactifs inactif(s)</p>
-                    </div>
-                    <span class="az-admin-stat-icon"><i class="bi bi-tags"></i></span>
-                </div>
-                <span class="az-admin-stat-note">@alertesStock alerte(s) stock, @produitsEpuises épuisé(s)</span>
-            </article>
-
-            <article class="az-admin-stat">
-                <div class="az-admin-stat-top">
-                    <div>
-                        <div class="az-admin-stat-label">Clients</div>
-                        <p class="az-admin-stat-value">@totalClients</p>
-                    </div>
-                    <span class="az-admin-stat-icon"><i class="bi bi-people"></i></span>
-                </div>
-                <span class="az-admin-stat-note">@ticketsOuverts ticket(s), @messagesNonLus message(s) non lus</span>
-            </article>
+        <section class="mc-admin-panel mc-dashboard-queues" aria-labelledby="admin-tasks-title">
+            <div class="mc-admin-section-heading">
+                <h2 id="admin-tasks-title">Suivi des opérations</h2>
+            </div>
+            <nav class="mc-dashboard-task-list" aria-label="Filtres par opération">
+                @foreach (var task in Model.Queues)
+                {
+                    var taskTone = task.Key is "incidents" or "returns" ? "rose" : task.Key is "funds" or "collect" ? "green" : "sand";
+                    <a href="@ListUrl(task.Key)" class="mc-dashboard-task @(task.Count == 0 ? "is-quiet" : "")" aria-current="@(queue == task.Key ? "true" : null)">
+                        <span class="mc-dashboard-icon is-@taskTone"><i class="bi @task.Icon" aria-hidden="true"></i></span>
+                        <span class="mc-dashboard-task-copy">
+                            <strong>@task.Label</strong>
+                            <small>@task.Description</small>
+                        </span>
+                        <span class="mc-dashboard-task-total" data-queue-count="@task.Key">@task.Count</span>
+                    </a>
+                }
+            </nav>
         </section>
-
-        <div class="az-admin-main-grid">
-            <main class="az-admin-left">
-                <section class="az-admin-card az-admin-orders-card">
-                    <div class="az-admin-card-header">
-                        <div>
-                            <div class="az-admin-card-title"><i class="bi bi-box-seam"></i> Dernieres commandes</div>
-                            <div class="az-admin-card-caption">@commandesEnCours commande(s) en cours, @commandesLivrees livree(s) dans les mouvements recents.</div>
-                        </div>
-                        <a href="/Commandes/All" class="az-admin-card-link">Voir tout</a>
-                    </div>
-
-                    @if (dernieresCommandes.Any())
-                    {
-                        <div class="table-responsive az-admin-table-wrap">
-                            <table class="az-admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Commande</th>
-                                        <th>Client</th>
-                                        <th>Date</th>
-                                        <th>Total</th>
-                                        <th>Statut</th>
-                                        <th></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var cmd in dernieresCommandes.Take(8))
-                                    {
-                                        <tr>
-                                            <td>
-                                                <a class="az-admin-order-code" href="/Commandes/Details/@cmd.Id">@cmd.NumeroCommande</a>
-                                            </td>
-                                            <td>
-                                                <strong>@cmd.NomClient</strong>
-                                                <div class="az-admin-muted">@cmd.EmailClient</div>
-                                            </td>
-                                            <td>@cmd.DateCommande.ToString("dd/MM/yyyy HH:mm")</td>
-                                            <td><span class="az-admin-total">@cmd.Total.ToString("N2") DH</span></td>
-                                            <td>
-                                                <span class="status-badge @GetOrderStatusClass(cmd.Statut)">
-                                                    @GetOrderStatusLabel(cmd.Statut)
-                                                </span>
-                                            </td>
-                                            <td>
-                                                <div class="az-admin-mini-actions">
-                                                    <a href="/Commandes/Details/@cmd.Id" class="az-admin-mini-btn">
-                                                        <i class="bi bi-eye"></i>
-                                                        Voir
-                                                    </a>
-                                                    @if (!cmd.Statut.Equals("EnAttente") && !cmd.Statut.Equals("Refusee") && !cmd.Statut.Equals("Annulee"))
-                                                    {
-                                                        <a href="/Commandes/ManageLivraison/@cmd.Id" class="az-admin-mini-btn">
-                                                            <i class="bi bi-truck"></i>
-                                                            Livraison
-                                                        </a>
-                                                    }
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        </div>
-                    }
-                    else
-                    {
-                        <div class="az-admin-empty">Aucune commande recente.</div>
-                    }
-                </section>
-
-                <section class="az-admin-card az-admin-actions-card">
-                    <div class="az-admin-card-header">
-                        <div>
-                            <div class="az-admin-card-title"><i class="bi bi-lightning-charge"></i> Acces rapides</div>
-                            <div class="az-admin-card-caption">Actions frequentes, organisees comme un poste de pilotage.</div>
-                        </div>
-                    </div>
-
-                    <div class="az-admin-actions-grid is-primary">
-                        @foreach (var action in primaryActions)
-                        {
-                            <a href="@action.Href" class="az-admin-action is-featured @action.Tone">
-                                <span class="az-admin-action-icon"><i class="bi @action.Icon"></i></span>
-                                <span>
-                                    <strong>@action.Title</strong>
-                                    <small>@action.Meta</small>
-                                </span>
-                            </a>
-                        }
-                    </div>
-
-                    <details class="az-admin-more-actions">
-                        <summary>Voir plus d'actions</summary>
-                        <div class="az-admin-more-body">
-                            <div class="az-admin-secondary-grid">
-                                @foreach (var action in secondaryActions)
-                                {
-                                    <a href="@action.Href" class="az-admin-action @action.Tone">
-                                        <span class="az-admin-action-icon"><i class="bi @action.Icon"></i></span>
-                                        <span>
-                                            <strong>@action.Title</strong>
-                                            <small>@action.Meta</small>
-                                        </span>
-                                    </a>
-                                }
-                            </div>
-                        </div>
-                    </details>
-                </section>
-            </main>
-
-            <aside class="az-admin-side">
-                <section class="az-admin-card az-admin-ops-card">
-                    <div class="az-admin-card-header">
-                        <div>
-                            <div class="az-admin-card-title"><i class="bi bi-ui-checks-grid"></i> Suivi operationnel</div>
-                            <div class="az-admin-card-caption">Tickets, messages et alertes dans une seule carte compacte.</div>
-                        </div>
-                        <span class="status-badge @(notificationCount > 0 ? "status-warm" : "status-success")">@notificationCount</span>
-                    </div>
-
-                    <div class="az-admin-tabs" role="tablist" aria-label="Suivi operationnel">
-                        <button type="button" class="az-admin-tab is-active" data-admin-tab="tickets" role="tab" aria-selected="true">Tickets</button>
-                        <button type="button" class="az-admin-tab" data-admin-tab="messages" role="tab" aria-selected="false">Messages</button>
-                        <button type="button" class="az-admin-tab" data-admin-tab="alertes" role="tab" aria-selected="false">Alertes</button>
-                    </div>
-
-                    <div class="az-admin-tab-panel is-active" data-admin-panel="tickets" role="tabpanel">
-                        <div class="az-admin-feed">
-                            @if (derniersTickets.Any())
-                            {
-                                @foreach (var ticket in derniersTickets.Take(4))
-                                {
-                                    <a href="/SupportTicket/Details/@ticket.Id" class="az-admin-feed-item">
-                                        <span>
-                                            <span class="az-admin-feed-title">@ticket.Sujet</span>
-                                            <span class="az-admin-muted">@ticket.DateCreation.ToString("dd/MM/yyyy")</span>
-                                        </span>
-                                        <span class="status-badge @(ticket.Statut == "Ouvert" ? "status-danger" : "status-info")">@ticket.Statut</span>
-                                    </a>
-                                }
-                            }
-                            else
-                            {
-                                <div class="az-admin-empty">Aucun ticket ouvert.</div>
-                            }
-                        </div>
-                        <a class="az-admin-panel-link" href="/SupportTicket"><i class="bi bi-arrow-right"></i> Voir tous les tickets</a>
-                    </div>
-
-                    <div class="az-admin-tab-panel" data-admin-panel="messages" role="tabpanel">
-                        <div class="az-admin-feed">
-                            @if (derniersMessages.Any())
-                            {
-                                @foreach (var msg in derniersMessages.Take(4))
-                                {
-                                    <a href="/Admin/ContactMessages" class="az-admin-feed-item">
-                                        <span>
-                                            <span class="az-admin-feed-title">@msg.Nom</span>
-                                            <span class="az-admin-muted">@msg.Sujet</span>
-                                        </span>
-                                        <span class="status-badge @(msg.Lu ? "status-muted" : "status-brand")">@(msg.Lu ? "Lu" : "Nouveau")</span>
-                                    </a>
-                                }
-                            }
-                            else
-                            {
-                                <div class="az-admin-empty">Aucun message recent.</div>
-                            }
-                        </div>
-                        <a class="az-admin-panel-link" href="/Admin/ContactMessages"><i class="bi bi-arrow-right"></i> Voir les messages</a>
-                    </div>
-
-                    <div class="az-admin-tab-panel" data-admin-panel="alertes" role="tabpanel">
-                        <div class="az-admin-alert-list">
-                            <div class="az-admin-alert-row">
-                                <span>Commandes en attente</span>
-                                <span class="status-badge @(commandesEnAttente > 0 ? "status-warm" : "status-success")">@commandesEnAttente</span>
-                            </div>
-                            <div class="az-admin-alert-row">
-                                <span>Produits épuisés</span>
-                                <span class="status-badge @(produitsEpuises > 0 ? "status-danger" : "status-success")">@produitsEpuises</span>
-                            </div>
-                            <div class="az-admin-alert-row">
-                                <span>Stock faible</span>
-                                <span class="status-badge @(produitsStockFaible.Any() ? "status-warm" : "status-success")">@produitsStockFaible.Count</span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </aside>
-        </div>
     </div>
+
+    <div class="mc-admin-lower mc-dashboard-inventory-finance">
+        <section class="mc-admin-panel" id="admin-stock" aria-labelledby="admin-stock-title">
+            <div class="mc-admin-section-heading">
+                <div>
+                    <h2 id="admin-stock-title">Stock à surveiller</h2>
+                    <p>@Model.OutOfStockCount en rupture · @Model.LowStockCount avec 1 à 3 unités</p>
+                </div>
+                <a class="mc-admin-text-link" href="/Produits/Manage">Gérer le stock <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+            @if (Model.StockAlerts.Count == 0)
+            {
+                <p class="mc-admin-empty">Aucune alerte de stock.</p>
+            }
+            else
+            {
+                <ul class="mc-admin-feed mc-dashboard-stock-feed">
+                    @foreach (var product in Model.StockAlerts.Take(5))
+                    {
+                        <li>
+                            <a href="/Produits/Edit/@product.Id">
+                                <span class="mc-dashboard-stock-product">
+                                    <img src="@product.GetPrimaryImage()" alt="" width="44" height="44" loading="lazy" decoding="async" />
+                                    <span>
+                                        <strong>@(string.IsNullOrWhiteSpace(product.Nom) ? "Produit sans nom" : product.Nom)</strong>
+                                        <small>@(product.Actif ? "Actif" : "Inactif")</small>
+                                    </span>
+                                </span>
+                                <span class="mc-admin-badge @(product.EstEpuise ? "is-danger" : "is-warm")">@(product.EstEpuise ? "Épuisé" : $"{product.StockTotal} restant(s)")</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+                @if (Model.StockAlerts.Count > 5)
+                {
+                    <p class="mc-admin-muted">5 sur @Model.StockAlerts.Count produits à surveiller</p>
+                }
+            }
+            <details class="mc-admin-disclosure">
+                <summary>Seuils de stock</summary>
+                <p>Le dashboard signale les ruptures et les stocks de 1 à 3 unités. Le catalogue indique aussi les stocks inférieurs à 10 unités.</p>
+            </details>
+        </section>
+
+        <section class="mc-admin-panel" id="admin-finance" aria-labelledby="admin-finance-title">
+            <div class="mc-admin-section-heading">
+                <div>
+                    <h2 id="admin-finance-title">Encaissements et fonds</h2>
+                    <p>Historique complet des encaissements documentés</p>
+                </div>
+                <a class="mc-admin-text-link" href="/Paiement/All?returnUrl=@Uri.EscapeDataString(contextUrl)" data-admin-context-link>Suivre les fonds <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+            <dl class="mc-dashboard-finance">
+                <div><dt><span class="mc-dashboard-icon is-sand"><i class="bi bi-cash-coin" aria-hidden="true"></i></span> Encaissé chez les clients</dt><dd data-finance="collected">@Model.Collected.ToString("N2") <small>DH</small></dd></div>
+                <div><dt><span class="mc-dashboard-icon is-ink"><i class="bi bi-wallet2" aria-hidden="true"></i></span> Fonds à remettre</dt><dd data-finance="funds">@Model.AwaitingRemittance.ToString("N2") <small>DH</small></dd></div>
+                <div><dt><span class="mc-dashboard-icon is-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span> Reçu par l’Admin</dt><dd data-finance="received">@Model.Received.ToString("N2") <small>DH</small></dd></div>
+            </dl>
+            @if (Model.LegacyPayments > 0)
+            {
+                <p class="mc-admin-notice">@Model.LegacyPayments paiement(s) sans date d’encaissement, à rapprocher. <a href="/Paiement/All?focus=legacy&amp;returnUrl=@Uri.EscapeDataString(contextUrl)" data-admin-context-link>Examiner</a></p>
+            }
+            @if (Model.InconsistentRemittances > 0)
+            {
+                <p class="mc-admin-notice">@Model.InconsistentRemittances remise(s) sans date d’encaissement, à vérifier.</p>
+            }
+        </section>
+    </div>
+
+    <section class="mc-admin-panel" id="admin-contact" aria-labelledby="admin-contact-title">
+        <div class="mc-admin-section-heading"><h2 id="admin-contact-title">Relation client</h2></div>
+        <div class="mc-admin-contact-grid mc-dashboard-contact">
+            <div>
+                <h3><i class="bi bi-life-preserver" aria-hidden="true"></i> Support <span class="mc-admin-count">@Model.OpenTickets.Count ouvert(s)</span></h3>
+                @if (Model.OpenTickets.Count == 0)
+                {
+                    <p class="mc-admin-muted">Aucun ticket ouvert.</p>
+                }
+                else
+                {
+                    <ul class="mc-admin-feed">
+                        @foreach (var ticket in Model.OpenTickets.Take(3))
+                        {
+                            <li><a href="/SupportTicket/Details/@ticket.Id"><span><strong>@ticket.Sujet</strong><small>@ticket.DateCreation.ToString("dd/MM/yyyy") · @(ticket.Statut == "EnCours" ? "En cours" : "Ouvert")</small></span><span class="mc-admin-badge is-neutral">@ticket.Priorite</span></a></li>
+                        }
+                    </ul>
+                }
+                <a class="mc-admin-text-link" href="/SupportTicket">Tous les tickets <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+            <div>
+                <h3><i class="bi bi-envelope" aria-hidden="true"></i> Messages <span class="mc-admin-count">@Model.UnreadMessages.Count non lu(s)</span></h3>
+                @if (Model.UnreadMessages.Count == 0)
+                {
+                    <p class="mc-admin-muted">Aucun message non lu.</p>
+                }
+                else
+                {
+                    <ul class="mc-admin-feed">
+                        @foreach (var message in Model.UnreadMessages.Take(3))
+                        {
+                            <li><a href="/Admin/ContactMessages"><span><strong>@message.Sujet</strong><small>@message.Nom · @message.DateCreation.ToString("dd/MM/yyyy")</small></span><i class="bi bi-arrow-up-right" aria-hidden="true"></i></a></li>
+                        }
+                    </ul>
+                }
+                <a class="mc-admin-text-link" href="/Admin/ContactMessages">Tous les messages <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+            </div>
+        </div>
+    </section>
+
+    <footer class="mc-admin-summary" aria-label="Synthèse de l’activité">
+        <span><strong>@Model.Clients</strong> clients</span>
+        <span><strong>@Model.ActiveCouriers</strong> livreurs actifs</span>
+        <span><strong>@Model.InactiveProducts</strong> produits inactifs</span>
+        <a href="/Log">Journal d’activité</a>
+    </footer>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const tabs = Array.from(document.querySelectorAll('[data-admin-tab]'));
-        const panels = Array.from(document.querySelectorAll('[data-admin-panel]'));
-
-        if (!tabs.length || !panels.length) {
-            return;
-        }
-
-        tabs.forEach((tab) => {
-            tab.addEventListener('click', () => {
-                const target = tab.getAttribute('data-admin-tab');
-
-                tabs.forEach((item) => {
-                    const isActive = item === tab;
-                    item.classList.toggle('is-active', isActive);
-                    item.setAttribute('aria-selected', isActive.toString());
-                });
-
-                panels.forEach((panel) => {
-                    panel.classList.toggle('is-active', panel.getAttribute('data-admin-panel') === target);
-                });
-            });
-        });
-    });
-</script>

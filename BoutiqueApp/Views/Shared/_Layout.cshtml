@@ -1,5 +1,6 @@
 @inject BoutiqueApp.Services.Interfaces.IPanierService PanierService
 @inject BoutiqueApp.Services.Interfaces.IWishlistService WishlistService
+@inject BoutiqueApp.Services.Interfaces.INotificationService NotificationService
 @{
     var layoutWishlistUserId = Context.Session.GetString("UserId");
     var layoutRecentlyViewedUserEmail = Context.Session.GetString("UserEmail");
@@ -14,6 +15,10 @@
     var layoutRecentlyViewedStorageKey = $"recentlyViewed_{layoutRecentlyViewedScope}";
     var layoutCartCount = 0;
     var layoutWishlistCount = 0;
+    var layoutNotificationCount = 0;
+    var layoutUserRole = Context.Session.GetString("UserRole");
+    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(layoutUserRole);
+    var layoutIsLivreur = BoutiqueApp.Utilities.RolePermissions.IsLivreur(layoutUserRole);
 
     if (layoutIsWishlistAuthenticated)
     {
@@ -24,6 +29,20 @@
         catch
         {
             layoutCartCount = 0;
+        }
+    }
+
+    if (layoutIsWishlistAuthenticated)
+    {
+        try
+        {
+            layoutNotificationCount = layoutCanAccessAdmin
+                ? await NotificationService.CountUnreadForAdminAsync()
+                : await NotificationService.CountUnreadForUserAsync(layoutWishlistUserId!);
+        }
+        catch
+        {
+            layoutNotificationCount = 0;
         }
     }
 
@@ -75,11 +94,12 @@
     var layoutIsLoginPage = layoutController == "users" && layoutAction == "login";
     var layoutIsRegisterPage = layoutController == "users" && layoutAction == "register";
     var layoutIsProfilePage = layoutController == "users" && layoutAction == "profile";
-    var layoutCanAccessAdmin = BoutiqueApp.Utilities.RolePermissions.CanAccessAdmin(Context.Session.GetString("UserRole"));
+    var layoutIsNotificationsPage = layoutController == "notifications";
+    var layoutIsLivreurPage = layoutController == "livreur";
     var layoutIsAdminProductPage = layoutController == "produits"
         && (layoutAction == "manage" || layoutAction == "create" || layoutAction == "edit" || layoutAction == "delete");
     var layoutIsAdminOrdersPage = layoutController == "commandes"
-        && (layoutAction == "pending" || layoutAction == "all" || layoutAction == "managelivraison");
+        && (layoutAction == "pending" || layoutAction == "all" || layoutAction == "managelivraison" || layoutAction == "details");
     var layoutIsAdminUsersPage = layoutController == "users"
         && (layoutAction == "index" || layoutAction == "edit" || layoutAction == "delete");
     var layoutIsAdminArea = layoutController == "admin"
@@ -90,11 +110,14 @@
         || layoutController == "log"
         || layoutController == "categories"
         || layoutController == "hero"
+        || (layoutCanAccessAdmin && layoutIsNotificationsPage)
         || (layoutCanAccessAdmin && layoutController == "supportticket");
     var layoutUseAdminNavigation = layoutCanAccessAdmin && layoutIsAdminArea;
     var layoutIsAccountArea = layoutIsProfilePage
         || layoutIsOrdersPage
         || layoutIsSupportPage
+        || layoutIsNotificationsPage
+        || layoutIsLivreurPage
         || layoutIsAdminArea;
     var layoutBodyClasses = new List<string>
     {
@@ -127,6 +150,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Maison Cuir</title>
+    <link rel="icon" type="image/x-icon" href="@Url.Content("~/favicon.ico?v=1")" />
+    <link rel="shortcut icon" type="image/x-icon" href="@Url.Content("~/favicon.ico?v=1")" />
+
+    <link rel="icon"
+          type="image/png"
+          sizes="32x32"
+          href="@Url.Content("~/images/favicon-32x32.png?v=1")" />
+
+    <link rel="icon"
+          type="image/png"
+          sizes="16x16"
+          href="@Url.Content("~/images/favicon-16x16.png?v=1")" />
+
+    <link rel="apple-touch-icon"
+          sizes="180x180"
+          href="@Url.Content("~/images/apple-touch-icon.png?v=1")" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -136,19 +175,19 @@
     <link rel="stylesheet" href="~/css/global-styles.css" />
     <style>
         :root {
-            --color-ivory: #f7f3ec;
-            --color-white: #fffdf9;
-            --color-sand: #e8dcc9;
-            --color-beige: #cfb392;
-            --color-brown: #6f4b33;
-            --color-brown-deep: #1f1712;
-            --color-gold: #b79562;
-            --color-gold-soft: #dcc39b;
-            --color-ink: #14110f;
-            --color-muted: #6d6157;
-            --color-line: rgba(31, 23, 18, 0.11);
-            --shadow-soft: 0 16px 35px rgba(31, 23, 18, 0.08);
-            --shadow-strong: 0 20px 40px rgba(31, 23, 18, 0.14);
+            --color-ivory: var(--mc-ui-surface);
+            --color-white: var(--mc-ui-surface);
+            --color-sand: var(--mc-ui-accent-soft);
+            --color-beige: var(--mc-ui-accent-soft);
+            --color-brown: var(--mc-ui-caramel);
+            --color-brown-deep: var(--mc-ui-ink);
+            --color-gold: var(--mc-ui-caramel);
+            --color-gold-soft: var(--mc-ui-accent-soft);
+            --color-ink: var(--mc-ui-ink);
+            --color-muted: var(--mc-ui-muted);
+            --color-line: var(--mc-ui-line);
+            --shadow-soft: var(--mc-ui-shadow-sm);
+            --shadow-strong: var(--mc-ui-shadow);
             --font-body: 'Manrope', sans-serif;
             --font-display: 'Cormorant Garamond', serif;
         }
@@ -163,9 +202,7 @@
             flex-direction: column;
             font-family: var(--font-body);
             color: var(--color-ink);
-            background:
-                radial-gradient(circle at top left, rgba(220, 195, 155, 0.28), transparent 38%),
-                linear-gradient(180deg, #fffdf9 0%, #f4ede2 100%);
+            background: var(--mc-ui-page);
         }
 
         body::before {
@@ -173,7 +210,7 @@
             position: fixed;
             inset: 0;
             pointer-events: none;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0));
+            background: none;
             z-index: -1;
         }
 
@@ -200,10 +237,10 @@
 
         .navbar-custom {
             padding: 0.62rem 0;
-            background: rgba(255, 250, 244, 0.88);
-            backdrop-filter: blur(16px);
+            background: var(--mc-ui-surface);
+            backdrop-filter: none;
             border-bottom: 1px solid var(--color-line);
-            box-shadow: 0 12px 32px rgba(31, 23, 18, 0.05);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-shell {
@@ -232,9 +269,9 @@
             align-items: center;
             justify-content: center;
             border-radius: 10px;
-            background: linear-gradient(145deg, #1b1410, #6f4b33);
-            color: #f7ead5;
-            box-shadow: 0 10px 18px rgba(31, 23, 18, 0.14);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            box-shadow: var(--mc-ui-shadow-sm);
             font-size: 0.84rem;
         }
 
@@ -324,7 +361,7 @@
             right: 0.8rem;
             bottom: 0.4rem;
             height: 1px;
-            background: linear-gradient(90deg, transparent, var(--color-gold), transparent);
+            background: none;
             opacity: 0;
             transform: translateY(4px);
             transition: opacity 0.25s ease, transform 0.25s ease;
@@ -332,9 +369,9 @@
 
         .navbar-nav .nav-link:hover,
         .navbar-nav .nav-link:focus-visible {
-            background: rgba(111, 75, 51, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--color-brown-deep) !important;
-            transform: translateY(-1px);
+            transform: none;
         }
 
         .navbar-nav .nav-link:hover i,
@@ -353,8 +390,8 @@
         .btn-dark {
             background: var(--color-brown-deep);
             border-color: var(--color-brown-deep);
-            color: #fff7eb !important;
-            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.14);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .nav-link-button i,
@@ -371,14 +408,14 @@
         .btn-dark:focus {
             background: var(--color-brown);
             border-color: var(--color-brown);
-            color: #fffaf3 !important;
+            color: var(--mc-ui-ink) !important;
             box-shadow: var(--shadow-strong);
         }
 
         .nav-link-outline {
-            border: 1px solid rgba(31, 23, 18, 0.15);
-            background: rgba(255, 255, 255, 0.72);
-            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .nav-link-button,
@@ -389,20 +426,21 @@
         }
 
         .nav-wishlist-trigger {
-            border: 1px solid rgba(31, 23, 18, 0.15);
-            background: rgba(255, 255, 255, 0.74);
-            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.06);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             font: inherit;
         }
 
         .nav-wishlist-trigger:hover,
         .nav-wishlist-trigger:focus-visible {
-            border-color: rgba(111, 75, 51, 0.3);
-            background: rgba(255, 255, 255, 0.94);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
         }
 
         .nav-wishlist-copy,
-        .nav-cart-copy {
+        .nav-cart-copy,
+        .nav-notification-copy {
             display: inline-flex;
             align-items: center;
             gap: 0.38rem;
@@ -414,7 +452,8 @@
         }
 
         .wishlist-count-badge,
-        .cart-count-badge {
+        .cart-count-badge,
+        .notification-count-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -422,17 +461,18 @@
             min-height: 1.55rem;
             padding: 0.1rem 0.42rem;
             border-radius: 999px;
-            background: linear-gradient(135deg, #6f4b33 0%, #c19a6b 100%);
-            color: #fffaf3;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             font-size: 0.72rem;
             font-weight: 800;
             letter-spacing: 0.04em;
-            box-shadow: 0 10px 18px rgba(31, 23, 18, 0.12);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .wishlist-count-badge.is-empty,
-        .cart-count-badge.is-empty {
-            background: rgba(111, 75, 51, 0.14);
+        .cart-count-badge.is-empty,
+        .notification-count-badge.is-empty {
+            background: var(--mc-ui-surface);
             color: var(--color-brown);
             box-shadow: none;
         }
@@ -452,14 +492,14 @@
 
         .nav-link-outline:hover,
         .nav-link-outline:focus-visible {
-            border-color: rgba(111, 75, 51, 0.3);
-            background: rgba(255, 255, 255, 0.94);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
         }
 
         .user-menu-toggle {
-            border: 1px solid rgba(31, 23, 18, 0.08);
-            background: rgba(255, 255, 255, 0.76);
-            box-shadow: 0 10px 24px rgba(31, 23, 18, 0.05);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-nav .dropdown-toggle::after {
@@ -473,9 +513,9 @@
             min-width: 12.25rem;
             max-width: min(92vw, 16rem);
             padding: 0.62rem;
-            border: 1px solid rgba(111, 75, 51, 0.12);
+            border: 1px solid var(--mc-ui-line);
             border-radius: 16px;
-            background: rgba(255, 250, 244, 0.98);
+            background: var(--mc-ui-surface);
             box-shadow: var(--shadow-soft);
             overflow-x: hidden;
         }
@@ -497,14 +537,14 @@
 
         .dropdown-item:hover,
         .dropdown-item:focus {
-            background: rgba(111, 75, 51, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--color-brown);
             transform: translateX(2px);
         }
 
         .dropdown-divider {
             margin: 0.55rem 0;
-            border-color: rgba(31, 23, 18, 0.08);
+            border-color: var(--mc-ui-line);
             opacity: 1;
         }
 
@@ -516,8 +556,8 @@
         }
 
         .navbar-toggler:focus {
-            box-shadow: 0 0 0 0.25rem rgba(183, 149, 98, 0.18);
-            border-color: rgba(183, 149, 98, 0.42);
+            box-shadow: var(--mc-ui-focus);
+            border-color: var(--mc-ui-line);
         }
 
         .navbar-toggler-icon {
@@ -532,21 +572,21 @@
 
         .alert {
             border: none;
-            border-radius: 20px;
+            border-radius: var(--mc-ui-radius);
             padding: 1rem 1.2rem;
-            box-shadow: 0 18px 35px rgba(31, 23, 18, 0.06);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .alert-success {
-            background: #f1eadf;
-            color: #3d2d20;
-            border-left: 4px solid #8f6b42;
+            background: var(--mc-ui-success-soft);
+            color: var(--mc-ui-success);
+            border-left: 4px solid var(--mc-ui-line);
         }
 
         .alert-danger {
-            background: #fff0eb;
-            color: #7b2d24;
-            border-left: 4px solid #b25544;
+            background: var(--mc-ui-danger-soft);
+            color: var(--mc-ui-danger);
+            border-left: 4px solid var(--mc-ui-line);
         }
 
         .alert .btn-close {
@@ -562,29 +602,29 @@
         }
 
         .btn:hover {
-            transform: translateY(-1px);
+            transform: none;
         }
 
         .btn-secondary {
             background: var(--color-brown);
             border-color: var(--color-brown);
-            color: #fff7eb;
-            box-shadow: 0 14px 28px rgba(111, 75, 51, 0.14);
+            color: var(--mc-ui-ink);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .btn-secondary:hover,
         .btn-secondary:focus {
-            background: #855b3d;
-            border-color: #855b3d;
-            color: #fffaf3;
+            background: var(--mc-ui-surface-soft);
+            border-color: var(--mc-ui-line);
+            color: var(--mc-ui-ink);
             box-shadow: var(--shadow-strong);
         }
 
         .btn-outline-primary,
         .btn-outline-secondary,
         .btn-outline-dark {
-            border-color: rgba(111, 75, 51, 0.3);
-            background: rgba(255, 255, 255, 0.74);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--color-brown);
         }
 
@@ -596,15 +636,15 @@
         .btn-outline-dark:focus {
             background: var(--color-brown-deep);
             border-color: var(--color-brown-deep);
-            color: #fff7eb;
+            color: var(--mc-ui-ink);
         }
 
         .site-footer {
             margin-top: auto;
             padding: 2.1rem 0 1.8rem;
-            background: linear-gradient(180deg, #1a1410 0%, #120d0a 100%);
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            color: #efe3cf;
+            background: var(--mc-ui-surface);
+            border-top: 1px solid var(--mc-ui-line);
+            color: var(--mc-ui-ink);
         }
 
         .footer-shell {
@@ -628,13 +668,13 @@
             font-weight: 700;
             letter-spacing: 0.06em;
             text-transform: uppercase;
-            color: #fff7eb;
+            color: var(--mc-ui-ink);
         }
 
         .footer-brand p {
             margin: 0;
             max-width: 24rem;
-            color: #cbb395;
+            color: var(--mc-ui-ink);
             font-size: 0.86rem;
             line-height: 1.6;
         }
@@ -647,7 +687,7 @@
         }
 
         .footer-links a {
-            color: #efe3cf;
+            color: var(--mc-ui-ink);
             font-size: 0.8rem;
             font-weight: 700;
             letter-spacing: 0.08em;
@@ -658,8 +698,8 @@
 
         .footer-links a:hover,
         .footer-links a:focus-visible {
-            color: #f4d8a8;
-            transform: translateY(-1px);
+            color: var(--mc-ui-ink);
+            transform: none;
         }
 
         .footer-meta {
@@ -668,7 +708,7 @@
             align-items: flex-end;
             gap: 0.12rem;
             text-align: right;
-            color: #d7c2a1;
+            color: var(--mc-ui-muted);
             font-size: 0.76rem;
             font-weight: 700;
             letter-spacing: 0.08em;
@@ -702,8 +742,8 @@
             inset: 0;
             border: 0;
             padding: 0;
-            background: rgba(31, 23, 18, 0.12);
-            backdrop-filter: blur(3px);
+            background: var(--mc-ui-surface);
+            backdrop-filter: none;
             cursor: pointer;
         }
 
@@ -714,12 +754,10 @@
             max-height: min(88vh, 820px);
             display: flex;
             flex-direction: column;
-            border-radius: 32px;
-            border: 1px solid rgba(31, 23, 18, 0.08);
-            background:
-                radial-gradient(circle at top right, rgba(183, 149, 98, 0.16), transparent 28%),
-                linear-gradient(180deg, #fffdfa 0%, #f5ece0 100%);
-            box-shadow: 0 22px 40px rgba(31, 23, 18, 0.14);
+            border-radius: var(--mc-ui-radius);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             overflow: hidden;
             opacity: 0;
             transform: translateY(10px) scale(0.985);
@@ -738,8 +776,8 @@
             justify-content: space-between;
             gap: 1rem;
             padding: 1.3rem 1.35rem 1.15rem;
-            border-bottom: 1px solid rgba(31, 23, 18, 0.08);
-            background: rgba(255, 252, 247, 0.84);
+            border-bottom: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
         }
 
         .wishlist-modal-copy {
@@ -754,7 +792,7 @@
             font-weight: 700;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: #9c7548;
+            color: var(--mc-ui-ink);
         }
 
         .wishlist-modal-title {
@@ -774,9 +812,9 @@
         .wishlist-modal-close {
             min-height: 2.7rem;
             padding: 0.58rem 0.9rem;
-            border: 1px solid rgba(31, 23, 18, 0.1);
+            border: 1px solid var(--mc-ui-line);
             border-radius: 999px;
-            background: rgba(255, 255, 255, 0.82);
+            background: var(--mc-ui-surface);
             color: var(--color-brown-deep);
             display: inline-flex;
             align-items: center;
@@ -784,15 +822,15 @@
             font: inherit;
             font-size: 0.82rem;
             font-weight: 700;
-            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            box-shadow: var(--mc-ui-shadow-sm);
             transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
         }
 
         .wishlist-modal-close:hover,
         .wishlist-modal-close:focus-visible {
-            transform: translateY(-1px);
-            border-color: rgba(111, 75, 51, 0.22);
-            background: rgba(255, 255, 255, 0.95);
+            transform: none;
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
             outline: none;
         }
 
@@ -815,29 +853,27 @@
             display: flex;
             flex-direction: column;
             min-height: 100%;
-            border-radius: 28px;
-            border: 1px solid rgba(31, 23, 18, 0.07);
-            background: linear-gradient(180deg, #fffdfa 0%, #faf4ea 100%);
+            border-radius: var(--mc-ui-radius);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             overflow: hidden;
-            box-shadow: 0 12px 22px rgba(31, 23, 18, 0.06);
+            box-shadow: var(--mc-ui-shadow-sm);
             transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
         }
 
         .wishlist-card:hover,
         .wishlist-card:focus-within {
-            transform: translateY(-4px);
-            border-color: rgba(111, 75, 51, 0.14);
-            box-shadow: 0 20px 34px rgba(31, 23, 18, 0.14);
+            transform: none;
+            border-color: var(--mc-ui-line);
+            box-shadow: var(--mc-ui-focus);
         }
 
         .wishlist-card-media {
             position: relative;
             height: 220px;
-            background:
-                radial-gradient(circle at top, rgba(255, 255, 255, 0.3), transparent 46%),
-                linear-gradient(180deg, #f4e8d8 0%, #eadac7 100%);
+            background: var(--mc-ui-surface);
             overflow: hidden;
-            border-bottom: 1px solid rgba(111, 75, 51, 0.08);
+            border-bottom: 1px solid var(--mc-ui-line);
         }
 
         .wishlist-card-media img {
@@ -884,7 +920,7 @@
 
         .wishlist-card-brand {
             margin: 0;
-            color: #7b6b5d;
+            color: var(--mc-ui-ink);
             font-size: 0.8rem;
             font-weight: 600;
             line-height: 1.45;
@@ -902,8 +938,8 @@
             align-items: center;
             padding: 0.34rem 0.58rem;
             border-radius: 999px;
-            background: rgba(193, 154, 107, 0.18);
-            color: #5a3927;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             font-size: 0.68rem;
             font-weight: 700;
             letter-spacing: 0.08em;
@@ -919,7 +955,7 @@
         }
 
         .wishlist-card-price del {
-            color: #9d8a79;
+            color: var(--mc-ui-ink);
             font-size: 0.82rem;
             margin: 0;
         }
@@ -932,7 +968,7 @@
         }
 
         .wishlist-card-current-price.is-promo {
-            color: #9c3b2b;
+            color: var(--mc-ui-ink);
         }
 
         .wishlist-card-actions {
@@ -959,33 +995,33 @@
 
         .wishlist-card-link {
             border: 1px solid var(--color-brown-deep);
-            background: linear-gradient(135deg, #2a1a12 0%, #6f4b33 100%);
-            color: #fffaf3 !important;
-            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.08);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .wishlist-card-link:hover,
         .wishlist-card-link:focus-visible {
-            color: #fffaf3 !important;
-            border-color: #1f130d;
-            background: linear-gradient(135deg, #1f130d 0%, #5a3927 100%);
-            transform: translateY(-1px);
+            color: var(--mc-ui-ink) !important;
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            transform: none;
         }
 
         .wishlist-card-remove {
-            border: 1px solid rgba(111, 75, 51, 0.12);
-            background: rgba(255, 250, 243, 0.96);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--color-brown-deep);
-            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.06);
+            box-shadow: var(--mc-ui-shadow-sm);
             font: inherit;
         }
 
         .wishlist-card-remove:hover,
         .wishlist-card-remove:focus-visible {
-            color: #7b2d24;
-            border-color: rgba(156, 59, 43, 0.2);
-            background: #fff5f1;
-            transform: translateY(-1px);
+            color: var(--mc-ui-ink);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
+            transform: none;
             outline: none;
         }
 
@@ -999,10 +1035,10 @@
         .wishlist-empty-card {
             width: min(100%, 30rem);
             padding: 2.2rem 1.8rem;
-            border-radius: 28px;
-            border: 1px solid rgba(31, 23, 18, 0.08);
-            background: linear-gradient(135deg, #fffdf9 0%, #efe3d1 100%);
-            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.07);
+            border-radius: var(--mc-ui-radius);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             text-align: center;
             color: var(--color-brown-deep);
         }
@@ -1015,8 +1051,8 @@
             height: 4.1rem;
             margin-bottom: 1rem;
             border-radius: 50%;
-            background: rgba(183, 149, 98, 0.16);
-            color: #9c7548;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             font-size: 1.5rem;
         }
 
@@ -1042,11 +1078,10 @@
             z-index: 5;
             align-items: center;
             padding: 1.15rem 1.25rem 1rem;
-            background:
-                linear-gradient(180deg, rgba(18, 14, 13, 0.98) 0%, rgba(28, 21, 19, 0.96) 100%);
-            border-bottom: 1px solid rgba(234, 182, 118, 0.16);
-            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
-            backdrop-filter: blur(4px);
+            background: var(--mc-ui-surface);
+            border-bottom: 1px solid var(--mc-ui-line);
+            box-shadow: var(--mc-ui-shadow-sm);
+            backdrop-filter: none;
         }
 
         .wishlist-modal .wishlist-modal-copy {
@@ -1067,8 +1102,8 @@
             min-height: 2rem;
             padding: 0.4rem 0.72rem;
             border-radius: 999px;
-            border: 1px solid rgba(234, 182, 118, 0.18);
-            background: rgba(234, 182, 118, 0.12);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
             font-size: 0.75rem;
             font-weight: 800;
@@ -1083,7 +1118,7 @@
 
         .wishlist-modal .wishlist-modal-subtitle {
             max-width: 42rem;
-            color: rgba(254, 250, 224, 0.82);
+            color: var(--mc-ui-muted);
         }
 
         .wishlist-modal .wishlist-modal-close {
@@ -1153,27 +1188,27 @@
             height: 2.4rem;
             border: 0;
             border-radius: 999px;
-            background: rgba(255, 252, 247, 0.94);
-            color: #7b2d24;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 10px 18px rgba(31, 23, 18, 0.1);
+            box-shadow: var(--mc-ui-shadow-sm);
             pointer-events: auto;
             transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
         }
 
         .wishlist-card-dismiss.active {
-            background: rgba(123, 23, 34, 0.92);
-            color: #ffdfe3;
-            box-shadow: 0 10px 20px rgba(123, 23, 34, 0.24);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .wishlist-card-dismiss:hover,
         .wishlist-card-dismiss:focus-visible {
-            transform: translateY(-1px) scale(1.02);
-            background: #912638;
-            color: #fff1f3;
+            transform: none;
+            background: var(--mc-ui-surface-soft);
+            color: var(--mc-ui-ink);
             outline: none;
         }
 
@@ -1206,9 +1241,9 @@
             min-height: 2.65rem;
             padding: 0.68rem 0.9rem;
             border-radius: 999px;
-            border: 1px solid rgba(245, 240, 232, 0.26);
-            background: rgba(245, 240, 232, 0.08);
-            color: #fff8ef;
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -1216,16 +1251,16 @@
             font: inherit;
             font-size: 0.82rem;
             font-weight: 700;
-            box-shadow: 0 8px 16px rgba(31, 23, 18, 0.08);
+            box-shadow: var(--mc-ui-shadow-sm);
             transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
         }
 
         .wishlist-card-cart:hover,
         .wishlist-card-cart:focus-visible {
-            color: #ffffff;
-            border-color: rgba(234, 182, 118, 0.44);
-            background: rgba(245, 240, 232, 0.14);
-            transform: translateY(-1px);
+            color: var(--mc-ui-ink);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
+            transform: none;
             outline: none;
         }
 
@@ -1238,12 +1273,10 @@
         .recently-viewed-section {
             margin-top: 1.5rem;
             padding: 1.15rem 1.15rem 1.2rem;
-            border-radius: 28px;
-            border: 1px solid rgba(31, 23, 18, 0.08);
-            background:
-                radial-gradient(circle at top right, rgba(183, 149, 98, 0.14), transparent 34%),
-                linear-gradient(180deg, rgba(255, 253, 249, 0.98) 0%, rgba(244, 234, 220, 0.98) 100%);
-            box-shadow: 0 14px 28px rgba(31, 23, 18, 0.07);
+            border-radius: var(--mc-ui-radius);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .recently-viewed-section[hidden] {
@@ -1270,7 +1303,7 @@
             font-weight: 700;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: #9c7548;
+            color: var(--mc-ui-ink);
         }
 
         .recently-viewed-title {
@@ -1304,7 +1337,7 @@
 
         .recently-viewed-track::-webkit-scrollbar-thumb {
             border-radius: 999px;
-            background: rgba(111, 75, 51, 0.24);
+            background: var(--mc-ui-surface);
         }
 
         .recently-viewed-card {
@@ -1315,11 +1348,11 @@
             align-items: stretch;
             text-decoration: none;
             color: inherit;
-            border-radius: 22px;
+            border-radius: var(--mc-ui-radius);
             overflow: hidden;
-            border: 1px solid rgba(31, 23, 18, 0.08);
-            background: rgba(255, 251, 245, 0.98);
-            box-shadow: 0 10px 22px rgba(31, 23, 18, 0.06);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
             scroll-snap-align: start;
         }
@@ -1327,16 +1360,16 @@
         .recently-viewed-card:hover,
         .recently-viewed-card:focus-visible {
             color: inherit;
-            transform: translateY(-2px);
-            border-color: rgba(111, 75, 51, 0.16);
-            box-shadow: 0 16px 30px rgba(31, 23, 18, 0.1);
+            transform: none;
+            border-color: var(--mc-ui-line);
+            box-shadow: var(--mc-ui-focus);
             outline: none;
         }
 
         .recently-viewed-card-media {
             position: relative;
             min-height: 100%;
-            background: linear-gradient(180deg, #f7efe4 0%, #eadcc8 100%);
+            background: var(--mc-ui-surface);
         }
 
         .recently-viewed-card-media img {
@@ -1359,7 +1392,7 @@
             font-weight: 700;
             letter-spacing: 0.12em;
             text-transform: uppercase;
-            color: #9c7548;
+            color: var(--mc-ui-ink);
         }
 
         .recently-viewed-card-title {
@@ -1441,9 +1474,9 @@
                 margin-top: 0.55rem;
                 padding: 0.74rem;
                 padding-bottom: 1rem;
-                border: 1px solid rgba(31, 23, 18, 0.08);
+                border: 1px solid var(--mc-ui-line);
                 border-radius: 18px;
-                background: rgba(255, 250, 244, 0.96);
+                background: var(--mc-ui-surface);
                 box-shadow: var(--shadow-soft);
                 gap: 0.35rem;
                 max-height: calc(100vh - 90px);
@@ -1530,7 +1563,7 @@
 
             .recently-viewed-section {
                 padding: 1.05rem;
-                border-radius: 24px;
+                border-radius: var(--mc-ui-radius);
             }
         }
 
@@ -1542,7 +1575,7 @@
             .wishlist-modal .wishlist-modal-dialog {
                 width: 100%;
                 max-height: calc(100vh - 1.3rem);
-                border-radius: 26px;
+                border-radius: var(--mc-ui-radius);
             }
 
             .wishlist-modal .wishlist-modal-header {
@@ -1647,13 +1680,13 @@
 
             .wishlist-modal .wishlist-empty-card {
                 padding: 1.8rem 1.2rem;
-                border-radius: 24px;
+                border-radius: var(--mc-ui-radius);
             }
 
             .recently-viewed-section {
                 margin-top: 1.2rem;
                 padding: 0.95rem 0.92rem 1rem;
-                border-radius: 22px;
+                border-radius: var(--mc-ui-radius);
             }
 
             .recently-viewed-card {
@@ -1669,32 +1702,32 @@
     </style>
     <style>
         :root {
-            --mc-bg: #0c0a09;
-            --mc-bg-alt: #161110;
-            --mc-surface: rgba(20, 16, 15, 0.92);
-            --mc-surface-strong: #171211;
-            --mc-surface-soft: rgba(31, 24, 22, 0.84);
-            --mc-accent: #c17767;
-            --mc-gold: #eab676;
-            --mc-gold-soft: #f2ca93;
-            --mc-cream: #fefae0;
-            --mc-muted: rgba(254, 250, 224, 0.72);
-            --mc-line: rgba(234, 182, 118, 0.16);
-            --mc-shadow-soft: 0 22px 48px rgba(0, 0, 0, 0.25);
-            --mc-shadow-strong: 0 36px 90px rgba(0, 0, 0, 0.35);
-            --color-ivory: var(--mc-bg);
-            --color-white: var(--mc-surface);
-            --color-sand: var(--mc-gold);
-            --color-beige: var(--mc-accent);
-            --color-brown: var(--mc-accent);
-            --color-brown-deep: var(--mc-cream);
-            --color-gold: var(--mc-gold);
-            --color-gold-soft: var(--mc-gold-soft);
-            --color-ink: var(--mc-cream);
-            --color-muted: var(--mc-muted);
-            --color-line: var(--mc-line);
-            --shadow-soft: var(--mc-shadow-soft);
-            --shadow-strong: var(--mc-shadow-strong);
+            --mc-bg: var(--mc-ui-page);
+            --mc-bg-alt: var(--mc-ui-page);
+            --mc-surface: var(--mc-ui-surface);
+            --mc-surface-strong: var(--mc-ui-surface);
+            --mc-surface-soft: var(--mc-ui-surface-soft);
+            --mc-accent: var(--mc-ui-caramel);
+            --mc-gold: var(--mc-ui-caramel);
+            --mc-gold-soft: var(--mc-ui-accent-soft);
+            --mc-cream: var(--mc-ui-ink);
+            --mc-muted: var(--mc-ui-muted);
+            --mc-line: var(--mc-ui-line);
+            --mc-shadow-soft: var(--mc-ui-shadow-sm);
+            --mc-shadow-strong: var(--mc-ui-shadow);
+            --color-ivory: var(--mc-ui-surface);
+            --color-white: var(--mc-ui-surface);
+            --color-sand: var(--mc-ui-accent-soft);
+            --color-beige: var(--mc-ui-accent-soft);
+            --color-brown: var(--mc-ui-caramel);
+            --color-brown-deep: var(--mc-ui-ink);
+            --color-gold: var(--mc-ui-caramel);
+            --color-gold-soft: var(--mc-ui-accent-soft);
+            --color-ink: var(--mc-ui-ink);
+            --color-muted: var(--mc-ui-muted);
+            --color-line: var(--mc-ui-line);
+            --shadow-soft: var(--mc-ui-shadow-sm);
+            --shadow-strong: var(--mc-ui-shadow);
             --font-body: 'Inter', sans-serif;
             --font-display: 'Playfair Display', serif;
         }
@@ -1706,16 +1739,11 @@
 
         body {
             color: var(--mc-cream);
-            background:
-                radial-gradient(circle at 16% 18%, rgba(193, 119, 103, 0.22), transparent 32%),
-                radial-gradient(circle at 84% 12%, rgba(234, 182, 118, 0.14), transparent 24%),
-                linear-gradient(135deg, #0c0a09 0%, #14100f 38%, #0f0b0a 100%);
+            background: var(--mc-ui-page);
         }
 
         body::before {
-            background:
-                radial-gradient(circle at top, rgba(255, 255, 255, 0.05), transparent 32%),
-                linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0));
+            background: none;
             z-index: -2;
             animation: mcGradientFlow 18s ease-in-out infinite alternate;
         }
@@ -1726,10 +1754,7 @@
             inset: -18%;
             z-index: -3;
             pointer-events: none;
-            background:
-                radial-gradient(circle at 30% 28%, rgba(193, 119, 103, 0.18), transparent 22%),
-                radial-gradient(circle at 74% 22%, rgba(234, 182, 118, 0.15), transparent 18%),
-                radial-gradient(circle at 54% 78%, rgba(193, 119, 103, 0.1), transparent 22%);
+            background: none;
             filter: blur(86px);
             opacity: 0.8;
             animation: mcPlasmaShift 24s ease-in-out infinite;
@@ -1748,10 +1773,10 @@
         }
 
         .navbar-custom {
-            background: rgba(12, 10, 9, 0.72);
+            background: var(--mc-ui-surface);
             border-bottom: 1px solid var(--mc-line);
-            box-shadow: 0 18px 48px rgba(0, 0, 0, 0.28);
-            backdrop-filter: blur(22px);
+            box-shadow: var(--mc-ui-shadow-sm);
+            backdrop-filter: none;
         }
 
         .navbar-brand {
@@ -1759,10 +1784,10 @@
         }
 
         .brand-mark {
-            border: 1px solid rgba(234, 182, 118, 0.2);
-            background: linear-gradient(145deg, rgba(234, 182, 118, 0.24), rgba(193, 119, 103, 0.9));
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
-            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.24);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .brand-name,
@@ -1771,11 +1796,11 @@
         }
 
         .brand-note {
-            color: rgba(254, 250, 224, 0.58);
+            color: var(--mc-ui-muted);
         }
 
         .navbar-nav .nav-link {
-            color: rgba(254, 250, 224, 0.86) !important;
+            color: var(--mc-ui-ink) !important;
         }
 
         .navbar-nav .nav-link i,
@@ -1785,9 +1810,9 @@
 
         .navbar-nav .nav-link:hover,
         .navbar-nav .nav-link:focus-visible {
-            background: rgba(234, 182, 118, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--mc-cream) !important;
-            box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12);
+            box-shadow: var(--mc-ui-focus);
         }
 
         .navbar-nav .nav-link:hover i,
@@ -1798,10 +1823,10 @@
         .nav-link-button,
         .btn-primary,
         .btn-dark {
-            border-color: rgba(234, 182, 118, 0.18);
-            background: linear-gradient(135deg, #8c5147 0%, #c17767 55%, #eab676 100%);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream) !important;
-            box-shadow: 0 18px 32px rgba(193, 119, 103, 0.22);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .nav-link-button i,
@@ -1816,23 +1841,20 @@
         .btn-primary:focus,
         .btn-dark:hover,
         .btn-dark:focus {
-            border-color: rgba(234, 182, 118, 0.26);
-            background: linear-gradient(135deg, #eab676 0%, #c17767 60%, #8c5147 100%);
-            color: #1a1413 !important;
-            box-shadow: 0 26px 44px rgba(193, 119, 103, 0.26);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-focus);
         }
 
         body.page-admin.action-index {
-            background:
-                radial-gradient(circle at top, rgba(193, 119, 103, 0.1) 0%, transparent 34%),
-                radial-gradient(circle at 14% 20%, rgba(234, 182, 118, 0.08) 0%, transparent 24%),
-                linear-gradient(180deg, #171211 0%, #211917 46%, #2a211d 100%);
+            background: var(--mc-ui-page);
         }
 
         body.page-admin.action-index .nav-link-button,
         body.page-admin.action-index .btn-primary,
         body.page-admin.action-index .btn-dark {
-            box-shadow: 0 12px 24px rgba(193, 119, 103, 0.14);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         body.page-admin.action-index .nav-link-button:hover,
@@ -1841,7 +1863,7 @@
         body.page-admin.action-index .btn-primary:focus,
         body.page-admin.action-index .btn-dark:hover,
         body.page-admin.action-index .btn-dark:focus {
-            box-shadow: 0 16px 30px rgba(193, 119, 103, 0.16);
+            box-shadow: var(--mc-ui-focus);
         }
 
         .nav-link-outline,
@@ -1850,10 +1872,10 @@
         .btn-outline-primary,
         .btn-outline-secondary,
         .btn-outline-dark {
-            border-color: rgba(234, 182, 118, 0.16) !important;
-            background: rgba(20, 16, 15, 0.82) !important;
+            border-color: var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface) !important;
             color: var(--mc-cream) !important;
-            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.2);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .nav-link-outline:hover,
@@ -1868,52 +1890,52 @@
         .btn-outline-secondary:focus,
         .btn-outline-dark:hover,
         .btn-outline-dark:focus {
-            border-color: rgba(234, 182, 118, 0.24) !important;
-            background: rgba(29, 22, 20, 0.94) !important;
+            border-color: var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface-soft) !important;
             color: var(--mc-cream) !important;
         }
 
         .wishlist-count-badge,
         .cart-count-badge {
-            background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-            color: #201714;
-            box-shadow: 0 10px 20px rgba(193, 119, 103, 0.24);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .wishlist-count-badge.is-empty,
         .cart-count-badge.is-empty {
-            background: rgba(234, 182, 118, 0.12);
+            background: var(--mc-ui-surface);
             color: var(--mc-gold);
         }
 
         .dropdown-menu {
-            border-color: rgba(234, 182, 118, 0.12);
-            background: rgba(17, 13, 12, 0.96);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             box-shadow: var(--mc-shadow-soft);
         }
 
         .dropdown-item {
-            color: rgba(254, 250, 224, 0.86);
+            color: var(--mc-ui-ink);
         }
 
         .dropdown-item:hover,
         .dropdown-item:focus {
-            background: rgba(234, 182, 118, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--mc-cream);
         }
 
         .dropdown-divider {
-            border-color: rgba(234, 182, 118, 0.12);
+            border-color: var(--mc-ui-line);
         }
 
         .navbar-toggler {
-            border-color: rgba(234, 182, 118, 0.16);
-            background: rgba(17, 13, 12, 0.92);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
         }
 
         .navbar-toggler:focus {
-            box-shadow: 0 0 0 0.25rem rgba(234, 182, 118, 0.16);
-            border-color: rgba(234, 182, 118, 0.28);
+            box-shadow: var(--mc-ui-focus);
+            border-color: var(--mc-ui-line);
         }
 
         .navbar-toggler-icon {
@@ -1942,14 +1964,11 @@
             flex-wrap: wrap;
             width: 100%;
             padding: 0.68rem 0.92rem;
-            border: 1px solid rgba(234, 182, 118, 0.14);
-            border-radius: 30px;
-            background:
-                linear-gradient(180deg, rgba(23, 18, 17, 0.86) 0%, rgba(12, 10, 9, 0.92) 100%);
-            box-shadow:
-                0 24px 52px rgba(0, 0, 0, 0.28),
-                inset 0 1px 0 rgba(254, 250, 224, 0.08);
-            backdrop-filter: blur(28px);
+            border: 1px solid var(--mc-ui-line);
+            border-radius: var(--mc-ui-radius);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
+            backdrop-filter: none;
             transition:
                 transform 0.28s ease,
                 background-color 0.28s ease,
@@ -1963,8 +1982,7 @@
             position: absolute;
             inset: 1px;
             border-radius: inherit;
-            background:
-                linear-gradient(180deg, rgba(254, 250, 224, 0.05) 0%, rgba(254, 250, 224, 0) 42%);
+            background: none;
             pointer-events: none;
         }
 
@@ -1976,7 +1994,7 @@
             bottom: -22px;
             height: 24px;
             border-radius: 999px;
-            background: radial-gradient(circle, rgba(193, 119, 103, 0.26) 0%, rgba(193, 119, 103, 0) 74%);
+            background: none;
             filter: blur(16px);
             opacity: 0.56;
             pointer-events: none;
@@ -1993,11 +2011,9 @@
 
         body.nav-scrolled .navbar-custom .navbar-frame {
             transform: translateY(-2px);
-            border-color: rgba(234, 182, 118, 0.2);
-            background: linear-gradient(180deg, rgba(18, 14, 13, 0.92) 0%, rgba(12, 10, 9, 0.96) 100%);
-            box-shadow:
-                0 30px 62px rgba(0, 0, 0, 0.34),
-                inset 0 1px 0 rgba(254, 250, 224, 0.1);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-page);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-brand {
@@ -2011,13 +2027,11 @@
             width: 46px;
             height: 46px;
             border-radius: 16px;
-            border: 1px solid rgba(234, 182, 118, 0.22);
-            background: linear-gradient(145deg, rgba(234, 182, 118, 0.2) 0%, rgba(193, 119, 103, 0.88) 100%);
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
             font-size: 1rem;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.22),
-                0 18px 34px rgba(0, 0, 0, 0.24);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .brand-copy {
@@ -2032,7 +2046,7 @@
 
         .navbar-custom .brand-note {
             margin-top: 0;
-            color: rgba(254, 250, 224, 0.54);
+            color: var(--mc-ui-muted);
             font-size: 0.54rem;
             letter-spacing: 0.18em;
         }
@@ -2096,8 +2110,8 @@
             gap: 0.54rem;
             min-height: 2.72rem;
             padding: 0.58rem 0.92rem !important;
-            border-radius: 20px;
-            color: rgba(254, 250, 224, 0.82) !important;
+            border-radius: var(--mc-ui-radius);
+            color: var(--mc-ui-ink) !important;
             font-size: 0.75rem;
             font-weight: 700;
             letter-spacing: 0.12em;
@@ -2129,29 +2143,27 @@
             right: 1rem;
             bottom: 0.46rem;
             height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(234, 182, 118, 0.94), transparent);
+            background: none;
         }
 
         .navbar-custom .navbar-nav .nav-link:hover,
         .navbar-custom .navbar-nav .nav-link:focus-visible {
-            background: rgba(234, 182, 118, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--mc-cream) !important;
-            transform: translateY(-1px);
-            box-shadow: inset 0 0 0 1px rgba(234, 182, 118, 0.12);
+            transform: none;
+            box-shadow: var(--mc-ui-focus);
         }
 
         .navbar-custom .navbar-nav .nav-link:hover i,
         .navbar-custom .navbar-nav .nav-link:focus-visible i {
-            color: #f4c996;
-            transform: translateY(-1px);
+            color: var(--mc-ui-ink);
+            transform: none;
         }
 
         .navbar-custom .navbar-nav .nav-link.is-current {
-            background: linear-gradient(135deg, rgba(234, 182, 118, 0.16) 0%, rgba(193, 119, 103, 0.18) 100%);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream) !important;
-            box-shadow:
-                inset 0 0 0 1px rgba(234, 182, 118, 0.18),
-                0 16px 30px rgba(0, 0, 0, 0.2);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .nav-primary .nav-link.is-current::after {
@@ -2160,7 +2172,7 @@
         }
 
         .navbar-custom .navbar-nav .nav-link.is-current i {
-            color: #f4c996;
+            color: var(--mc-ui-ink);
         }
 
         .navbar-custom .navbar-nav .nav-link-button,
@@ -2169,7 +2181,7 @@
         .navbar-custom .navbar-nav .user-menu-toggle {
             min-height: 2.84rem;
             padding: 0.58rem 0.88rem !important;
-            border-radius: 20px;
+            border-radius: var(--mc-ui-radius);
             letter-spacing: 0.06em;
             text-transform: none;
         }
@@ -2177,12 +2189,10 @@
         .navbar-custom .navbar-nav .nav-link-outline,
         .navbar-custom .navbar-nav .nav-wishlist-trigger,
         .navbar-custom .navbar-nav .user-menu-toggle {
-            border: 1px solid rgba(234, 182, 118, 0.16) !important;
-            background: rgba(19, 15, 14, 0.72) !important;
+            border: 1px solid var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface) !important;
             color: var(--mc-cream) !important;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.05),
-                0 16px 30px rgba(0, 0, 0, 0.22);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-nav .nav-link-outline:hover,
@@ -2191,36 +2201,32 @@
         .navbar-custom .navbar-nav .nav-wishlist-trigger:focus-visible,
         .navbar-custom .navbar-nav .user-menu-toggle:hover,
         .navbar-custom .navbar-nav .user-menu-toggle:focus-visible {
-            border-color: rgba(234, 182, 118, 0.28) !important;
-            background: rgba(27, 21, 20, 0.88) !important;
+            border-color: var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface-soft) !important;
             color: var(--mc-cream) !important;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.08),
-                0 20px 34px rgba(0, 0, 0, 0.24);
+            box-shadow: var(--mc-ui-focus);
         }
 
         .navbar-custom .navbar-nav .nav-link-button {
-            border: 1px solid rgba(234, 182, 118, 0.18) !important;
-            background: linear-gradient(135deg, #8c5147 0%, #c17767 55%, #eab676 100%) !important;
+            border: 1px solid var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface) !important;
             color: var(--mc-cream) !important;
-            box-shadow: 0 18px 34px rgba(193, 119, 103, 0.2);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-nav .nav-link-button:hover,
         .navbar-custom .navbar-nav .nav-link-button:focus-visible {
-            border-color: rgba(234, 182, 118, 0.28) !important;
-            background: linear-gradient(135deg, #eab676 0%, #c17767 60%, #8c5147 100%) !important;
-            color: #1a1413 !important;
-            box-shadow: 0 24px 42px rgba(193, 119, 103, 0.24);
+            border-color: var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface) !important;
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-focus);
         }
 
         .navbar-custom .navbar-nav .nav-link-button.is-current {
-            border-color: rgba(234, 182, 118, 0.28) !important;
-            background: linear-gradient(135deg, #8c5147 0%, #c17767 48%, #eab676 100%) !important;
+            border-color: var(--mc-ui-line) !important !important;
+            background: var(--mc-ui-surface) !important;
             color: var(--mc-cream) !important;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.14),
-                0 22px 38px rgba(193, 119, 103, 0.24);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-nav .nav-link-button i,
@@ -2242,21 +2248,19 @@
             min-width: 1.72rem;
             min-height: 1.72rem;
             padding: 0.14rem 0.45rem;
-            border: 1px solid rgba(234, 182, 118, 0.18);
-            background: linear-gradient(135deg, #c17767 0%, #eab676 100%);
-            color: #201714;
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             font-size: 0.72rem;
             font-weight: 800;
             letter-spacing: 0.03em;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.24),
-                0 12px 22px rgba(193, 119, 103, 0.22);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .wishlist-count-badge.is-empty,
         .navbar-custom .cart-count-badge.is-empty {
-            border-color: rgba(234, 182, 118, 0.12);
-            background: rgba(234, 182, 118, 0.12);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-gold);
             box-shadow: none;
         }
@@ -2269,14 +2273,12 @@
             justify-content: center;
             flex: 0 0 auto;
             border-radius: 999px;
-            border: 1px solid rgba(234, 182, 118, 0.2);
-            background: linear-gradient(135deg, rgba(234, 182, 118, 0.24) 0%, rgba(193, 119, 103, 0.82) 100%);
-            color: #201714;
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
             font-size: 0.78rem;
             font-weight: 800;
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.22),
-                0 14px 24px rgba(0, 0, 0, 0.22);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .user-avatar i {
@@ -2285,7 +2287,7 @@
         }
 
         .navbar-custom .user-avatar.admin-avatar {
-            background: linear-gradient(135deg, rgba(234, 182, 118, 0.14) 0%, rgba(193, 119, 103, 0.2) 100%);
+            background: var(--mc-ui-surface);
             color: var(--mc-gold);
         }
 
@@ -2304,7 +2306,7 @@
             font-weight: 700;
             letter-spacing: 0.18em;
             text-transform: uppercase;
-            color: rgba(254, 250, 224, 0.46);
+            color: var(--mc-ui-ink);
         }
 
         .navbar-custom .user-name {
@@ -2337,10 +2339,10 @@
             max-width: min(92vw, 20rem);
             max-height: min(78vh, 34rem);
             padding: 0.56rem;
-            border: 1px solid rgba(234, 182, 118, 0.14);
-            border-radius: 22px;
-            background: linear-gradient(180deg, rgba(17, 13, 12, 0.98) 0%, rgba(10, 8, 8, 0.98) 100%);
-            box-shadow: 0 30px 64px rgba(0, 0, 0, 0.34);
+            border: 1px solid var(--mc-ui-line);
+            border-radius: var(--mc-ui-radius);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             overflow-x: hidden;
             overflow-y: auto;
             -webkit-overflow-scrolling: touch;
@@ -2352,7 +2354,7 @@
             gap: 0.18rem;
             padding: 0.48rem 0.78rem 0.82rem;
             margin-bottom: 0.22rem;
-            border-bottom: 1px solid rgba(234, 182, 118, 0.1);
+            border-bottom: 1px solid var(--mc-ui-line);
         }
 
         .navbar-custom .dropdown-menu-title {
@@ -2367,7 +2369,7 @@
             font-weight: 700;
             letter-spacing: 0.16em;
             text-transform: uppercase;
-            color: rgba(254, 250, 224, 0.46);
+            color: var(--mc-ui-muted);
         }
 
         .navbar-custom .dropdown-item {
@@ -2375,7 +2377,7 @@
             min-height: 2.95rem;
             padding: 0.76rem 0.88rem;
             border-radius: 16px;
-            color: rgba(254, 250, 224, 0.84);
+            color: var(--mc-ui-ink);
             font-size: 0.84rem;
             font-weight: 600;
         }
@@ -2389,14 +2391,14 @@
 
         .navbar-custom .dropdown-item:hover,
         .navbar-custom .dropdown-item:focus {
-            background: rgba(234, 182, 118, 0.08);
+            background: var(--mc-ui-surface-soft);
             color: var(--mc-cream);
             transform: translateX(4px);
         }
 
         .navbar-custom .dropdown-divider {
             margin: 0.46rem 0;
-            border-color: rgba(234, 182, 118, 0.1);
+            border-color: var(--mc-ui-line);
         }
 
         .navbar-custom .navbar-toggler {
@@ -2404,26 +2406,24 @@
             height: 3.14rem;
             padding: 0;
             margin-left: auto;
-            border: 1px solid rgba(234, 182, 118, 0.16);
+            border: 1px solid var(--mc-ui-line);
             border-radius: 18px;
-            background: rgba(16, 13, 12, 0.88);
-            box-shadow:
-                inset 0 1px 0 rgba(254, 250, 224, 0.06),
-                0 16px 28px rgba(0, 0, 0, 0.2);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
         }
 
         .navbar-custom .navbar-toggler:hover,
         .navbar-custom .navbar-toggler[aria-expanded="true"] {
-            transform: translateY(-1px);
-            border-color: rgba(234, 182, 118, 0.28);
-            background: rgba(22, 17, 16, 0.94);
-            box-shadow: 0 20px 34px rgba(0, 0, 0, 0.24);
+            transform: none;
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom .navbar-toggler:focus {
-            box-shadow: 0 0 0 0.22rem rgba(234, 182, 118, 0.14);
-            border-color: rgba(234, 182, 118, 0.28);
+            box-shadow: var(--mc-ui-focus);
+            border-color: var(--mc-ui-line);
         }
 
         @@media (min-width: 1200px) {
@@ -2593,7 +2593,7 @@
 
             .navbar-custom .navbar-frame {
                 padding: 0.76rem 0.76rem 0.72rem;
-                border-radius: 24px;
+                border-radius: var(--mc-ui-radius);
             }
 
             .navbar-custom .navbar-brand {
@@ -2613,7 +2613,7 @@
                 margin-top: 0.52rem;
                 padding: 0.82rem 0 0.12rem;
                 border: 0;
-                border-top: 1px solid rgba(234, 182, 118, 0.1);
+                border-top: 1px solid var(--mc-ui-line);
                 border-radius: 0;
                 background: transparent;
                 box-shadow: none;
@@ -2668,7 +2668,7 @@
 
             .navbar-custom .nav-utility {
                 padding-top: 0.52rem;
-                border-top: 1px solid rgba(234, 182, 118, 0.08);
+                border-top: 1px solid var(--mc-ui-line);
             }
 
             .navbar-custom .nav-primary .nav-item,
@@ -2746,7 +2746,7 @@
                 box-sizing: border-box;
                 overflow-x: hidden;
                 overflow-y: visible;
-                box-shadow: inset 0 1px 0 rgba(254, 250, 224, 0.02);
+                box-shadow: var(--mc-ui-shadow-sm);
             }
 
             .navbar-custom .dropdown-menu.show {
@@ -2782,7 +2782,7 @@
         @@media (max-width: 575px) {
             .navbar-custom .navbar-frame {
                 padding: 0.68rem;
-                border-radius: 22px;
+                border-radius: var(--mc-ui-radius);
             }
 
             .navbar-custom .brand-mark {
@@ -2829,18 +2829,18 @@
 
         .alert {
             color: var(--mc-cream);
-            background: rgba(20, 16, 15, 0.88);
-            box-shadow: 0 22px 40px rgba(0, 0, 0, 0.18);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .alert-success {
-            background: linear-gradient(135deg, rgba(32, 57, 44, 0.86), rgba(20, 16, 15, 0.94));
-            border-left-color: #78b38d;
+            background: var(--mc-ui-surface);
+            border-left-color: var(--mc-ui-line);
         }
 
         .alert-danger {
-            background: linear-gradient(135deg, rgba(91, 36, 31, 0.88), rgba(20, 16, 15, 0.96));
-            border-left-color: #d58673;
+            background: var(--mc-ui-surface);
+            border-left-color: var(--mc-ui-line);
         }
 
         .alert .btn-close {
@@ -2848,32 +2848,28 @@
         }
 
         .btn-secondary {
-            border-color: rgba(234, 182, 118, 0.18);
-            background: rgba(22, 17, 16, 0.92);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
-            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .btn-secondary:hover,
         .btn-secondary:focus {
-            background: rgba(33, 26, 24, 0.98);
-            border-color: rgba(234, 182, 118, 0.24);
+            background: var(--mc-ui-surface-soft);
+            border-color: var(--mc-ui-line);
             color: var(--mc-cream);
         }
 
         .site-footer {
-            background:
-                radial-gradient(circle at top right, rgba(193, 119, 103, 0.16), transparent 28%),
-                linear-gradient(180deg, #110d0c 0%, #090706 100%);
-            border-top: 1px solid rgba(234, 182, 118, 0.12);
-            color: rgba(254, 250, 224, 0.84);
+            background: var(--mc-ui-surface);
+            border-top: 1px solid var(--mc-ui-line);
+            color: var(--mc-ui-ink);
         }
 
         .maison-cuir-premium .recently-viewed-section {
-            border-color: rgba(234, 182, 118, 0.12);
-            background:
-                radial-gradient(circle at top right, rgba(234, 182, 118, 0.14), transparent 28%),
-                linear-gradient(180deg, rgba(23, 18, 17, 0.96) 0%, rgba(12, 10, 9, 0.98) 100%);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             box-shadow: var(--mc-shadow-soft);
         }
 
@@ -2890,34 +2886,32 @@
         }
 
         .maison-cuir-premium .recently-viewed-description {
-            color: rgba(254, 250, 224, 0.68);
+            color: var(--mc-ui-ink);
         }
 
         .maison-cuir-premium .recently-viewed-card {
-            border-color: rgba(234, 182, 118, 0.12);
-            background: rgba(18, 14, 13, 0.96);
-            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.18);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .maison-cuir-premium .recently-viewed-card:hover,
         .maison-cuir-premium .recently-viewed-card:focus-visible {
-            border-color: rgba(234, 182, 118, 0.22);
+            border-color: var(--mc-ui-line);
             box-shadow: var(--mc-shadow-soft);
         }
 
         .maison-cuir-premium .recently-viewed-card-media {
-            background:
-                radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 42%),
-                linear-gradient(180deg, #2b211e 0%, #161110 100%);
+            background: var(--mc-ui-surface);
         }
 
         .footer-brand p,
         .footer-meta {
-            color: rgba(254, 250, 224, 0.6);
+            color: var(--mc-ui-muted);
         }
 
         .footer-links a {
-            color: rgba(254, 250, 224, 0.84);
+            color: var(--mc-ui-ink);
         }
 
         .footer-links a:hover,
@@ -2926,21 +2920,19 @@
         }
 
         .wishlist-modal-backdrop {
-            background: rgba(6, 5, 5, 0.6);
-            backdrop-filter: blur(10px);
+            background: var(--mc-ui-surface);
+            backdrop-filter: none;
         }
 
         .wishlist-modal-dialog {
-            border-color: rgba(234, 182, 118, 0.14);
-            background:
-                radial-gradient(circle at top right, rgba(193, 119, 103, 0.14), transparent 28%),
-                linear-gradient(180deg, rgba(22, 17, 16, 0.98) 0%, rgba(11, 9, 8, 0.98) 100%);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             box-shadow: var(--mc-shadow-strong);
         }
 
         .wishlist-modal-header {
-            border-bottom-color: rgba(234, 182, 118, 0.1);
-            background: rgba(18, 14, 13, 0.92);
+            border-bottom-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
         }
 
         .wishlist-modal-kicker,
@@ -2959,59 +2951,57 @@
         .wishlist-modal-subtitle,
         .wishlist-card-brand,
         .wishlist-empty-card p {
-            color: rgba(254, 250, 224, 0.66);
+            color: var(--mc-ui-muted);
         }
 
         .wishlist-modal-count-pill,
         .wishlist-card-chip {
-            background: rgba(234, 182, 118, 0.1);
+            background: var(--mc-ui-surface);
         }
 
         .wishlist-modal .wishlist-modal-title {
-            color: #fff8ef;
-            text-shadow: 0 0 18px rgba(234, 182, 118, 0.14);
+            color: var(--mc-ui-ink);
+            text-shadow: none;
         }
 
         .wishlist-modal .wishlist-modal-subtitle {
-            color: rgba(254, 250, 224, 0.82);
+            color: var(--mc-ui-muted);
         }
 
         .wishlist-modal .wishlist-modal-count-pill {
-            border-color: rgba(234, 182, 118, 0.22);
-            background: rgba(234, 182, 118, 0.14);
-            color: #fff8ef;
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
         }
 
         .wishlist-modal-close,
         .wishlist-card-remove,
         .wishlist-card-dismiss {
-            border-color: rgba(234, 182, 118, 0.12);
-            background: rgba(28, 22, 21, 0.94);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
         }
 
         .wishlist-card {
-            border-color: rgba(234, 182, 118, 0.1);
-            background: linear-gradient(180deg, rgba(23, 18, 17, 0.98), rgba(15, 12, 11, 0.98));
-            box-shadow: 0 18px 32px rgba(0, 0, 0, 0.18);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .wishlist-card-media {
-            border-bottom-color: rgba(234, 182, 118, 0.08);
-            background:
-                radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 42%),
-                linear-gradient(180deg, #2b211e 0%, #171211 100%);
+            border-bottom-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
         }
 
         .wishlist-empty-card {
-            border-color: rgba(234, 182, 118, 0.12);
-            background: linear-gradient(180deg, rgba(20, 16, 15, 0.98), rgba(12, 10, 9, 0.98));
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
             color: var(--mc-cream);
             box-shadow: var(--mc-shadow-soft);
         }
 
         .wishlist-empty-card i {
-            background: rgba(234, 182, 118, 0.12);
+            background: var(--mc-ui-surface);
             color: var(--mc-gold);
         }
 
@@ -3044,7 +3034,8 @@
         }
 
         body.maison-cuir-admin-shell {
-            background: #0c0a09;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
         }
 
         body.maison-cuir-admin-shell .main-shell {
@@ -3059,11 +3050,11 @@
         }
 
         .navbar-custom.navbar-admin {
-            padding: 0.58rem 0 0.28rem;
-            background: linear-gradient(180deg, rgba(12, 10, 9, 0.96), rgba(12, 10, 9, 0.78));
-            border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
-            backdrop-filter: blur(20px);
+            padding: 0.58rem 0 0.34rem;
+            background: var(--mc-ui-surface);
+            border-bottom: 1px solid var(--mc-ui-line);
+            box-shadow: var(--mc-ui-shadow-sm);
+            backdrop-filter: none;
         }
 
         .navbar-custom.navbar-admin .navbar-shell {
@@ -3072,14 +3063,10 @@
         }
 
         .navbar-custom.navbar-admin .navbar-frame {
-            border-color: rgba(234, 182, 118, 0.18);
-            border-radius: 20px;
-            background:
-                linear-gradient(145deg, rgba(28, 21, 17, 0.96), rgba(12, 10, 9, 0.96)),
-                #0c0a09;
-            box-shadow:
-                0 20px 44px rgba(0, 0, 0, 0.3),
-                inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border-color: var(--mc-ui-line);
+            border-radius: var(--mc-ui-radius);
+            background: var(--mc-ui-surface);
+            box-shadow: var(--mc-ui-shadow-sm);
             padding: 0.58rem 0.78rem;
         }
 
@@ -3088,27 +3075,27 @@
         }
 
         .navbar-custom.navbar-admin .navbar-brand {
-            color: #f8ead8 !important;
+            color: var(--mc-ui-ink) !important;
         }
 
         .navbar-custom.navbar-admin .brand-mark {
-            background: linear-gradient(145deg, #f8ead8, #eab676);
-            color: #1b120d;
-            border-color: rgba(248, 234, 216, 0.28);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            border-color: var(--mc-ui-line);
             width: 40px;
             height: 40px;
             border-radius: 14px;
-            box-shadow: 0 12px 24px rgba(234, 182, 118, 0.15);
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom.navbar-admin .brand-name {
-            color: #fff6e8;
+            color: var(--mc-ui-ink);
             font-size: 1.08rem;
             letter-spacing: 0.08em;
         }
 
         .navbar-custom.navbar-admin .brand-note {
-            color: rgba(234, 182, 118, 0.82);
+            color: var(--mc-ui-muted);
         }
 
         .navbar-custom.navbar-admin .navbar-primary-shell {
@@ -3123,32 +3110,43 @@
 
         .navbar-custom.navbar-admin .nav-admin-primary,
         .navbar-custom.navbar-admin .nav-admin-utility {
-            gap: 0.24rem;
+            gap: 0.32rem;
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link {
-            min-height: 2.32rem;
-            padding: 0.5rem 0.76rem !important;
-            border: 1px solid rgba(234, 182, 118, 0.1);
-            background: rgba(255, 255, 255, 0.035);
-            color: rgba(255, 245, 235, 0.82) !important;
-            font-size: 0.72rem;
+            min-height: 2.48rem;
+            padding: 0.56rem 0.86rem !important;
+            border: 1px solid var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
+            font-size: 0.73rem;
             font-weight: 800;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.07em;
             text-transform: uppercase;
+            box-shadow: var(--mc-ui-shadow-sm);
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link i {
-            color: #eab676;
+            color: var(--mc-ui-ink);
         }
 
         .navbar-custom.navbar-admin .navbar-nav .nav-link:hover,
-        .navbar-custom.navbar-admin .navbar-nav .nav-link:focus-visible,
+        .navbar-custom.navbar-admin .navbar-nav .nav-link:focus-visible {
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface-soft);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-focus);
+        }
+
         .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current {
-            border-color: rgba(234, 182, 118, 0.28);
-            background: rgba(234, 182, 118, 0.12);
-            color: #fff6e8 !important;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-shadow-sm);
+        }
+
+        .navbar-custom.navbar-admin .navbar-nav .nav-link.is-current i {
+            color: var(--mc-ui-ink) !important;
         }
 
         .navbar-custom.navbar-admin .nav-admin-primary .nav-link::after {
@@ -3156,31 +3154,46 @@
         }
 
         .navbar-custom.navbar-admin .nav-admin-shop-link {
-            border-color: rgba(248, 234, 216, 0.2);
-            background: rgba(248, 234, 216, 0.06);
-            color: #f8ead8 !important;
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
         }
 
         .navbar-custom.navbar-admin .nav-admin-logout {
-            border-color: rgba(248, 234, 216, 0.4);
-            background: linear-gradient(135deg, #f8ead8 0%, #eab676 100%);
-            color: #1b120d !important;
-            box-shadow: 0 13px 24px rgba(234, 182, 118, 0.15);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink) !important;
+            box-shadow: var(--mc-ui-shadow-sm);
+        }
+
+        .navbar-custom.navbar-admin .nav-link-button .notification-count-badge {
+            margin-left: 0.12rem;
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            border: 1px solid var(--mc-ui-line);
+            box-shadow: var(--mc-ui-shadow-sm);
+        }
+
+        .navbar-custom.navbar-admin .nav-link-button .notification-count-badge.is-empty {
+            background: var(--mc-ui-surface);
+            color: var(--mc-ui-ink);
+            border-color: var(--mc-ui-line);
+            box-shadow: none;
         }
 
         .navbar-custom.navbar-admin .nav-admin-logout i {
-            color: #3d271d !important;
+            color: var(--mc-ui-ink) !important;
         }
 
         .navbar-custom.navbar-admin .navbar-toggler {
-            border-color: rgba(234, 182, 118, 0.18);
-            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--mc-ui-line);
+            background: var(--mc-ui-surface);
         }
 
         @@media (max-width: 1199px) {
             .navbar-custom.navbar-admin .navbar-collapse {
-                border-color: rgba(234, 182, 118, 0.14);
-                background: rgba(12, 10, 9, 0.98);
+                border-color: var(--mc-ui-line);
+                background: var(--mc-ui-surface);
             }
 
             .navbar-custom.navbar-admin .navbar-primary-shell,
@@ -3201,6 +3214,11 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="~/css/maison-ui.css" asp-append-version="true" />
+    @if (layoutController == "admin" && layoutAction == "index" && layoutCanAccessAdmin)
+    {
+        <link rel="stylesheet" href="~/css/admin-overview.css" asp-append-version="true" />
+    }
 </head>
 <body class="@layoutBodyClass"
       data-wishlist-authenticated="@layoutIsWishlistAuthenticated.ToString().ToLowerInvariant()"
@@ -3219,6 +3237,7 @@
       data-cart-add-url="@layoutCartAddUrl"
       data-cart-login-url="@layoutWishlistLoginUrl"
       data-wishlist-cart-url="@layoutWishlistCartUrl">
+    <a class="mc-skip-link" href="#main-content">Aller au contenu</a>
     <nav class="navbar navbar-expand-xl navbar-custom@(layoutUseAdminNavigation ? " navbar-admin" : string.Empty) sticky-top">
         <div class="container navbar-shell">
             <div class="navbar-frame">
@@ -3231,38 +3250,31 @@
                         <span class="brand-note">@(layoutUseAdminNavigation ? "Back-office admin" : "Chaussures & Sandales")</span>
                     </span>
                 </a>
-                <button class="navbar-toggler" type="button" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
+                <button class="navbar-toggler" type="button" aria-controls="navbarNav" aria-expanded="false" aria-label="Ouvrir le menu">
+                    <span class="navbar-toggler-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <span class="mobile-nav-toggle-text">Menu</span>
                 </button>
                 <div class="collapse navbar-collapse" id="navbarNav">
                     @if (layoutUseAdminNavigation)
                     {
-                        <div class="navbar-primary-shell admin-navbar-primary-shell">
-                            <ul class="navbar-nav nav-primary nav-admin-primary">
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutController == "admin" ? " is-current" : string.Empty)" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Dashboard</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutIsAdminOrdersPage || layoutController == "paiement" ? " is-current" : string.Empty)" asp-controller="Commandes" asp-action="All"><i class="bi bi-box-seam"></i> Commandes</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutIsAdminProductPage || layoutController == "categories" || layoutController == "hero" ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Manage"><i class="bi bi-tags"></i> Produits</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutIsAdminUsersPage ? " is-current" : string.Empty)" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Clients</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link@(layoutController == "supportticket" ? " is-current" : string.Empty)" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a>
-                                </li>
-                            </ul>
-                        </div>
+                        <div class="mc-admin-mobile-navigation"><partial name="_AdminNavigation" /></div>
+                        <span class="mc-admin-role">@(BoutiqueApp.Utilities.RolePermissions.IsSuperAdmin(layoutUserRole) ? "SuperAdmin" : "Admin")</span>
                         <div class="navbar-utility-shell admin-navbar-utility-shell">
                             <ul class="navbar-nav nav-utility nav-admin-utility">
                                 <li class="nav-item">
-                                    <a class="nav-link nav-admin-shop-link" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Retour a la boutique</a>
+                                    <a class="nav-link nav-link-button@(layoutIsNotificationsPage ? " is-current" : string.Empty)" asp-controller="Notifications" asp-action="Index">
+                                        <span class="nav-notification-copy">
+                                            <i class="bi bi-bell"></i>
+                                            Notifications
+                                        </span>
+                                        <span class="notification-count-badge@(layoutNotificationCount == 0 ? " is-empty" : string.Empty)">@layoutNotificationCount</span>
+                                    </a>
                                 </li>
                                 <li class="nav-item">
-                                    <a class="nav-link nav-admin-logout" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Deconnexion</a>
+                                    <a class="nav-link nav-admin-shop-link" asp-controller="Home" asp-action="Index"><i class="bi bi-arrow-left"></i> Retour à la boutique</a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link nav-admin-logout" asp-controller="Users" asp-action="Logout"><i class="bi bi-box-arrow-right"></i> Déconnexion</a>
                                 </li>
                             </ul>
                         </div>
@@ -3277,6 +3289,12 @@
                                 <li class="nav-item">
                                     <a class="nav-link@(layoutIsProductsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Index"><i class="bi bi-shop"></i> Produits</a>
                                 </li>
+                                @if (layoutIsLivreur)
+                                {
+                                    <li class="nav-item">
+                                        <a class="nav-link@(layoutIsLivreurPage ? " is-current" : string.Empty)" asp-controller="Livreur" asp-action="Index"><i class="bi bi-truck"></i> Livraisons</a>
+                                    </li>
+                                }
                                 <li class="nav-item">
                                     <a class="nav-link@(layoutIsPromotionsPage ? " is-current" : string.Empty)" asp-controller="Produits" asp-action="Promotions"><i class="bi bi-tag"></i> Promotions</a>
                                 </li>
@@ -3288,7 +3306,7 @@
                         <div class="navbar-utility-shell">
                             <ul class="navbar-nav nav-utility">
                                 <li class="nav-item">
-                                    <button type="button" class="nav-link nav-wishlist-trigger@(layoutIsWishlistPage ? " is-current" : string.Empty)" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false">
+                                    <button type="button" class="nav-link nav-wishlist-trigger@(layoutIsWishlistPage ? " is-current" : string.Empty)" id="wishlistNavTrigger" aria-controls="wishlistModal" aria-expanded="false" aria-label="Wishlist">
                                         <span class="nav-wishlist-copy">
                                             <i class="bi bi-heart"></i>
                                             <span class="nav-action-text">Wishlist</span>
@@ -3299,7 +3317,16 @@
                                 @if (Context.Session.GetString("UserId") != null)
                                 {
                                     <li class="nav-item">
-                                        <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index">
+                                    <a class="nav-link nav-link-button@(layoutIsNotificationsPage ? " is-current" : string.Empty)" asp-controller="Notifications" asp-action="Index" aria-label="Notifications">
+                                            <span class="nav-notification-copy">
+                                                <i class="bi bi-bell"></i>
+                                                <span class="nav-action-text">Notifications</span>
+                                            </span>
+                                            <span class="notification-count-badge@(layoutNotificationCount == 0 ? " is-empty" : string.Empty)">@layoutNotificationCount</span>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a class="nav-link nav-link-button nav-cart-link@(layoutIsCartPage ? " is-current" : string.Empty)" id="cartNavLink" asp-controller="Panier" asp-action="Index" aria-label="Panier">
                                             <span class="nav-cart-copy">
                                                 <i class="bi bi-cart3"></i>
                                                 <span class="nav-action-text">Panier</span>
@@ -3308,21 +3335,31 @@
                                         </a>
                                     </li>
                                     <li class="nav-item dropdown">
-                                        <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <a class="nav-link dropdown-toggle user-menu-toggle profile-menu-toggle@(layoutIsAccountArea ? " is-current" : string.Empty)" href="#" role="button" data-bs-toggle="dropdown" data-courier-account-toggle="@layoutIsLivreur.ToString().ToLowerInvariant()" aria-expanded="false">
                                             <span class="user-avatar" aria-hidden="true">@layoutUserInitials</span>
                                             <span class="user-menu-copy">
                                                 <span class="user-menu-label">Compte</span>
                                                 <span class="user-name">@layoutUserDisplayName</span>
                                             </span>
                                         </a>
-                                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu">
+                                        <ul class="dropdown-menu dropdown-menu-end profile-dropdown-menu@(layoutIsLivreur ? " courier-account-menu" : string.Empty)" data-courier-account-menu="@layoutIsLivreur.ToString().ToLowerInvariant()">
                                             <li class="dropdown-menu-header">
                                                 <span class="dropdown-menu-title">@layoutUserDisplayName</span>
-                                                <span class="dropdown-menu-subtitle">Compte Maison Cuir</span>
+                                                <span class="dropdown-menu-subtitle">@(layoutIsLivreur ? "Espace Livreur" : "Compte Maison Cuir")</span>
                                             </li>
-                                            <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
-                                            <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
-                                            <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                            @if (layoutIsLivreur)
+                                            {
+                                                <li><a class="dropdown-item@(layoutIsLivreurPage ? " is-current" : string.Empty)" asp-controller="Livreur" asp-action="Index"><i class="bi bi-grid-1x2"></i> Mes livraisons</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon profil</a></li>
+                                                <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Aide et support</a></li>
+                                            }
+                                            else
+                                            {
+                                                <li><a class="dropdown-item" asp-controller="Users" asp-action="Profile"><i class="bi bi-person"></i> Mon Profil</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Index"><i class="bi bi-box-seam"></i> Mes Commandes</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index"><i class="bi bi-bell"></i> Notifications</a></li>
+                                                <li><a class="dropdown-item" asp-controller="SupportTicket" asp-action="Index"><i class="bi bi-life-preserver"></i> Support</a></li>
+                                            }
                                             @if (layoutCanAccessAdmin)
                                             {
                                                 <li><hr class="dropdown-divider"></li>
@@ -3330,7 +3367,7 @@
                                                 <li><a class="dropdown-item" asp-controller="Produits" asp-action="Manage"><i class="bi bi-bag"></i> Produits</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Commandes" asp-action="Pending"><i class="bi bi-clock-history"></i> Commandes en attente</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Commandes" asp-action="All"><i class="bi bi-list-check"></i> Toutes les commandes</a></li>
-                                                <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Paiements sur place</a></li>
+                                                <li><a class="dropdown-item" asp-controller="Paiement" asp-action="PendingSurPlace"><i class="bi bi-credit-card"></i> Encaissements et fonds</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Utilisateurs</a></li>
                                                 <li><a class="dropdown-item" asp-controller="Log" asp-action="Index"><i class="bi bi-file-text"></i> Logs</a></li>
                                             }
@@ -3430,6 +3467,11 @@
                 navbarCollapse.classList.toggle(openClassName, canOpen);
                 navbarToggle.classList.toggle(openClassName, canOpen);
                 navbarToggle.setAttribute('aria-expanded', canOpen ? 'true' : 'false');
+                navbarToggle.setAttribute('aria-label', canOpen ? 'Fermer le menu' : 'Ouvrir le menu');
+                const toggleText = navbarToggle.querySelector('.mobile-nav-toggle-text');
+                if (toggleText instanceof HTMLElement) {
+                    toggleText.textContent = canOpen ? 'Fermer' : 'Menu';
+                }
                 document.body.classList.toggle(bodyOpenClassName, canOpen);
 
                 if (!canOpen) {
@@ -4151,7 +4193,11 @@
         })();
     </script>
 
-    <main class="container main-shell">
+    @if (layoutUseAdminNavigation)
+    {
+        <aside class="mc-admin-sidebar" aria-label="Menu de gestion"><partial name="_AdminNavigation" /></aside>
+    }
+    <main class="container main-shell" id="main-content" tabindex="-1">
         @if (TempData["Success"] != null)
         {
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -4173,7 +4219,7 @@
         <div class="footer-shell">
             <div class="footer-brand">
                 <span class="footer-brand-name">Maison Cuir</span>
-                <p>Chaussures et sandales en cuir dans une palette noir profond, cognac et dor&eacute; tan, pens&eacute;es pour une allure plus luxe et contemporaine.</p>
+                <p>Chaussures et sandales en cuir. Des lignes essentielles, des finitions soign&eacute;es et le sens du d&eacute;tail.</p>
             </div>
             <nav class="footer-links" aria-label="Liens du pied de page">
                 <a asp-controller="Home" asp-action="Index">Accueil</a>
@@ -4707,6 +4753,8 @@
             revealElements.forEach((element) => observer.observe(element));
         });
     </script>
+    <script src="~/js/password-visibility.js" asp-append-version="true"></script>
+    <script src="~/js/maison-ui.js" asp-append-version="true"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

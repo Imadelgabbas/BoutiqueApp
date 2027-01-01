@@ -1,0 +1,186 @@
+@model List<BoutiqueApp.Models.Commande>
+@using BoutiqueApp.Utilities
+@using BoutiqueApp.Models
+@{
+    ViewData["Title"] = "Espace Livreur";
+    ViewData["CompactDashboard"] = true;
+
+    var commandes = Model ?? new List<BoutiqueApp.Models.Commande>();
+    var currentCourierId = Context.Session.GetString("UserId");
+    var assignedCount = commandes.Count;
+    var courierActor = new User
+    {
+        Id = currentCourierId ?? string.Empty,
+        Role = RolePermissions.LivreurRole,
+        Actif = true
+    };
+    var activeCount = commandes.Count(c =>
+        DeliveryWorkflow.CanApply(c, courierActor, "start")
+        || DeliveryWorkflow.CanApply(c, courierActor, "deliver")
+        || DeliveryWorkflow.CanApply(c, courierActor, "collect"));
+    var pendingPaymentTotal = commandes.Sum(DeliveryWorkflow.AmountToCollect);
+    var fundsToRemit = commandes
+        .Where(c => c.DateEncaissement != null && c.DateRemiseFonds == null && c.EncaisseParId == currentCourierId)
+        .Sum(c => c.MontantEncaisse);
+
+    string GetOrderStatusLabel(string? status) => status switch
+    {
+        "Approuvee" or "Payee" => "Confirmée",
+        "EnPreparation" => "En préparation",
+        "Expediee" or "LivraisonEnCours" => "En livraison",
+        "Livree" => "Livrée",
+        "EchecLivraison" => "Échec livraison",
+        "Annulee" => "Annulée",
+        "Refusee" => "Refusée",
+        _ => string.IsNullOrWhiteSpace(status) ? "Non défini" : status
+    };
+
+    string GetOrderStatusClass(string? status) => status switch
+    {
+        "Approuvee" or "Payee" or "EnPreparation" => "is-ready",
+        "Expediee" or "LivraisonEnCours" => "is-progress",
+        "Livree" => "is-success",
+        "EchecLivraison" or "Annulee" or "Refusee" => "is-danger",
+        _ => "is-muted"
+    };
+}
+
+
+
+<main class="courier-dashboard mc-ui-theme" data-courier-dashboard>
+    <div class="courier-shell">
+        <header class="courier-heading">
+            <div>
+                <p class="courier-kicker"><i class="bi bi-truck"></i> Maison Cuir</p>
+                <h1 class="courier-title">Mes livraisons</h1>
+                <p class="courier-subtitle">Suivi rapide des commandes qui vous sont assignées.</p>
+            </div>
+            <span class="courier-date">@DateTime.Now.ToString("dd MMMM yyyy")</span>
+        </header>
+
+        <section class="courier-summary" aria-label="Résumé des livraisons">
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-box-seam"></i> Assignées</span>
+                <strong class="courier-summary-value">@assignedCount</strong>
+            </div>
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-geo-alt"></i> À traiter</span>
+                <strong class="courier-summary-value">@activeCount</strong>
+            </div>
+            <div class="courier-summary-item is-highlight">
+                <span class="courier-summary-label"><i class="bi bi-cash-stack"></i> À encaisser</span>
+                <strong class="courier-summary-value">@pendingPaymentTotal.ToString("N2") DH</strong>
+            </div>
+            <div class="courier-summary-item">
+                <span class="courier-summary-label"><i class="bi bi-arrow-left-right"></i> À remettre</span>
+                <strong class="courier-summary-value">@fundsToRemit.ToString("N2") DH</strong>
+            </div>
+        </section>
+
+        <div class="courier-section-head">
+            <h2 class="courier-section-title">Commandes</h2>
+            <span class="courier-section-count">@assignedCount au total</span>
+        </div>
+
+        @if (!commandes.Any())
+        {
+            <section class="courier-empty">
+                <i class="bi bi-check2-circle"></i>
+                <strong>Aucune livraison en attente</strong>
+                <span>Les nouvelles commandes assignées apparaîtront ici.</span>
+            </section>
+        }
+        else
+        {
+            <section class="courier-grid@(assignedCount == 1 ? " is-single" : string.Empty)" aria-label="Commandes assignées">
+                @foreach (var commande in commandes)
+                {
+                    var cityLine = string.Join(" ", new[] { commande.CodePostalLivraison, commande.VilleLivraison }.Where(value => !string.IsNullOrWhiteSpace(value)));
+                    var amountToCollect = DeliveryWorkflow.AmountToCollect(commande);
+                    var assignmentDate = commande.DateAssignationLivreur?.ToString("dd/MM, HH:mm") ?? "Date non renseignée";
+                    var paymentLabel = DeliveryWorkflow.PaymentLabel(commande);
+                    var isFailed = string.Equals(commande.Statut, "EchecLivraison", StringComparison.OrdinalIgnoreCase);
+                    var hasFailureHistory = commande.HistoriqueLivraison?.Any(item =>
+                        string.Equals(item.Action, "fail", StringComparison.OrdinalIgnoreCase)) == true;
+                    var isHistoricalFailure = !isFailed && hasFailureHistory;
+
+                    <article class="courier-order-card mc-ui-card" data-order-id="@commande.Id">
+                        <header class="courier-card-top">
+                            <div>
+                                <span class="courier-order-label">Commande</span>
+                                <strong class="courier-order-number">@commande.NumeroCommande</strong>
+                                <span class="courier-assigned-at">Assignée le @assignmentDate</span>
+                            </div>
+                            <span class="courier-status @GetOrderStatusClass(commande.Statut)">@GetOrderStatusLabel(commande.Statut)</span>
+                        </header>
+
+                        <div class="courier-card-body">
+                            <div class="courier-client-row">
+                                <div class="courier-client">
+                                    <span class="courier-icon"><i class="bi bi-person"></i></span>
+                                    <div class="courier-client-copy">
+                                        <span class="courier-order-label">Client</span>
+                                        <strong class="courier-client-name">@(string.IsNullOrWhiteSpace(commande.NomClient) ? "Client" : commande.NomClient)</strong>
+                                    </div>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(commande.TelephoneClient))
+                                {
+                                    <a class="courier-phone" href="tel:@commande.TelephoneClient" aria-label="Appeler @commande.NomClient">
+                                        <i class="bi bi-telephone-fill"></i>
+                                        @commande.TelephoneClient
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="courier-phone is-disabled"><i class="bi bi-telephone-x"></i> Non renseigné</span>
+                                }
+                            </div>
+
+                            <div class="courier-address">
+                                <i class="bi bi-geo-alt-fill"></i>
+                                <div>
+                                    <span class="courier-address-main">@(string.IsNullOrWhiteSpace(commande.AdresseLivraison) ? "Adresse non renseignée" : commande.AdresseLivraison)</span>
+                                    @if (!string.IsNullOrWhiteSpace(cityLine))
+                                    {
+                                        <span class="courier-address-city">@cityLine</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="courier-finance">
+                                <div>
+                                    <span class="courier-collect-label">À encaisser</span>
+                                    <strong class="courier-collect-value">@amountToCollect.ToString("N2") DH</strong>
+                                    <span class="courier-collect-help">@paymentLabel</span>
+                                </div>
+                                <div class="courier-total">
+                                    <span class="courier-total-label">Total</span>
+                                    <strong class="courier-total-value">@commande.Total.ToString("N2") DH</strong>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(commande.NoteLivraison) || isFailed)
+                            {
+                                <div class="courier-delivery-note@(isFailed ? " is-failure" : isHistoricalFailure ? " is-history" : string.Empty)">
+                                    <i class="bi @(isFailed ? "bi-exclamation-triangle-fill" : isHistoricalFailure ? "bi-clock-history" : "bi-info-circle")"></i>
+                                    <div class="courier-note-copy">
+                                        <strong class="courier-note-label">@(isFailed ? "Motif de l’échec :" : isHistoricalFailure ? "Incident précédent :" : "Note de livraison :")</strong>
+                                        <span class="courier-note-text">@(string.IsNullOrWhiteSpace(commande.NoteLivraison) ? "Motif non renseigné." : commande.NoteLivraison)</span>
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="courier-card-actions">
+                                <partial name="_DeliveryActions" model="commande" />
+                                <a asp-action="Details" asp-route-id="@commande.Id" asp-route-returnUrl="/Livreur" class="courier-order-details-link">
+                                    <i class="bi bi-arrow-right-circle"></i>
+                                    Voir les détails
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                }
+            </section>
+        }
+    </div>
+</main>

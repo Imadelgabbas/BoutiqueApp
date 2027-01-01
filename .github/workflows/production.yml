@@ -1,0 +1,77 @@
+name: BoutiqueApp production
+on:
+  push:
+    branches: [devops/ci-cd]
+    paths: [ci/production-run.txt]
+  workflow_dispatch:
+    inputs:
+      recette_run_id:
+        description: Numéro de la recette à promouvoir
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'Imadelgabbas/BoutiqueApp' && github.ref == 'refs/heads/devops/ci-cd'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+      run: ${{ steps.image.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Vérifier le justificatif de recette
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST: ${{ inputs.recette_run_id }}
+        run: |
+          set -euo pipefail
+          id=${REQUEST:-$(cat ci/production-run.txt)}
+          [[ "$id" =~ ^[0-9]+$ ]]
+          url="repos/$GITHUB_REPOSITORY/actions/runs/$id"
+          run=$(gh api "$url")
+          jq -e '.path == ".github/workflows/ci.yml" and .event == "push" and
+            .head_repository.full_name == "Imadelgabbas/BoutiqueApp" and .conclusion == "success" and
+            .head_branch == "master"' <<< "$run"
+          attempt=$(jq -r .run_attempt <<< "$run")
+          gh api "$url/attempts/$attempt/jobs" | jq -e 'any(.jobs[]; .name == "recette" and .conclusion == "success")'
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "recette-$attempt" -D receipt
+          image=$(cat receipt/recette.txt)
+          [[ "$image" =~ ^ghcr\.io/imadelgabbas/boutiqueapp@sha256:[a-f0-9]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "run=$id" >> "$GITHUB_OUTPUT"
+          echo "Recette $id validée. Vérifier que les deux VM sont démarrées avant approbation. Image $image" >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    name: Autoriser la production depuis la recette ${{ needs.verify.outputs.run }}
+    needs: verify
+    runs-on: ubuntu-24.04
+    environment: production
+    concurrency: boutique-production
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    steps:
+      - name: Confirmer la décision du propriétaire
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e 'any(.[]; .state == "approved" and .user.id == 162760093 and any(.environments[]; .name == "production"))'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Promouvoir la même image par le relais privé
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+        run: python3 -I ci/relay.py production

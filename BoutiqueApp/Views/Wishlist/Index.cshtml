@@ -12,20 +12,20 @@
 
 <style>
     :root {
-        --wl-bg: #0c0a09;
-        --wl-surface: rgba(22, 18, 16, 0.9);
-        --wl-surface-soft: rgba(35, 28, 24, 0.78);
+        --wl-bg: var(--mc-ui-page);
+        --wl-surface: var(--mc-ui-surface);
+        --wl-surface-soft: var(--mc-ui-surface-soft);
         --wl-card: rgba(252, 247, 240, 0.97);
-        --wl-card-border: rgba(193, 119, 103, 0.18);
-        --wl-card-shadow: 0 24px 50px rgba(8, 6, 5, 0.18);
-        --wl-cognac: #c17767;
-        --wl-tan: #eab676;
-        --wl-cream: #fefae0;
-        --wl-muted: rgba(255, 244, 232, 0.76);
-        --wl-text-dark: #241915;
-        --wl-text-soft: #6e5c52;
-        --wl-danger: #d97979;
-        --wl-success: #7ba98a;
+        --wl-card-border: var(--mc-ui-line);
+        --wl-card-shadow: var(--mc-ui-shadow-sm);
+        --wl-cognac: var(--mc-ui-caramel);
+        --wl-tan: var(--mc-ui-caramel);
+        --wl-cream: var(--mc-ui-ink);
+        --wl-muted: var(--mc-ui-muted);
+        --wl-text-dark: var(--mc-ui-ink);
+        --wl-text-soft: var(--mc-ui-muted);
+        --wl-danger: var(--mc-ui-danger);
+        --wl-success: var(--mc-ui-success);
         --wl-radius-xl: 30px;
         --wl-radius-lg: 24px;
         --wl-radius-md: 18px;
@@ -42,16 +42,11 @@
         position: relative;
         overflow: hidden;
         padding: clamp(1.4rem, 2.6vw, 2.4rem);
-        border: 1px solid rgba(234, 182, 118, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: var(--wl-radius-xl);
-        background:
-            radial-gradient(circle at top left, rgba(193, 119, 103, 0.22), transparent 34%),
-            radial-gradient(circle at bottom right, rgba(234, 182, 118, 0.2), transparent 30%),
-            linear-gradient(135deg, rgba(15, 12, 11, 0.96) 0%, rgba(25, 20, 18, 0.9) 100%);
-        box-shadow:
-            0 24px 60px rgba(5, 4, 4, 0.26),
-            inset 0 1px 0 rgba(255, 244, 232, 0.07);
-        backdrop-filter: blur(18px);
+        background: var(--mc-ui-page);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .wishlist-page-hero::after {
@@ -61,7 +56,7 @@
         width: 340px;
         height: 340px;
         border-radius: 50%;
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.18) 0%, transparent 70%);
+        background: none;
         pointer-events: none;
     }
 
@@ -88,20 +83,18 @@
 
     .wishlist-page-title {
         margin: 0;
-        color: #fff6eb;
+        color: var(--mc-ui-ink);
         font-family: var(--font-display);
         font-size: clamp(2rem, 4vw, 3.1rem);
         font-weight: 700;
         line-height: 1.02;
-        text-shadow:
-            0 0 26px rgba(193, 119, 103, 0.22),
-            0 10px 26px rgba(6, 4, 3, 0.26);
+        text-shadow: none;
     }
 
     .wishlist-page-subtitle {
         max-width: 44rem;
         margin: 0;
-        color: rgba(255, 247, 236, 0.9);
+        color: var(--mc-ui-muted);
         font-size: 0.98rem;
         line-height: 1.75;
     }
@@ -121,13 +114,11 @@
         gap: 0.75rem;
         min-height: 3rem;
         padding: 0.78rem 1.05rem;
-        border: 1px solid rgba(234, 182, 118, 0.44);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: linear-gradient(135deg, rgba(18, 14, 13, 0.88) 0%, rgba(34, 26, 22, 0.82) 100%);
-        box-shadow:
-            inset 0 1px 0 rgba(255, 250, 244, 0.08),
-            0 18px 32px rgba(8, 6, 5, 0.18);
-        backdrop-filter: blur(12px);
+        background: var(--mc-ui-page);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .wishlist-page-count-icon {
@@ -137,10 +128,10 @@
         width: 2rem;
         height: 2rem;
         border-radius: 50%;
-        background: rgba(193, 119, 103, 0.24);
-        color: #ffd7aa;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 1rem;
-        box-shadow: inset 0 1px 0 rgba(255, 250, 244, 0.12);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .wishlist-page-count-copy {
@@ -149,17 +140,17 @@
     }
 
     .wishlist-page-count-value {
-        color: #fff6eb;
+        color: var(--mc-ui-ink);
         font-size: 1.04rem;
         font-weight: 800;
     }
 
     .wishlist-page-count-value strong {
-        color: #ffd7aa;
+        color: var(--mc-ui-ink);
     }
 
     .wishlist-page-count-note {
-        color: rgba(255, 244, 232, 0.8);
+        color: var(--mc-ui-muted);
         font-size: 0.74rem;
         letter-spacing: 0.05em;
         text-transform: uppercase;
@@ -172,15 +163,15 @@
         gap: 0.55rem;
         min-height: 3rem;
         padding: 0.82rem 1.15rem;
-        border: 1px solid rgba(234, 182, 118, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: linear-gradient(135deg, var(--wl-cognac) 0%, var(--wl-tan) 100%);
+        background: var(--mc-ui-page);
         color: var(--wl-text-dark);
         font-size: 0.9rem;
         font-weight: 800;
         letter-spacing: 0.03em;
         text-decoration: none;
-        box-shadow: 0 16px 34px rgba(193, 119, 103, 0.22);
+        box-shadow: var(--mc-ui-shadow-sm);
         transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
     }
 
@@ -188,8 +179,8 @@
     .wishlist-page-link:focus-visible {
         color: var(--wl-text-dark);
         text-decoration: none;
-        transform: translateY(-2px);
-        box-shadow: 0 20px 40px rgba(193, 119, 103, 0.28);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
         filter: saturate(1.04);
     }
 
@@ -206,17 +197,16 @@
         min-height: 100%;
         border: 1px solid var(--wl-card-border);
         border-radius: var(--wl-radius-lg);
-        background:
-            linear-gradient(180deg, rgba(255, 252, 246, 0.98) 0%, rgba(250, 244, 236, 0.98) 100%);
+        background: var(--mc-ui-surface);
         box-shadow: var(--wl-card-shadow);
         overflow: hidden;
         transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
     }
 
     .wishlist-card:hover {
-        transform: translateY(-6px);
-        border-color: rgba(193, 119, 103, 0.28);
-        box-shadow: 0 28px 58px rgba(8, 6, 5, 0.2);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .wishlist-card.is-removing {
@@ -228,9 +218,7 @@
         position: relative;
         overflow: hidden;
         height: 220px;
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.24), transparent 45%),
-            #f2eadf;
+        background: var(--mc-ui-surface);
     }
 
     .wishlist-card-media img {
@@ -253,12 +241,12 @@
         justify-content: center;
         width: 2.7rem;
         height: 2.7rem;
-        border: 1px solid rgba(193, 119, 103, 0.18);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 50%;
-        background: rgba(255, 250, 244, 0.86);
+        background: var(--mc-ui-surface);
         color: var(--wl-cognac);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 10px 18px rgba(24, 18, 14, 0.12);
+        backdrop-filter: none;
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     button.wishlist-card-heart-badge {
@@ -267,15 +255,15 @@
     }
 
     .wishlist-card-heart-badge.active {
-        background: rgba(123, 23, 34, 0.92);
-        border-color: rgba(123, 23, 34, 0.9);
-        color: #ffe7ea;
-        box-shadow: 0 12px 22px rgba(123, 23, 34, 0.22);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     button.wishlist-card-heart-badge:hover,
     button.wishlist-card-heart-badge:focus-visible {
-        transform: translateY(-1px) scale(1.02);
+        transform: none;
         outline: none;
     }
 
@@ -332,10 +320,10 @@
         justify-content: center;
         min-height: 1.85rem;
         padding: 0.35rem 0.72rem;
-        border: 1px solid rgba(193, 119, 103, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: rgba(193, 119, 103, 0.08);
-        color: #805548;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -351,7 +339,7 @@
     }
 
     .wishlist-card-price del {
-        color: #9d897b;
+        color: var(--mc-ui-ink);
         font-size: 0.84rem;
         text-decoration-thickness: 1.5px;
     }
@@ -372,7 +360,7 @@
         gap: 0.65rem;
         margin-top: auto;
         padding-top: 0.9rem;
-        border-top: 1px solid rgba(193, 119, 103, 0.12);
+        border-top: 1px solid var(--mc-ui-line);
     }
 
     .wishlist-card-form {
@@ -402,34 +390,34 @@
     .wishlist-card-remove:hover,
     .wishlist-card-remove:focus-visible {
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
     }
 
     .wishlist-card-btn--details {
-        background: linear-gradient(135deg, #201613 0%, #49342d 100%);
-        border-color: rgba(32, 22, 19, 0.38);
-        color: #fff8ef;
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
     }
 
     .wishlist-card-btn--details:hover,
     .wishlist-card-btn--details:focus-visible {
-        color: #fff8ef;
-        box-shadow: 0 14px 26px rgba(24, 16, 14, 0.18);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .wishlist-card-btn--cart {
-        background: rgba(255, 252, 246, 0.92);
-        border-color: rgba(193, 119, 103, 0.34);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
         color: var(--wl-text-dark);
-        box-shadow: 0 12px 24px rgba(193, 119, 103, 0.14);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .wishlist-card-btn--cart:hover,
     .wishlist-card-btn--cart:focus-visible {
         color: var(--wl-text-dark);
-        border-color: rgba(193, 119, 103, 0.48);
-        background: #ffffff;
-        box-shadow: 0 16px 28px rgba(193, 119, 103, 0.2);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-action);
+        box-shadow: var(--mc-ui-focus);
     }
 
     .wishlist-empty-state {
@@ -444,13 +432,11 @@
         gap: 1rem;
         width: min(100%, 430px);
         padding: clamp(1.6rem, 3vw, 2.3rem);
-        border: 1px solid rgba(234, 182, 118, 0.18);
+        border: 1px solid var(--mc-ui-line);
         border-radius: var(--wl-radius-xl);
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 40%),
-            linear-gradient(180deg, rgba(18, 15, 13, 0.96) 0%, rgba(24, 20, 18, 0.92) 100%);
+        background: var(--mc-ui-surface);
         text-align: center;
-        box-shadow: 0 24px 52px rgba(5, 4, 4, 0.24);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .wishlist-empty-icon {
@@ -461,10 +447,10 @@
         height: 5rem;
         margin: 0 auto;
         border-radius: 50%;
-        background: rgba(193, 119, 103, 0.14);
+        background: var(--mc-ui-surface);
         color: var(--wl-tan);
         font-size: 2rem;
-        box-shadow: inset 0 1px 0 rgba(255, 244, 232, 0.06);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .wishlist-empty-card h2 {
@@ -502,12 +488,12 @@
         gap: 0.75rem;
         min-width: min(360px, calc(100vw - 2rem));
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(255, 244, 232, 0.09);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(17, 14, 13, 0.92);
+        background: var(--mc-ui-surface);
         color: var(--wl-cream);
-        box-shadow: 0 20px 36px rgba(7, 5, 4, 0.3);
-        backdrop-filter: blur(16px);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
         animation: wishlistToastIn 0.24s ease forwards;
     }
 
@@ -527,13 +513,13 @@
     }
 
     .wishlist-toast--success .wishlist-toast-icon {
-        background: rgba(123, 169, 138, 0.16);
-        color: #a8d4b5;
+        background: var(--mc-ui-success-soft);
+        color: var(--mc-ui-success);
     }
 
     .wishlist-toast--error .wishlist-toast-icon {
-        background: rgba(217, 121, 121, 0.15);
-        color: #f0a5a5;
+        background: var(--mc-ui-danger-soft);
+        color: var(--mc-ui-danger);
     }
 
     .wishlist-toast-text {
@@ -725,7 +711,7 @@
                             </div>
 
                             <div class="wishlist-card-actions">
-                                <a href="@item.DetailsHref" class="wishlist-card-btn wishlist-card-btn--details">
+                                <a asp-controller="Produits" asp-action="Details" asp-route-id="@item.ProductId" asp-route-returnUrl="/Wishlist" class="wishlist-card-btn wishlist-card-btn--details">
                                     <i class="bi bi-eye"></i>
                                     Voir details
                                 </a>

@@ -1,0 +1,108 @@
+@model List<BoutiqueApp.Models.Notification>
+@using BoutiqueApp.Utilities
+
+@{
+    ViewData["Title"] = "Notifications";
+    var notifications = Model ?? new List<BoutiqueApp.Models.Notification>();
+    var role = Context.Session.GetString("UserRole");
+    var isAdmin = RolePermissions.IsAdmin(role);
+    var isSuperAdmin = RolePermissions.IsSuperAdmin(role);
+    var isLivreur = RolePermissions.IsLivreur(role);
+    var unreadCount = notifications.Count(notification => !notification.Lu);
+    var roleLabel = isSuperAdmin ? "SuperAdmin" : isAdmin ? "Admin" : isLivreur ? "Livreur" : "Client";
+}
+
+<main class="notifications-page mc-ui-theme" data-notifications-page>
+    <div class="notifications-shell">
+        <header class="notifications-header">
+            <div class="notifications-heading">
+                <span class="notifications-kicker"><i class="bi bi-bell"></i> Espace @roleLabel</span>
+                <div class="notifications-title-row">
+                    <h1 class="notifications-title">Notifications</h1>
+                    <span class="notifications-unread-count" aria-label="@unreadCount notification(s) non lue(s)">@unreadCount non lue@(unreadCount > 1 ? "s" : string.Empty)</span>
+                </div>
+                <p class="notifications-subtitle">@notifications.Count notification@(notifications.Count > 1 ? "s" : string.Empty) au total</p>
+            </div>
+
+            @if (unreadCount > 0)
+            {
+                <form asp-action="MarkAllAsRead" method="post" data-notification-action="all">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="notifications-mark-all">
+                        <i class="bi bi-check2-all"></i>
+                        Tout marquer comme lu
+                    </button>
+                </form>
+            }
+        </header>
+
+        <div class="notifications-feedback-host" aria-live="polite"></div>
+
+        <section class="notifications-list" aria-label="Liste des notifications">
+            @if (notifications.Any())
+            {
+                @foreach (var notification in notifications)
+                {
+                    var title = string.IsNullOrWhiteSpace(notification.Titre) ? "Notification" : notification.Titre;
+                    var message = string.IsNullOrWhiteSpace(notification.Message) ? "Information indisponible." : notification.Message;
+                    var hasOrder = !string.IsNullOrWhiteSpace(notification.CommandeId);
+                    var orderUrl = hasOrder ? NotificationRoutes.OrderDetails(role, notification.CommandeId!, "/Notifications") : null;
+
+                    <article class="notification-item@(notification.Lu ? string.Empty : " is-unread")" data-notification-id="@notification.Id">
+                        <span class="notification-state-marker" aria-hidden="true"></span>
+
+                        <div class="notification-content">
+                            <div class="notification-title-line">
+                                <h2 class="notification-title">@title</h2>
+                                <span class="notification-read-state">@(notification.Lu ? "Lue" : "Non lue")</span>
+                            </div>
+
+                            <p class="notification-message">@message</p>
+
+                            <div class="notification-meta">
+                                <time datetime="@notification.DateCreation.ToString("O")">
+                                    <i class="bi bi-clock"></i>
+                                    @notification.DateCreation.ToLocalTime().ToString("dd/MM/yyyy · HH:mm")
+                                </time>
+
+                                @if (!string.IsNullOrWhiteSpace(notification.NumeroCommande))
+                                {
+                                    <span class="notification-order-number"><i class="bi bi-box-seam"></i> @notification.NumeroCommande</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="notification-actions">
+                            @if (hasOrder)
+                            {
+                                <a class="notification-order-link" href="@orderUrl">
+                                    Voir la commande
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
+                            }
+
+                            @if (!notification.Lu)
+                            {
+                                <form asp-action="MarkAsRead" asp-route-id="@notification.Id" method="post" data-notification-action="single">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="notification-read-btn">
+                                        <i class="bi bi-check2"></i>
+                                        Marquer comme lu
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </article>
+                }
+            }
+            else
+            {
+                <div class="notifications-empty">
+                    <span class="notifications-empty-icon"><i class="bi bi-bell-slash"></i></span>
+                    <strong>Aucune notification pour le moment</strong>
+                    <span>Les nouvelles informations importantes apparaîtront ici.</span>
+                </div>
+            }
+        </section>
+    </div>
+</main>

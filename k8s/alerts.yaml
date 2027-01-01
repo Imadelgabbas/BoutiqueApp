@@ -1,0 +1,36 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: traefik-boutique, namespace: monitoring, labels: {release: supervision}}
+spec:
+  namespaceSelector: {matchNames: [kube-system]}
+  selector:
+    matchLabels: {app.kubernetes.io/name: traefik}
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata: {name: boutique, namespace: monitoring, labels: {release: supervision}}
+spec:
+  groups:
+    - name: boutique
+      rules:
+        - alert: BoutiqueIndisponible
+          expr: kube_deployment_status_replicas_available{deployment="boutiqueapp",namespace=~"dev|recette|production"} < 1
+          for: 30s
+          labels: {severity: critical}
+          annotations: {summary: "Aucune instance prête dans {{ $labels.namespace }}"}
+        - alert: MongoIndisponible
+          expr: kube_deployment_status_replicas_available{deployment="mongodb",namespace=~"dev|recette|production"} < 1
+          for: 30s
+          labels: {severity: critical}
+          annotations: {summary: "MongoDB indisponible dans {{ $labels.namespace }}"}
+        - alert: BoutiqueErreursHTTP
+          expr: |
+            sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure",code=~"5.."}[2m]))
+            / sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure"}[2m])) > 0.05
+          for: 30s
+          labels: {severity: warning}
+          annotations: {summary: "Plus de 5 % de réponses HTTPS en erreur serveur"}
+

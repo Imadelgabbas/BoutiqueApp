@@ -29,6 +29,15 @@ namespace BoutiqueApp.Services
             return await _context.Commandes.Find(c => c.UserId == userId).SortByDescending(c => c.DateCommande).ToListAsync();
         }
 
+        public async Task<List<Commande>> GetByLivreurIdAsync(string livreurId)
+        {
+            return await _context.Commandes
+                .Find(c => c.LivreurId == livreurId)
+                .SortByDescending(c => c.DateAssignationLivreur)
+                .ThenByDescending(c => c.DateCommande)
+                .ToListAsync();
+        }
+
         public async Task<List<Commande>> GetByStatutAsync(string statut)
         {
             return await _context.Commandes.Find(c => c.Statut == statut).SortByDescending(c => c.DateCommande).ToListAsync();
@@ -41,10 +50,19 @@ namespace BoutiqueApp.Services
             return commande;
         }
 
-        public async Task UpdateAsync(string id, Commande commande)
+        public Task UpdateNotesAsync(string id, string? notes) => _context.Commandes.UpdateOneAsync(
+            c => c.Id == id, Builders<Commande>.Update.Set(c => c.Notes, notes));
+
+        public async Task<bool> TryUpdateDeliveryPriceAsync(string id, decimal price)
         {
-            commande.Id = id;
-            await _context.Commandes.ReplaceOneAsync(c => c.Id == id, commande);
+            if (price < 0) return false;
+            var c = await GetByIdAsync(id);
+            if (c == null || BoutiqueApp.Utilities.DeliveryWorkflow.HasRecordedPayment(c)) return false;
+            if (c.Statut != "EnAttente" && !BoutiqueApp.Utilities.DeliveryWorkflow.IsReady(c.Statut)) return false;
+            var result = await _context.Commandes.UpdateOneAsync(DeliveryOrderStore.MatchOriginal(c),
+                Builders<Commande>.Update.Set(x => x.FraisLivraison, price).Set(x => x.Total, c.SousTotal + price)
+                    .Inc(x => x.VersionSuivi, 1));
+            return result.MatchedCount == 1;
         }
 
         public async Task UpdateStatutAsync(string id, string statut)
@@ -63,10 +81,22 @@ namespace BoutiqueApp.Services
             return result.ModifiedCount > 0;
         }
 
-        public async Task UpdateStatutPaiementAsync(string id, string statutPaiement)
+        public async Task<bool> AssignLivreurAsync(Commande commande, string livreurId, string livreurNom)
         {
-            var update = Builders<Commande>.Update.Set(c => c.StatutPaiement, statutPaiement);
-            await _context.Commandes.UpdateOneAsync(c => c.Id == id, update);
+            var filter = DeliveryOrderStore.MatchOriginal(commande)
+                & Builders<Commande>.Filter.Ne(c => c.LivreurId, livreurId)
+                & Builders<Commande>.Filter.In(c => c.Statut, new[]
+                {
+                    "Approuvee", "Confirmee", "Confirmée", "EnPreparation"
+                });
+            var update = Builders<Commande>.Update
+                .Set(c => c.LivreurId, livreurId)
+                .Set(c => c.LivreurNom, livreurNom)
+                .Set(c => c.DateAssignationLivreur, DateTime.UtcNow)
+                .Inc(c => c.VersionSuivi, 1);
+
+            var result = await _context.Commandes.UpdateOneAsync(filter, update);
+            return result.ModifiedCount == 1;
         }
 
         public async Task DeleteAsync(string id)

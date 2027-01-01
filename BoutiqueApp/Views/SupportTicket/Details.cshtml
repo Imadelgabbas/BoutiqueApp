@@ -38,30 +38,27 @@
 
 <style>
     .st-details-page {
-        --st-bg: #0c0a09;
-        --st-surface: rgba(20, 15, 12, 0.88);
-        --st-surface-strong: rgba(24, 18, 15, 0.94);
-        --st-border: rgba(234, 182, 118, 0.14);
-        --st-border-strong: rgba(234, 182, 118, 0.2);
-        --st-cream: #f8ead8;
-        --st-cream-soft: rgba(255, 245, 235, 0.76);
-        --st-cream-muted: rgba(255, 245, 235, 0.6);
-        --st-tan: #eab676;
-        --st-cognac: #c17767;
-        --st-danger: #f3a29a;
-        --st-danger-bg: rgba(192, 57, 43, 0.16);
-        --st-success: #9bd0ac;
-        --st-success-bg: rgba(39, 174, 96, 0.16);
-        --st-info: #a9d4f2;
-        --st-info-bg: rgba(52, 152, 219, 0.16);
-        --st-warm: #f4c98c;
-        --st-warm-bg: rgba(234, 182, 118, 0.16);
-        min-height: calc(100vh - 120px);
+        --st-bg: var(--mc-ui-page);
+        --st-surface: var(--mc-ui-surface);
+        --st-surface-strong: var(--mc-ui-surface);
+        --st-border: var(--mc-ui-line);
+        --st-border-strong: var(--mc-ui-line);
+        --st-cream: var(--mc-ui-ink);
+        --st-cream-soft: var(--mc-ui-muted);
+        --st-cream-muted: var(--mc-ui-muted);
+        --st-tan: var(--mc-ui-caramel);
+        --st-cognac: var(--mc-ui-caramel);
+        --st-danger: var(--mc-ui-danger);
+        --st-danger-bg: var(--mc-ui-danger-soft);
+        --st-success: var(--mc-ui-success);
+        --st-success-bg: var(--mc-ui-success-soft);
+        --st-info: var(--mc-ui-info);
+        --st-info-bg: var(--mc-ui-info-soft);
+        --st-warm: var(--mc-ui-warning);
+        --st-warm-bg: var(--mc-ui-warning-soft);
+        min-height: 0;
         padding: 1.6rem 0 4rem;
-        background:
-            radial-gradient(circle at top, rgba(193, 119, 103, 0.14), transparent 34%),
-            radial-gradient(circle at 90% 8%, rgba(234, 182, 118, 0.12), transparent 20%),
-            linear-gradient(180deg, #130f0d 0%, #0c0a09 54%, #090706 100%);
+        background: var(--mc-ui-page);
         color: var(--st-cream);
     }
 
@@ -76,14 +73,10 @@
     .st-detail-block,
     .st-response-block {
         border: 1px solid var(--st-border);
-        border-radius: 28px;
-        background:
-            linear-gradient(145deg, rgba(27, 21, 18, 0.94), rgba(15, 11, 10, 0.88)),
-            rgba(12, 10, 9, 0.88);
-        box-shadow:
-            0 26px 58px rgba(0, 0, 0, 0.3),
-            inset 0 1px 0 rgba(255, 255, 255, 0.035);
-        backdrop-filter: blur(18px);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     .st-details-hero {
@@ -106,7 +99,7 @@
         right: -36px;
         width: 156px;
         height: 156px;
-        background: radial-gradient(circle, rgba(234, 182, 118, 0.18), transparent 70%);
+        background: none;
     }
 
     .st-details-hero::after {
@@ -114,7 +107,7 @@
         left: 14px;
         width: 132px;
         height: 132px;
-        background: radial-gradient(circle, rgba(193, 119, 103, 0.16), transparent 72%);
+        background: none;
     }
 
     .st-details-hero-content {
@@ -131,7 +124,7 @@
         align-items: center;
         gap: 0.45rem;
         margin-bottom: 0.7rem;
-        color: rgba(234, 182, 118, 0.82);
+        color: var(--mc-ui-ink);
         font-size: 0.75rem;
         font-weight: 800;
         letter-spacing: 0.2em;
@@ -189,33 +182,33 @@
     .st-priority-warm {
         background: var(--st-warm-bg);
         color: var(--st-warm);
-        border-color: rgba(234, 182, 118, 0.22);
+        border-color: var(--mc-ui-line);
     }
 
     .st-status-info,
     .st-priority-info {
         background: var(--st-info-bg);
         color: var(--st-info);
-        border-color: rgba(52, 152, 219, 0.22);
+        border-color: var(--mc-ui-line);
     }
 
     .st-status-success {
         background: var(--st-success-bg);
         color: var(--st-success);
-        border-color: rgba(39, 174, 96, 0.22);
+        border-color: var(--mc-ui-line);
     }
 
     .st-status-soft,
     .st-priority-soft {
-        background: rgba(255, 255, 255, 0.07);
-        color: rgba(255, 245, 235, 0.8);
-        border-color: rgba(255, 255, 255, 0.08);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        border-color: var(--mc-ui-line);
     }
 
     .st-priority-danger {
         background: var(--st-danger-bg);
         color: var(--st-danger);
-        border-color: rgba(192, 57, 43, 0.24);
+        border-color: var(--mc-ui-line);
     }
 
     .st-details-main {
@@ -233,15 +226,13 @@
         justify-content: space-between;
         gap: 1rem;
         padding: 1.1rem 1.25rem;
-        border-bottom: 1px solid rgba(234, 182, 118, 0.12);
-        background:
-            linear-gradient(135deg, rgba(193, 119, 103, 0.28), rgba(234, 182, 118, 0.14)),
-            rgba(255, 255, 255, 0.02);
+        border-bottom: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-surface);
     }
 
     .st-details-card-title {
         margin: 0;
-        color: #fff4e6;
+        color: var(--mc-ui-ink);
         font-size: 1.08rem;
         font-weight: 800;
         letter-spacing: 0.06em;
@@ -269,22 +260,22 @@
     .st-info-card {
         min-width: 0;
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        border-radius: 22px;
-        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid var(--mc-ui-line);
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-info-soft);
         transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
     .st-info-card:hover {
-        transform: translateY(-2px);
+        transform: none;
         border-color: var(--st-border-strong);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.18);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-info-label {
         display: block;
         margin-bottom: 0.45rem;
-        color: rgba(234, 182, 118, 0.78);
+        color: var(--mc-ui-info);
         font-size: 0.72rem;
         font-weight: 800;
         letter-spacing: 0.16em;
@@ -292,7 +283,7 @@
     }
 
     .st-info-value {
-        color: #fff3e1;
+        color: var(--mc-ui-info);
         font-size: 0.95rem;
         font-weight: 700;
         line-height: 1.6;
@@ -305,7 +296,7 @@
     }
 
     .st-info-value a:hover {
-        color: #fff2df;
+        color: var(--mc-ui-info);
     }
 
     .st-type-chip {
@@ -314,9 +305,9 @@
         justify-content: center;
         padding: 0.46rem 0.85rem;
         border-radius: 999px;
-        background: rgba(234, 182, 118, 0.12);
-        border: 1px solid rgba(234, 182, 118, 0.16);
-        color: #f6ddb7;
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
@@ -335,7 +326,7 @@
     }
 
     .st-block-header strong {
-        color: #fff0de;
+        color: var(--mc-ui-ink);
         font-size: 0.96rem;
         letter-spacing: 0.04em;
     }
@@ -356,21 +347,17 @@
     }
 
     .st-response-block {
-        border-color: rgba(39, 174, 96, 0.18);
-        background:
-            linear-gradient(145deg, rgba(18, 35, 26, 0.84), rgba(13, 24, 19, 0.84)),
-            rgba(11, 18, 15, 0.92);
-        box-shadow:
-            0 24px 48px rgba(0, 0, 0, 0.24),
-            inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-response-block .st-block-header strong {
-        color: #daf5e1;
+        color: var(--mc-ui-ink);
     }
 
     .st-response-copy {
-        color: rgba(230, 255, 238, 0.82);
+        color: var(--mc-ui-ink);
     }
 
     .st-details-sidecard {
@@ -380,7 +367,7 @@
 
     .st-side-title {
         margin: 0 0 0.85rem;
-        color: #fff1df;
+        color: var(--mc-ui-ink);
         font-size: 1rem;
         font-weight: 800;
         letter-spacing: 0.08em;
@@ -407,13 +394,13 @@
         justify-content: space-between;
         gap: 0.8rem;
         padding: 0.78rem 0.85rem;
-        border: 1px solid rgba(234, 182, 118, 0.1);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(255, 255, 255, 0.03);
+        background: var(--mc-ui-surface);
     }
 
     .st-side-row span:first-child {
-        color: rgba(234, 182, 118, 0.78);
+        color: var(--mc-ui-ink);
         font-size: 0.78rem;
         font-weight: 700;
         text-transform: uppercase;
@@ -421,7 +408,7 @@
     }
 
     .st-side-row span:last-child {
-        color: #fff1df;
+        color: var(--mc-ui-ink);
         font-size: 0.88rem;
         font-weight: 700;
         text-align: right;
@@ -457,54 +444,46 @@
     }
 
     .st-btn {
-        background: linear-gradient(135deg, #b96d5d 0%, #d48b67 46%, #eab676 100%);
-        border-color: rgba(234, 182, 118, 0.24);
-        color: #fffaf2;
-        box-shadow:
-            0 18px 34px rgba(193, 119, 103, 0.22),
-            inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-on-action);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn:hover,
     .st-btn:focus {
-        color: #fffefb;
-        transform: translateY(-2px);
-        box-shadow:
-            0 22px 38px rgba(193, 119, 103, 0.26),
-            inset 0 1px 0 rgba(255, 255, 255, 0.18);
+        color: var(--mc-ui-on-action);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
     }
 
     .st-btn-secondary {
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(234, 182, 118, 0.16);
-        color: #f8ead8;
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-surface);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-ink);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn-secondary:hover,
     .st-btn-secondary:focus {
-        color: #fff4e7;
-        transform: translateY(-2px);
-        border-color: rgba(234, 182, 118, 0.24);
-        background: rgba(255, 255, 255, 0.06);
+        color: var(--mc-ui-ink);
+        transform: none;
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
     }
 
     .st-btn-danger {
-        background: linear-gradient(135deg, rgba(138, 31, 31, 0.94), rgba(192, 57, 43, 0.88));
-        border-color: rgba(243, 162, 154, 0.22);
-        color: #fff4f2;
-        box-shadow:
-            0 18px 32px rgba(117, 26, 26, 0.24),
-            inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        background: var(--mc-ui-action);
+        border-color: var(--mc-ui-line);
+        color: var(--mc-ui-danger);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     .st-btn-danger:hover,
     .st-btn-danger:focus {
-        color: #fffafa;
-        transform: translateY(-2px);
-        box-shadow:
-            0 22px 36px rgba(117, 26, 26, 0.28),
-            inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        color: var(--mc-ui-danger);
+        transform: none;
+        box-shadow: var(--mc-ui-focus);
     }
 
     .st-actions form {
@@ -593,9 +572,6 @@
                     <h1>Ticket #@ticketReference</h1>
                     <p>
                         @ticket.Sujet
-                        <br />
-                        Suivez le contexte, la priorite, l'echange support et les actions disponibles
-                        dans une vue plus premium et plus lisible.
                     </p>
                 </div>
 

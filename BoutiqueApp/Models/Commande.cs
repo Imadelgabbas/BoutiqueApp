@@ -60,8 +60,55 @@ namespace BoutiqueApp.Models
         [BsonElement("dateApprobation")]
         public DateTime? DateApprobation { get; set; }
 
+        [BsonElement("livreurId")]
+        [BsonIgnoreIfNull]
+        public string? LivreurId { get; set; }
+
+        [BsonElement("livreurNom")]
+        [BsonIgnoreIfNull]
+        public string? LivreurNom { get; set; }
+
+        [BsonElement("dateAssignationLivreur")]
+        [BsonIgnoreIfNull]
+        public DateTime? DateAssignationLivreur { get; set; }
+
+        [BsonElement("dateDebutLivraison")]
+        [BsonIgnoreIfNull]
+        public DateTime? DateDebutLivraison { get; set; }
+
         [BsonElement("dateLivraison")]
         public DateTime? DateLivraison { get; set; }
+
+        [BsonElement("noteLivraison")]
+        [BsonIgnoreIfNull]
+        public string? NoteLivraison { get; set; }
+
+        [BsonElement("paiementEncaisse")]
+        [BsonIgnoreIfNull]
+        public bool? PaiementEncaisse { get; set; }
+
+        [BsonElement("versionSuivi")]
+        public long VersionSuivi { get; set; }
+        [BsonElement("montantEncaisse")]
+        public decimal MontantEncaisse { get; set; }
+        [BsonElement("dateEncaissement")]
+        public DateTime? DateEncaissement { get; set; }
+        [BsonElement("encaisseParId")]
+        public string? EncaisseParId { get; set; }
+        [BsonElement("encaisseParNom")]
+        public string? EncaisseParNom { get; set; }
+        [BsonElement("dateRemiseFonds")]
+        public DateTime? DateRemiseFonds { get; set; }
+        [BsonElement("remiseConfirmeeParId")]
+        public string? RemiseConfirmeeParId { get; set; }
+        [BsonElement("retourStockRequis")]
+        public bool RetourStockRequis { get; set; }
+        [BsonElement("retourStockEnCours")]
+        public bool RetourStockEnCours { get; set; }
+        [BsonElement("retourStockConfirme")]
+        public bool RetourStockConfirme { get; set; }
+        [BsonElement("historiqueLivraison")]
+        public List<DeliveryEvent> HistoriqueLivraison { get; set; } = new();
 
         [BsonElement("notes")]
         public string? Notes { get; set; }

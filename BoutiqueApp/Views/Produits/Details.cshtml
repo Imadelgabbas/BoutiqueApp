@@ -1,6 +1,13 @@
 @model BoutiqueApp.Models.Produit
 @{
     ViewData["Title"] = Model.Nom;
+    var requestedReturnUrl = Context.Request.Query["returnUrl"].ToString();
+    var safeReturnUrl = Url.IsLocalUrl(requestedReturnUrl) ? requestedReturnUrl : string.Empty;
+    var safeReturnPath = safeReturnUrl.Split('?', '#')[0].TrimEnd('/');
+    var returnToWishlist = string.Equals(safeReturnPath, "/Wishlist", StringComparison.OrdinalIgnoreCase);
+    var returnToCatalog = string.Equals(safeReturnPath, "/Produits", StringComparison.OrdinalIgnoreCase);
+    var productBackUrl = returnToWishlist || returnToCatalog ? safeReturnUrl : "/Produits";
+    var productBackLabel = returnToWishlist ? "Retour à ma wishlist" : "Retour aux produits";
     
     var imageUrlsProperty = Model.GetType().GetProperty("ImageUrls");
     var reflectedImageUrls = BoutiqueApp.Utilities.ImageUrlParser.Parse(imageUrlsProperty?.GetValue(Model));
@@ -94,7 +101,7 @@
     .product-gallery-main {
         position: relative;
         width: 100%;
-        border-radius: 28px;
+        border-radius: var(--mc-ui-radius);
         padding: 0.95rem;
         overflow: hidden;
     }
@@ -102,7 +109,7 @@
     .product-gallery-stage {
         position: relative;
         min-height: 420px;
-        border-radius: 22px;
+        border-radius: var(--mc-ui-radius);
         overflow: hidden;
         user-select: none;
     }
@@ -185,12 +192,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: rgba(15, 11, 10, 0.42);
-        color: #fff8f0;
-        backdrop-filter: blur(14px);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
+        backdrop-filter: none;
+        box-shadow: var(--mc-ui-shadow-sm);
         transform: translateY(-50%);
         transition:
             transform 0.24s ease,
@@ -234,12 +241,12 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(255, 255, 255, 0.16);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 999px;
-        background: rgba(15, 11, 10, 0.42);
-        color: #fff8f0;
-        backdrop-filter: blur(14px);
-        box-shadow: 0 16px 28px rgba(0, 0, 0, 0.16);
+        background: var(--mc-ui-action);
+        color: var(--mc-ui-on-action);
+        backdrop-filter: none;
+        box-shadow: var(--mc-ui-shadow-sm);
         transition:
             transform 0.24s ease,
             background-color 0.24s ease,
@@ -373,7 +380,7 @@
 
         .product-gallery-stage {
             min-height: 330px;
-            border-radius: 20px;
+            border-radius: var(--mc-ui-radius);
         }
 
         .product-gallery-slide {
@@ -446,23 +453,18 @@
 
     body.page-produits.action-details .product-gallery-main,
     body.page-produits.action-details .product-details-info-panel {
-        border: 1px solid rgba(234, 182, 118, 0.12);
-        background: linear-gradient(180deg, rgba(23, 18, 17, 0.98), rgba(12, 10, 9, 0.98));
+        border: 1px solid var(--mc-ui-line);
+        background: var(--mc-ui-page);
         box-shadow: var(--mc-shadow-soft);
     }
 
     body.page-produits.action-details .product-gallery-main {
-        background:
-            radial-gradient(circle at top, rgba(234, 182, 118, 0.14), transparent 42%),
-            radial-gradient(circle at 16% 16%, rgba(193, 119, 103, 0.14), transparent 26%),
-            linear-gradient(180deg, rgba(35, 27, 25, 0.98) 0%, rgba(17, 13, 12, 0.98) 100%);
-        border-color: rgba(234, 182, 118, 0.1);
+        background: var(--mc-ui-page);
+        border-color: var(--mc-ui-line);
     }
 
     body.page-produits.action-details .product-gallery-stage {
-        background:
-            radial-gradient(circle at top right, rgba(234, 182, 118, 0.08), transparent 30%),
-            linear-gradient(180deg, rgba(42, 32, 29, 0.92) 0%, rgba(14, 11, 10, 0.92) 100%);
+        background: var(--mc-ui-page);
     }
 
     body.page-produits.action-details .product-gallery-slide img {
@@ -471,11 +473,11 @@
 
     body.page-produits.action-details .product-gallery-badge,
     body.page-produits.action-details .product-gallery-progress {
-        background: rgba(15, 11, 10, 0.52);
-        border: 1px solid rgba(234, 182, 118, 0.14);
+        background: var(--mc-ui-surface);
+        border: 1px solid var(--mc-ui-line);
         color: var(--mc-cream);
-        box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18);
-        backdrop-filter: blur(12px);
+        box-shadow: var(--mc-ui-shadow-sm);
+        backdrop-filter: none;
     }
 
     body.page-produits.action-details .product-gallery-badge i {
@@ -483,29 +485,29 @@
     }
 
     body.page-produits.action-details .product-gallery-control {
-        border-color: rgba(234, 182, 118, 0.16);
-        background: rgba(20, 15, 14, 0.54);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--mc-cream);
-        box-shadow: 0 18px 32px rgba(0, 0, 0, 0.22);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     body.page-produits.action-details .product-gallery-control:hover,
     body.page-produits.action-details .product-gallery-control:focus-visible {
-        border-color: rgba(234, 182, 118, 0.28);
-        background: rgba(193, 119, 103, 0.22);
-        box-shadow: 0 20px 36px rgba(0, 0, 0, 0.26);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface-soft);
+        box-shadow: var(--mc-ui-focus);
     }
 
     body.page-produits.action-details .product-gallery-thumbnail {
-        border-color: rgba(234, 182, 118, 0.08);
-        background: linear-gradient(180deg, rgba(38, 30, 27, 0.96), rgba(18, 14, 13, 0.96));
-        box-shadow: 0 12px 20px rgba(0, 0, 0, 0.16);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-page);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     body.page-produits.action-details .product-gallery-thumbnail:hover,
     body.page-produits.action-details .product-gallery-thumbnail:focus-visible {
-        border-color: rgba(234, 182, 118, 0.22);
-        box-shadow: 0 18px 26px rgba(0, 0, 0, 0.22);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
     }
 
     body.page-produits.action-details .product-gallery-thumbnail img {
@@ -513,21 +515,17 @@
     }
 
     body.page-produits.action-details .product-gallery-thumbnail.is-active {
-        border-color: rgba(193, 119, 103, 0.68);
-        box-shadow:
-            0 18px 28px rgba(0, 0, 0, 0.24),
-            0 0 0 1px rgba(234, 182, 118, 0.18);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     body.page-produits.action-details .product-gallery-thumbnail.is-active::after {
-        box-shadow:
-            inset 0 0 0 1px rgba(234, 182, 118, 0.4),
-            0 0 22px rgba(193, 119, 103, 0.2);
+        box-shadow: var(--mc-ui-shadow-sm);
     }
 
     body.page-produits.action-details .product-details-info-panel {
         padding: clamp(1.2rem, 2vw, 1.7rem);
-        border-radius: 26px;
+        border-radius: var(--mc-ui-radius);
     }
 
     body.page-produits.action-details .product-details-title {
@@ -540,7 +538,7 @@
     body.page-produits.action-details .product-details-meta,
     body.page-produits.action-details .product-details-description,
     body.page-produits.action-details .product-details-stock {
-        color: rgba(254, 250, 224, 0.7);
+        color: var(--mc-ui-muted);
     }
 
     body.page-produits.action-details .product-details-meta {
@@ -558,7 +556,7 @@
     }
 
     body.page-produits.action-details .product-details-price .text-muted {
-        color: rgba(254, 250, 224, 0.46) !important;
+        color: var(--mc-ui-muted) !important;
     }
 
     body.page-produits.action-details .product-details-price .text-danger {
@@ -566,7 +564,7 @@
     }
 
     body.page-produits.action-details .product-details-form .form-label {
-        color: rgba(254, 250, 224, 0.82);
+        color: var(--mc-ui-ink);
         font-size: 0.82rem;
         font-weight: 700;
         letter-spacing: 0.08em;
@@ -575,20 +573,21 @@
 
     body.page-produits.action-details .product-details-form .form-control,
     body.page-produits.action-details .product-details-form .form-select {
-        border-color: rgba(234, 182, 118, 0.14);
-        background: rgba(18, 14, 13, 0.92);
+        border-color: var(--mc-ui-line);
+        background: var(--mc-ui-surface);
         color: var(--mc-cream);
         box-shadow: none;
     }
 
     body.page-produits.action-details .product-details-form .form-control:focus,
     body.page-produits.action-details .product-details-form .form-select:focus {
-        border-color: rgba(234, 182, 118, 0.28);
-        box-shadow: 0 0 0 0.2rem rgba(234, 182, 118, 0.12);
+        border-color: var(--mc-ui-line);
+        box-shadow: var(--mc-ui-focus);
     }
 </style>
 
 <div class="product-details-shell">
+    <a href="@productBackUrl" class="client-context-back"><i class="bi bi-arrow-left"></i> @productBackLabel</a>
     <div class="row">
         <div class="col-md-6">
             <div class="product-gallery"
@@ -736,7 +735,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label" for="quantiteInput">Quantité</label>
-                        <input type="number" name="quantite" value="1" min="1" max="@Model.StockTotal" class="form-control" style="width:100px;" id="quantiteInput">
+                        <input type="number" name="quantite" value="1" min="1" max="@Model.StockTotal" class="form-control" style="width:100px;" id="quantiteInput" disabled="@(!hasAnyAvailableVariant ? "disabled" : null)">
                     </div>
                     <button type="submit" class="btn btn-primary" id="addToCartBtn" @(hasAnyAvailableVariant ? null : "disabled")>
                         <i class="bi bi-cart-plus"></i> @(hasAnyAvailableVariant ? "Ajouter au panier" : "Produit épuisé")
@@ -875,6 +874,7 @@
             const updatePurchaseState = () => {
                 if (!hasAnyAvailableVariant) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Produit épuisé';
                     quantityInput.value = '1';
                     quantityInput.max = '0';
@@ -891,6 +891,7 @@
 
                 if (colorSelect instanceof HTMLSelectElement && !selectedColor) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-palette"></i> Choisir une couleur';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Choisissez une couleur disponible pour afficher les tailles associées.');
@@ -899,6 +900,7 @@
 
                 if (sizeSelect instanceof HTMLSelectElement && !selectedSize) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-rulers"></i> Choisir une taille';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Choisissez une taille disponible pour cette couleur.');
@@ -908,6 +910,7 @@
                 const selectedStock = getSelectedStock();
                 if (!Number.isFinite(selectedStock) || selectedStock <= 0) {
                     addToCartButton.disabled = true;
+                    quantityInput.disabled = true;
                     addToCartButton.innerHTML = '<i class="bi bi-cart-x"></i> Variante épuisée';
                     quantityInput.max = '0';
                     setAvailabilityMessage('Cette combinaison couleur + taille est épuisée.');
@@ -915,6 +918,7 @@
                 }
 
                 quantityInput.max = String(selectedStock);
+                quantityInput.disabled = false;
                 if (!Number.isFinite(Number.parseInt(quantityInput.value, 10)) || Number.parseInt(quantityInput.value, 10) < 1) {
                     quantityInput.value = '1';
                 }

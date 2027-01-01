@@ -6,13 +6,13 @@
 
 <style>
     .dp-page {
-        --dp-primary: #6b4a2f;
-        --dp-secondary: #8b6b4c;
-        --dp-bg: #f5f1ea;
-        --dp-accent: #c8a27a;
-        --dp-danger: #d66a6a;
-        --dp-border: #e0d6c8;
-        --dp-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        --dp-primary: var(--mc-ui-ink);
+        --dp-secondary: var(--mc-ui-ink-soft);
+        --dp-bg: var(--mc-ui-page);
+        --dp-accent: var(--mc-ui-caramel);
+        --dp-danger: var(--mc-ui-danger);
+        --dp-border: var(--mc-ui-line);
+        --dp-shadow: var(--mc-ui-shadow-sm);
         background: var(--dp-bg);
         color: var(--dp-primary);
     }
@@ -36,15 +36,15 @@
     .dp-card,
     .dp-inner-card {
         border: 1px solid var(--dp-border);
-        border-radius: 24px;
-        background: #ffffff;
+        border-radius: var(--mc-ui-radius);
+        background: var(--mc-ui-surface);
         box-shadow: var(--dp-shadow);
     }
 
     .dp-card-header {
         padding: 1rem 1.05rem;
-        background: linear-gradient(90deg, #8b6b4c, #6b4a2f);
-        color: #ffffff;
+        background: var(--mc-ui-surface);
+        color: var(--mc-ui-ink);
         font-size: 0.92rem;
         font-weight: 800;
         letter-spacing: 0.06em;
@@ -59,14 +59,14 @@
     .dp-warning {
         margin-bottom: 1rem;
         padding: 0.95rem 1rem;
-        border: 1px solid rgba(214, 106, 106, 0.28);
+        border: 1px solid var(--mc-ui-line);
         border-radius: 18px;
-        background: rgba(214, 106, 106, 0.12);
-        color: #9f4f4f;
+        background: var(--mc-ui-warning-soft);
+        color: var(--mc-ui-warning);
     }
 
     .dp-label {
-        color: #7a6a5f;
+        color: var(--mc-ui-ink);
         font-weight: 700;
     }
 
@@ -88,13 +88,13 @@
     }
 
     .dp-btn-danger {
-        background: rgba(214, 106, 106, 0.14);
-        border-color: rgba(214, 106, 106, 0.3);
+        background: var(--mc-ui-danger-soft);
+        border-color: var(--mc-ui-line);
         color: var(--dp-danger);
     }
 
     .dp-btn-secondary {
-        background: #e8dfd3;
+        background: var(--mc-ui-surface);
         border-color: var(--dp-border);
         color: var(--dp-primary);
     }
@@ -104,7 +104,7 @@
     .dp-btn-secondary:hover,
     .dp-btn-secondary:focus {
         text-decoration: none;
-        transform: translateY(-1px);
+        transform: none;
         box-shadow: var(--dp-shadow);
     }
 

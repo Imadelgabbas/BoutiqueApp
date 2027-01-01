@@ -7,17 +7,25 @@ namespace BoutiqueApp.Services
     {
         private readonly string _smtpHost;
         private readonly int _smtpPort;
-        private readonly string _smtpUser;
-        private readonly string _smtpPassword;
+        private readonly bool _useLocalSmtp;
+        private readonly NetworkCredential? _smtpCredentials;
         private readonly string _fromEmail;
 
-        public EmailSender(IConfiguration configuration)
+        public EmailSender(IConfiguration configuration, IHostEnvironment environment)
         {
             var smtpSettings = configuration.GetSection("SmtpSettings");
             _smtpHost = smtpSettings["Host"] ?? throw new ArgumentNullException("SmtpSettings:Host not configured");
             _smtpPort = int.Parse(smtpSettings["Port"] ?? "587");
-            _smtpUser = smtpSettings["User"] ?? throw new ArgumentNullException("SmtpSettings:User not configured");
-            _smtpPassword = smtpSettings["Password"] ?? throw new ArgumentNullException("SmtpSettings:Password not configured");
+            _useLocalSmtp = environment.IsDevelopment()
+                && smtpSettings.GetValue<bool>("UseLocalSmtp")
+                && IPAddress.TryParse(_smtpHost, out var address)
+                && IPAddress.IsLoopback(address);
+            if (!_useLocalSmtp)
+            {
+                _smtpCredentials = new NetworkCredential(
+                    smtpSettings["User"] ?? throw new ArgumentNullException("SmtpSettings:User not configured"),
+                    smtpSettings["Password"] ?? throw new ArgumentNullException("SmtpSettings:Password not configured"));
+            }
             _fromEmail = smtpSettings["FromEmail"] ?? throw new ArgumentNullException("SmtpSettings:FromEmail not configured");
         }
 
@@ -212,8 +220,8 @@ namespace BoutiqueApp.Services
         {
             using var client = new SmtpClient(_smtpHost, _smtpPort)
             {
-                EnableSsl = true,
-                Credentials = new NetworkCredential(_smtpUser, _smtpPassword)
+                EnableSsl = !_useLocalSmtp,
+                Credentials = _smtpCredentials
             };
 
             using var mailMessage = new MailMessage
