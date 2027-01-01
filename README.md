@@ -52,4 +52,4 @@ Consulter le [guide CI/CD](docs/ci-cd.md) pour les contrôles, la publication su
 
 ## Laboratoire Azure et K3s
 
-[Reprendre et arrêter la démonstration](docs/laboratoire.md) · [Rapport de validation](docs/rapport-boutiqueapp.pdf) · [Résultats Kubernetes](docs/preuves/cluster.txt)
+[Reprendre et arrêter la démonstration](docs/laboratoire.md) · [Rapport actualisé](docs/rapport-boutiqueapp.md) · [PDF initial](docs/rapport-boutiqueapp.pdf) · [Résultats Kubernetes](docs/preuves/cluster.txt)
