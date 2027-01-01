@@ -48,6 +48,32 @@ class ImageTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             cache.validate(self.path, self.image)
 
+    def simulate_node(self, target):
+        self.make()
+        archive = self.path.read_bytes()
+        data = dict(image=self.image, id="1" * 48, timestamp=int(cache.time.time()),
+                    sha256=hashlib.sha256(archive).hexdigest())
+        listing = f"{cache.REPO}:boutiqueapp manifest sha256:{target}\n"
+        with patch.object(cache, "login", return_value="simulation"), \
+                patch.object(cache, "Path", side_effect=lambda p: self.path.parent / "last" if p.startswith("/var/lib/") else Path(p)), \
+                patch.object(cache, "blob", return_value=data) as send, \
+                patch.object(cache, "request", return_value=io.BytesIO(archive)), \
+                patch.object(cache.subprocess, "check_output", return_value=listing), \
+                patch.object(cache.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            run.return_value.stdout = json.dumps({"status": {"repoDigests": [self.image]}})
+            cache.receive("agent")
+            self.assertEqual(run.call_args_list[1].args[0][-3:],
+                             ["tag", cache.REPO + ":boutiqueapp", self.image])
+            self.assertEqual(send.call_args.args[1], "agent-ack")
+
+    def test_import_by_tag(self):
+        self.simulate_node(self.digest)
+
+    def test_refuse_unexpected_tag_target(self):
+        with self.assertRaisesRegex(ValueError, "Cible du tag incorrecte"):
+            self.simulate_node("1" * 64)
+
     def test_missing_node(self):
         self.make()
         with patch.dict(cache.os.environ, IMAGE=self.image), patch.object(cache, "login"), \
