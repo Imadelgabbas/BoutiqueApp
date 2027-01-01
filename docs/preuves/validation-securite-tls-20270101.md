@@ -1,0 +1,7 @@
+# Validation complémentaire — 1 janvier 2027
+
+- PR #2 (https://github.com/Imadelgabbas/BoutiqueApp/pull/2) : brouillon, non fusionnée. CI #24 (https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53148095595) : 218 cibles, 13 INFO, 0 WARNING/ERROR, 0 erreur ; 4 fichiers >1 Mo ignorés. Publication et recette non exécutées sur cette PR.
+- Azure K3s : Loki et Alloy durcis (allowPrivilegeEscalation=false, drop ALL, seccomp RuntimeDefault), deux rollouts Ready 1/1. Grafana : 7 panneaux.
+- Pilote TLS isolé, sans données métier : MongoDB authentifié ping=1, connexion non chiffrée refusée ; HTTPS 200 vérifié pour /health/ready, /, /Produits, /Users/Login. Traefik insecureSkipVerify=false. Application et base 1/1. Réplications observées existantes : applications 2/1/3, MongoDB 1/1/1. Le premier curl a refusé le certificat avant réconciliation ; réessai avec validation stricte réussi. TLS_PILOT_EXIT=0. Suppression du namespace demandée par le script ; confirmation indépendante indisponible (sortie Azure vide). TLS généralisé aux trois environnements et au monitoring non réalisé.
+- Quota Azure : 4 vCPU sur 6. Aucun changement de pare-feu, aucune destruction du laboratoire. Recréation réelle de bout en bout non exécutée, deux tests Terraform simulés réussis. SMTP Mailpit local, pas de boîte Internet. SLA 99,5 % non mesuré dans la durée.
+- Les deux VM boutique-k3s-agent et boutique-k3s-server ont été confirmées VM deallocated après les tests.

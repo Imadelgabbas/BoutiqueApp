@@ -15,6 +15,11 @@ fi
 for ns in "${targets[@]}"; do
   kc create namespace "$ns" --dry-run=client -o yaml | kc apply -f -
   k apply -f k8s/access.yaml
+  # Do not overwrite the secure workload template after the TLS migration.
+  if k get ingressroute boutiqueapp-internal-tls >/dev/null 2>&1; then
+    echo "Environment $ns already uses internal TLS; preserve its configuration."
+    continue
+  fi
   if [[ "$ns" == production && ${2:-} != --prepare-production ]]; then continue; fi
   if [[ -z $(k get secret mongo-init --ignore-not-found -o name) ]]; then
     [[ -z $(k get pvc mongo-data --ignore-not-found -o name) ]] || exit 1
