@@ -10,3 +10,7 @@ Chaque environnement dev, recette, production, sur son déploiement existant : M
 
 ## Limites
 La configuration SMTP externe est préparée (Secrets et AlertmanagerConfig, CRD réellement disponible), mais nécessite un compte SMTP dédié et une réception vérifiée. Mailpit local reste fonctionnel ; aucun identifiant ancien réutilisé. La région France centrale ne permet pas une duplication (4/6 vCPU). West Europe dispose de 6 vCPU libres, mais aucun laboratoire supplémentaire n'est créé sans décision concernant les crédits. L'installation initiale réelle, l'idempotence Ansible, les deux tests Terraform simulés et le rollback 92 s restent des preuves distinctes d'une recréation complète. La disponibilité 99,5 % reste un objectif, pas une mesure dans la durée.
+
+## Journalisation TLS
+
+Migration Loki finale reussie : HTTPS Ready, HTTP refuse, Alloy et Grafana utilisent le certificat verifie ; les sept panneaux Grafana repondent. Un nouveau journal synthetique dev a ete ingere via Alloy et retrouve via le proxy Grafana (FRESH_TLS_ALLOY_LOG_VERIFIED 1). Loki, Alloy, Grafana 1/1. Les trois routes /health/ready restent 200 apres cette migration. Les echanges internes Prometheus/collecteurs ne sont pas tous TLS ; Alloy collecte dev et recette.
