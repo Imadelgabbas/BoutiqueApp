@@ -181,7 +181,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": " {namespace=~\"dev|recette\",container=\"boutiqueapp\"}"
+          "expr": " {namespace=~\"dev|recette|production\",container=\"boutiqueapp\"}"
         }
       ],
       "gridPos": {
@@ -193,6 +193,50 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Disponibilité observée (24 h)",
+      "description": "Part des échantillons disponibles avec au moins une instance prête. Objectif 99,5 %. Les périodes sans télémétrie (VM arrêtées) ne sont pas comptées : ce n’est pas une mesure de SLA de bout en bout.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * avg_over_time((max by(namespace) (kube_deployment_status_replicas_available{namespace=~\"dev|recette|production\",deployment=\"boutiqueapp\"}) > bool 0)[24h:1m])",
+          "legendFormat": "{{namespace}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 99.5
+              }
+            ]
+          }
         },
         "overrides": []
       }
