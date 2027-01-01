@@ -11,13 +11,6 @@ rules:
     resources: ["deployments"]
     resourceNames: ["boutiqueapp"]
     verbs: ["get", "patch", "watch", "list"]
-  - apiGroups: ["apps"]
-    resources: ["replicasets"]
-    verbs: ["get", "list"]
-  - apiGroups: [""]
-    resources: ["services"]
-    resourceNames: ["boutiqueapp"]
-    verbs: ["get", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

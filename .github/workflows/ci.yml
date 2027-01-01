@@ -34,6 +34,8 @@ jobs:
           fi
           git rev-parse --verify "$BASE^{commit}" >/dev/null
           gitleaks git --log-opts="$BASE..HEAD" --redact --no-banner .
+      - name: Tester la livraison et le retour arrière sans accès Azure
+        run: bash ci/test-deploy.sh
       - name: Compiler, analyser et tester avec couverture
         run: bash ci/test.sh
       - name: Vérifier les dépendances et la configuration

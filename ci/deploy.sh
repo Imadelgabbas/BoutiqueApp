@@ -12,19 +12,28 @@ export KUBECONFIG="$work/config"
 printf '%s' "$KUBE_CONFIG_B64" | base64 --decode > "$KUBECONFIG"
 unset KUBE_CONFIG_B64
 k() { kubectl --namespace "$ns" --request-timeout=120s "$@"; }
-# Échec immédiat si le contexte ne permet pas de lire ce déploiement.
-old=$(k get deployment boutiqueapp --ignore-not-found -o jsonpath='{.metadata.annotations.deployment\.kubernetes\.io/revision}')
-kubectl set image --local -f k8s/deployment.yaml boutiqueapp="$IMAGE" -o yaml > "$work/deployment.yaml"
-k apply -f k8s/service.yaml
-k apply -f "$work/deployment.yaml"
-if ! k rollout status deployment/boutiqueapp --timeout=100s; then
-  if [[ "$old" =~ ^[0-9]+$ ]]; then
-    echo "Déploiement en échec, restauration de la révision $old"
-    k rollout undo deployment/boutiqueapp --to-revision="$old"
-    k rollout status deployment/boutiqueapp --timeout=100s
-  else
-    echo "Premier déploiement : aucune révision précédente."
-  fi
-  exit 1
+current_image() {
+  k get deployment/boutiqueapp -o 'jsonpath={.spec.template.spec.containers[?(@.name=="boutiqueapp")].image}'
+}
+wait_ready() {
+  k rollout status deployment/boutiqueapp --timeout=100s
+}
+# Le socle Kubernetes et ses paramètres appartiennent à chaque environnement.
+previous=$(current_image)
+[[ -n "$previous" ]]
+if [[ "$previous" == "$IMAGE" ]]; then
+  wait_ready
+  exit 0
 fi
-[[ "$(k get deployment boutiqueapp -o jsonpath='{.spec.template.spec.containers[0].image}')" == "$IMAGE" ]]
+k set image deployment/boutiqueapp "boutiqueapp=$IMAGE"
+if wait_ready && [[ "$(current_image)" == "$IMAGE" ]]; then
+  exit 0
+fi
+# Ne pas écraser une autre livraison intervenue entre-temps.
+if [[ "$(current_image)" == "$IMAGE" ]]; then
+  echo "Échec de la livraison, restauration de l’image précédente." >&2
+  k set image deployment/boutiqueapp "boutiqueapp=$previous"
+  wait_ready
+  [[ "$(current_image)" == "$previous" ]]
+fi
+exit 1
