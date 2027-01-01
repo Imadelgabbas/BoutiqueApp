@@ -90,6 +90,20 @@ Check("Client notification keeps client order details", NotificationRoutes.Order
 Check("Admin notification links to the accessible order management detail", NotificationRoutes.OrderDetails("Admin", orderId, "/Notifications") == $"/Commandes/Details/{orderId}?returnUrl=%2FNotifications");
 Check("SuperAdmin notification links to the accessible order management detail", NotificationRoutes.OrderDetails("SuperAdmin", orderId, "/Notifications") == $"/Commandes/Details/{orderId}?returnUrl=%2FNotifications");
 Check("Notification links reject an external return URL", NotificationRoutes.OrderDetails("Livreur", orderId, "https://example.test/phishing") == $"/Livreur/Details/{orderId}");
+Check("Password rejects null", !SecurityRules.IsStrongPassword(null));
+Check("Password rejects whitespace", !SecurityRules.IsStrongPassword("   "));
+Check("Password rejects fewer than eight characters", !SecurityRules.IsStrongPassword("Aa1aaaa"));
+Check("Password requires uppercase", !SecurityRules.IsStrongPassword("abcdefg1"));
+Check("Password requires lowercase", !SecurityRules.IsStrongPassword("ABCDEFG1"));
+Check("Password requires a digit", !SecurityRules.IsStrongPassword("Abcdefgh"));
+Check("Password accepts the minimum valid length", SecurityRules.IsStrongPassword("Aa1aaaaa"));
+var codeCreatedUtc = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+Check("No prior code has no cooldown", SecurityRules.GetCooldownRemainingSeconds(null, codeCreatedUtc) == 0);
+Check("New code starts the cooldown", SecurityRules.GetCooldownRemainingSeconds(codeCreatedUtc, codeCreatedUtc) == 60);
+Check("Partial second does not shorten cooldown", SecurityRules.GetCooldownRemainingSeconds(codeCreatedUtc, codeCreatedUtc.AddMilliseconds(500)) == 60);
+Check("Cooldown has one second left at 59 seconds", SecurityRules.GetCooldownRemainingSeconds(codeCreatedUtc, codeCreatedUtc.AddSeconds(59)) == 1);
+Check("Cooldown expires at 60 seconds", SecurityRules.GetCooldownRemainingSeconds(codeCreatedUtc, codeCreatedUtc.AddSeconds(60)) == 0);
+Check("Expired cooldown never becomes negative", SecurityRules.GetCooldownRemainingSeconds(codeCreatedUtc, codeCreatedUtc.AddSeconds(90)) == 0);
 
 var store = new MemoryStore(Fresh());
 var service = new CashDeliveryService(store, users, products, notifications);
