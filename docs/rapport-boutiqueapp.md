@@ -95,3 +95,9 @@ Après les essais, les deux VM ont été vérifiées désallouées, comme avant 
 ### Borne temporelle de l'essai recette
 
 Les horodatages locaux montrent que l'image initiale et 3 réplicas étaient vérifiés moins de 102 secondes après le lancement de l'essai. Cette borne inclut l'échec injecté et la vérification ; elle ne mesure pas le seul rollback. Cette observation isolée en recette ne prouve pas le délai en production.
+
+### Audit historique et alertes
+
+La CI #17 sur `8891a9f` a réussi ; la publication et la recette ont été sautées. L'audit historique local a relevé 16 correspondances d'une même ligne de configuration. Leur validité et leur révocation ne sont pas établies ; ce résultat ne prouve pas l'absence d'autres secrets.
+
+Alertmanager utilise actuellement un récepteur local sans destination externe. La réception d'une notification par e-mail ou Slack reste à configurer et à démontrer.
