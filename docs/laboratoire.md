@@ -1,6 +1,6 @@
 # BoutiqueApp sur K3s
 
-[Rapport actualisé](rapport-boutiqueapp.md) · [PDF actualisé](rapport-boutiqueapp-actualise.pdf) · [PDF initial](rapport-boutiqueapp.pdf) · [Mesures brutes du cluster](preuves/cluster.txt) · [CI du commit initial](https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/52877758493)
+[Rapport actualisé](rapport-boutiqueapp.md) · [PDF (instantané avant contrôle Cloudinary)](rapport-boutiqueapp-actualise.pdf) · [PDF initial](rapport-boutiqueapp.pdf) · [Mesures brutes du cluster](preuves/cluster.txt) · [CI du commit initial](https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/52877758493)
 
 ## Reprendre la démonstration sous PowerShell 7.3 ou plus récent
 

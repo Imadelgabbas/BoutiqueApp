@@ -100,4 +100,6 @@ Les horodatages locaux montrent que l'image initiale et 3 réplicas étaient vé
 
 La CI #17 sur `8891a9f` a réussi ; la publication et la recette ont été sautées. L'audit historique local a relevé 16 correspondances d'une même ligne de configuration. Leur validité et leur révocation ne sont pas établies ; ce résultat ne prouve pas l'absence d'autres secrets.
 
+Le 1er janvier 2027, un contrôle en lecture seule de la console Cloudinary a confirmé que l'identifiant associé à la configuration historique est désactivé. Cette observation ponctuelle ne démontre ni une suppression irréversible ni la validité du secret historique ; aucune clé n'a été modifiée.
+
 Alertmanager utilise actuellement un récepteur local sans destination externe. La réception d'une notification par e-mail ou Slack reste à configurer et à démontrer.
