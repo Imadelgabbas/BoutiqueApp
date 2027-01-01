@@ -12,7 +12,7 @@ pwsh -File infra/lab.ps1 -Action Start
 pwsh -File infra/lab.ps1 -Action Grafana
 ```
 
-Le démarrage relance la facturation du calcul. Attendre quelques minutes après le démarrage. Le tunnel Grafana reste au premier plan sur http://127.0.0.1:3000. Les identifiants administrateur sont dans le secret supervision-grafana du namespace monitoring. Ne jamais les montrer dans une capture. Ctrl+C ferme le tunnel. Pour la démonstration, utiliser un compte de lecture.
+Le démarrage relance la facturation du calcul. Attendre quelques minutes après le démarrage. Le tunnel Grafana reste au premier plan sur https://localhost:3000 (certificat Grafana à vérifier ; ne pas ignorer les avertissements du navigateur). Les identifiants administrateur sont dans le secret supervision-grafana du namespace monitoring. Ne jamais les montrer dans une capture. Ctrl+C ferme le tunnel. Pour la démonstration, utiliser un compte de lecture.
 
 Depuis le serveur, les commandes suivantes vérifient l’état et les panneaux, sans révéler les identifiants.
 
@@ -21,10 +21,11 @@ cd ~/boutique-emsi
 sudo k3s kubectl get nodes
 sudo k3s kubectl get pods -A
 sudo k3s kubectl get hpa -A
+sudo bash k8s/verify-internal-tls.sh
 sudo python3 k8s/check-grafana.py
 ```
 
-Les noms dev.boutique.test et recette.boutique.test nécessitent une résolution locale vers l’IP publique du serveur. Pour chaque nom, récupérer uniquement le certificat public avec SSH vérifié et utiliser curl --cacert et --resolve. Les certificats autosignés expirent après 90 jours. Il faut renouveler les secrets TLS avant cette échéance.
+Les noms dev.boutique.test, recette.boutique.test et production.boutique.test nécessitent une résolution locale vers l’IP publique du serveur. Pour chaque nom, récupérer uniquement le certificat public avec SSH vérifié et utiliser curl --cacert et --resolve. Les certificats autosignés expirent après 90 jours. Il faut renouveler les secrets TLS avant cette échéance.
 
 ## Tests qui modifient le labo
 
@@ -48,4 +49,4 @@ Les prérequis sont indiqués dans [Terraform](../infra/azure/README.md) et [Ans
 - Provision ajoute la création facturable des ressources Terraform manquantes avant Configure. La commande `pwsh -File infra/lab.ps1 -Action Provision` applique un plan sans nouvelle question. Elle refuse les modifications et suppressions. Vérifier le code, la cible, les quotas et les coûts avant utilisation. Le chemin complet n’a pas été rejoué depuis zéro.
 - Les volumes local-path dépendent du disque de chaque VM. Avant de détruire ou remplacer une VM, sauvegarder les bases et les fichiers. Le stockage Terraform ne sauvegarde pas les données applicatives.
 
-Le namespace production ne contient aucune application. Ne pas activer le CD avant la préparation des accès privés, des secrets applicatifs et du registre, des volumes et des approbations. Voir [la procédure de livraison](ci-cd.md). Le test de recette avec une image locale ne valide pas cette livraison.
+Le namespace production contient une application réellement déployée à partir du digest approuvé. La CI master #28 a validé la recette ; la production conserve son digest approuvé. Voir [la procédure de livraison](ci-cd.md). Ne jamais promouvoir implicitement une nouvelle version. Les VM sont désallouées après les contrôles pour préserver le crédit Azure.

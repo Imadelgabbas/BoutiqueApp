@@ -379,3 +379,4 @@ FodyWeavers.xsd
 /BoutiqueApp.zip
 /BoutiqueApp/build_output.txt
 **/appsettings.Local.json
+smtp-secure-result.json
