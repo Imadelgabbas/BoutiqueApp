@@ -69,3 +69,23 @@ BoutiqueErreursHTTP à 16 s, MongoIndisponible à 46 s et BoutiqueIndisponible �
 ### À terminer avant remise
 
 Valider la protection GitHub, la livraison automatique en recette sur le réseau privé, l’approbation et la publication en production. Ajouter la notification externe, les certificats de confiance, le chiffrement interne complet, la sauvegarde et le test de recréation. Compléter par des captures et un bilan personnel.
+
+## Actualisation des validations — 1 janvier 2027
+
+Les sections précédentes décrivent une étape antérieure du laboratoire. Les observations ci-dessous sont ponctuelles et ne démontrent pas une disponibilité continue.
+
+### CI et qualité
+
+Le commit `5dd7f9e` a réussi les contrôles sur `test/quality-ci` (run #10 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53078750290), puis sur `devops/ci-cd` (run #11 : https://github.com/Imadelgabbas/BoutiqueApp/actions/runs/53079180722). Le run de test rapporte 103 contrôles de régression, 6,4 % de couverture de lignes et 10 avertissements d'analyse. Publication et recette ont été sautées sur ces branches.
+
+### Déploiement et rollback
+
+Après approbation manuelle du run de production au commit `93cb5d4`, le relais a signalé un succès. Une vérification ponctuelle a montré l'application et MongoDB à 1/1, la même image que la recette et une réponse HTTPS 200 avec le certificat public vérifié. Cela ne constitue pas un test de rollback en production.
+
+En recette, une image inexistante a provoqué l'échec du rollout. `ci/deploy.sh` a restauré l'image précédente et retourné le code 1 attendu. Une vérification indépendante a montré le digest initial et 3 réplicas prêts, mis à jour et disponibles. Le délai de bout en bout n'a pas été mesuré formellement.
+
+### Points restant à démontrer
+
+Restent notamment à démontrer la recréation complète de l'infrastructure sans intervention manuelle, le rollback en production et son délai, la notification externe par e-mail ou Slack et la disponibilité dans la durée. L'activation de `master` reste à préparer après vérification des protections et révocation des anciens secrets exposés. La faible couverture et les avertissements doivent aussi être améliorés.
+
+Après les essais, les deux VM ont été vérifiées désallouées, comme avant les tests. L'application est hors ligne jusqu'au redémarrage ; les disques et adresses peuvent encore être facturés.
