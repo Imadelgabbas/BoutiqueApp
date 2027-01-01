@@ -24,10 +24,19 @@ k explain alertmanagerconfig.spec.receivers.emailConfigs.authPassword >/dev/null
 k explain alertmanager.spec.alertmanagerConfigMatcherStrategy >/dev/null
 # Existing Alertmanager selected by exact name, never mutate an unrelated instance.
 test "$(k get alertmanager boutique-alertmanager -o name)" = alertmanager.monitoring.coreos.com/boutique-alertmanager
+k3s kubectl get crd alertmanagerconfigs.monitoring.coreos.com -o json > "$tmp/crd.json"
 python3 - "$sender" "$recipient" "$tmp" <<'PY'
 import json,sys,pathlib
 sender,to,d=sys.argv[1:]
-o={"apiVersion":"monitoring.coreos.com/v1beta1","kind":"AlertmanagerConfig","metadata":{"name":"boutique-external-email","namespace":"monitoring","labels":{"boutique-alerts":"external"}},"spec":{"route":{"receiver":"courriel-externe","groupBy":["alertname","namespace"],"groupWait":"5s","groupInterval":"30s","repeatInterval":"4h","continue":True,"matchers":[{"name":"alertname","value":"BoutiqueIndisponible|MongoIndisponible|BoutiqueErreursHTTP|BoutiqueTestSMTPExternal.*","matchType":"=~"}]},"receivers":[{"name":"courriel-externe","emailConfigs":[{"to":to,"from":sender,"smarthost":"smtp.gmail.com:587","authUsername":sender,"authPassword":{"name":"boutique-smtp-external","key":"password"},"requireTLS":True,"sendResolved":True,"tlsConfig":{"serverName":"smtp.gmail.com","insecureSkipVerify":False}}]}]}}
+crd=json.loads(pathlib.Path(d,"crd.json").read_text())
+versions=[v for v in crd["spec"]["versions"] if v.get("served")]
+version=next((v for v in versions if v.get("storage")),versions[0])
+props=version["schema"]["openAPIV3Schema"]["properties"]["spec"]["properties"]["route"]["properties"]["matchers"]["items"]["properties"]
+matcher={"name":"alertname","value":"BoutiqueIndisponible|MongoIndisponible|BoutiqueErreursHTTP|BoutiqueTestSMTPExternal.*"}
+if "matchType" in props: matcher["matchType"]="=~"
+elif "regex" in props: matcher["regex"]=True
+else: raise RuntimeError("Regex matcher not supported")
+o={"apiVersion":"monitoring.coreos.com/"+version["name"],"kind":"AlertmanagerConfig","metadata":{"name":"boutique-external-email","namespace":"monitoring","labels":{"boutique-alerts":"external"}},"spec":{"route":{"receiver":"courriel-externe","groupBy":["alertname","namespace"],"groupWait":"5s","groupInterval":"30s","repeatInterval":"4h","continue":True,"matchers":[matcher]},"receivers":[{"name":"courriel-externe","emailConfigs":[{"to":to,"from":sender,"smarthost":"smtp.gmail.com:587","authUsername":sender,"authPassword":{"name":"boutique-smtp-external","key":"password"},"requireTLS":True,"sendResolved":True,"tlsConfig":{"serverName":"smtp.gmail.com","insecureSkipVerify":False}}]}]}}
 pathlib.Path(d,"external.json").write_text(json.dumps(o))
 PY
 # Dry-run validates the resources before selecting the route. No credentials are printed.
